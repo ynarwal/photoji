@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import CI from "../.github/workflows/ci.yml?raw";
-import { dealSpecs, parsePart, secondsOf, specsIn } from "../scripts/e2e-part";
+import PLAYWRIGHT_CONFIG from "../playwright.config.ts?raw";
+import { WORKERS, dealSpecs, finishSeconds, parsePart, secondsOf, specsIn } from "../scripts/e2e-part";
 
 const SPECS = Object.keys(import.meta.glob("../e2e/**/*.spec.ts", { query: "?raw" })).map((path) => path.replace("../", ""));
-const PARTS = Array.from({ length: 10 }, (_, index) => specsIn({ number: index + 1, of: 10 }, SPECS));
+const PARTS = dealSpecs(13, SPECS);
 
 describe("splitting the end-to-end specs between the runners", () => {
   it("runs every spec on exactly one runner", () => {
     expect(SPECS.length).toBeGreaterThan(200);
     expect(PARTS.flat().sort()).toEqual([...SPECS].sort());
+    expect(specsIn({ number: 3, of: 13 }, SPECS)).toEqual(PARTS[2]);
   });
 
   it("gives the runners as many specs as each other, to within one", () => {
@@ -28,6 +30,18 @@ describe("splitting the end-to-end specs between the runners", () => {
     expect(Math.max(...seconds)).toBeLessThan(average * 1.1);
   });
 
+  it("leaves no runner with a slow spec still going after its other worker has finished", () => {
+    const evenFinish = secondsOf(PARTS.flat()) / PARTS.length / WORKERS;
+    const lastFinish = Math.max(...PARTS.map((part) => finishSeconds(part)));
+    expect(lastFinish).toBeLessThan(evenFinish * 1.1);
+  });
+
+  it("works out when a runner finishes from its two workers taking the specs in alphabetical order", () => {
+    expect(PLAYWRIGHT_CONFIG).toContain(`const WORKERS = ${WORKERS};`);
+    expect(finishSeconds(["z", "b", "a"], { a: 10, b: 10, z: 50 })).toBe(60);
+    expect(finishSeconds(["c", "b", "a"], { a: 50, b: 10, c: 10 })).toBe(50);
+  });
+
   it("keeps slow neighbours apart and puts the slowest with the least other work", () => {
     const known = { a: 90, b: 80, c: 10, d: 1 };
     expect(dealSpecs(2, ["a", "b", "c", "d"], known)).toEqual([["a", "d"], ["b", "c"]]);
@@ -43,6 +57,6 @@ describe("splitting the end-to-end specs between the runners", () => {
   });
 
   it("is what CI runs", () => {
-    expect(CI).toContain("run: node scripts/e2e-part.ts --shard=${{ matrix.shard }}/10 --retries=1");
+    expect(CI).toContain('"$IMAGE" node scripts/e2e-part.ts --shard=${{ matrix.shard }}/13 --retries=1');
   });
 });
