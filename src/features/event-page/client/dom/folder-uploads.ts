@@ -55,7 +55,8 @@ export function setUpFolderUploads({ token, add, hasLostName }: Queue) {
 
   async function forgetSameFolder(handle: FileSystemDirectoryHandle): Promise<void> {
     for (const folder of [...offers, ...uploading.map((one) => one.folder)]) {
-      if (!(await folder.handle.isSameEntry(handle))) continue;
+      const isSame = await folder.handle.isSameEntry(handle).catch(() => false);
+      if (!isSame) continue;
       endOffer(folder);
       void store.forgetFolder(folder.id);
     }
