@@ -55,6 +55,22 @@ describe.each(OLD_PLANS)("an event bought as %s", (plan) => {
   });
 });
 
+it("stays paid when the first of two old payments is refunded, since the second still holds", async () => {
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { id } = await addEvent("old-two-payments@example.com", { plan: "guests_50" });
+  const pay = env.DB.prepare("INSERT INTO payments (stripe_session_id, event_id, plan, amount, currency, applied, created_at) VALUES (?, ?, ?, 249, 'usd', 1, 0)");
+  const keep = env.DB.prepare("INSERT INTO payment_refunds (stripe_session_id, payment_intent, plan_before) VALUES (?, ?, ?)");
+  await env.DB.batch([
+    pay.bind("cs_old_first", id, "guests_25"),
+    keep.bind("cs_old_first", "pi_old_first", "free"),
+    pay.bind("cs_old_second", id, "guests_50"),
+    keep.bind("cs_old_second", "pi_old_second", "guests_25"),
+  ]);
+  expect(await sendWebhook(chargeRefunded("old_first"))).toBe(204);
+  expect(await planOf(id)).toBe("guests_50");
+  expect(warned).toHaveBeenCalledWith(expect.stringContaining(`refund of cs_old_first left event ${id} on guests_50`));
+});
+
 it("counts prepaid events of every old size together, and spends the oldest first", async () => {
   const email = "old-credits-mixed@example.com";
   const cookie = await signIn(email);

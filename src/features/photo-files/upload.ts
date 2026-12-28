@@ -32,6 +32,10 @@ function logLimitEmailFailure(error: unknown): void {
   console.error(`limit email failed: ${error instanceof Error ? error.message : "unknown error"}`);
 }
 
+function logGuestCountFailure(error: unknown): void {
+  console.error(`guest not counted: ${error instanceof Error ? error.message : "unknown error"}`);
+}
+
 const NO_GUEST_ID_MESSAGE = "Reload the page to send your photos.";
 
 type Sender = { isHost: boolean; name: string; existingGuestId: string | null };
@@ -171,7 +175,7 @@ export async function recordPhoto(
   const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
   const aiCheck = needsAiCheck ? readCopies().then((copies) => checkPhoto(env, event.id, copies)) : Promise.resolve(null);
   const photo = { ...details, eventId: event.id, guestName: name, guestId: gid, albumId, pending, flag: aiCheck };
-  const [stored] = await Promise.all([checks.copy ?? store(photo), isHost ? null : countGuest(env, event.id, gid)]);
+  const [stored] = await Promise.all([checks.copy ?? store(photo), isHost ? null : countGuest(env, event.id, gid).catch(logGuestCountFailure)]);
   if (stored === "full") return refuseLateArrival(event, sender);
   if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
