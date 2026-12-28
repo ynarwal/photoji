@@ -186,13 +186,11 @@ export async function findLockedEvent(token: string, env: Env): Promise<LockedEv
 declare const OWNED: unique symbol;
 
 // Only ownedEvent in host-session.ts asks for one, so handlers that take an OwnedEvent never check ownership again.
-export type OwnedEvent = EventRow & {
+export type OwnedEvent = EventRow & Pick<EventsRow, "faces_enabled" | "face_key_id"> & {
   photos_so_far: number;
   readonly [OWNED]: true;
   extended: number;
   kit_line: string | null;
-  faces_enabled: number;
-  face_key_id: string | null;
   protected: number;
   cover_photo_id: string | null;
   welcome_note: string | null;
