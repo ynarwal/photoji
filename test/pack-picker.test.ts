@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { movedBy, reachedDiscount, sliderText } from "../src/features/plans/client/_pack-picker";
 import { PACK_COUNTS, PACK_DISCOUNTS, percentOff } from "../src/features/plans/packs";
 import { PACKS_CSS } from "../src/features/plans/packs-styles";
-import { PAID_TIERS } from "../src/features/plans/tiers";
 
 describe("the pack picker", () => {
   it("steps one count at a time and stops at both ends", () => {
@@ -20,10 +19,9 @@ describe("the pack picker", () => {
     expect(sliderText(15, 45)).toBe("15 events, 45% off");
   });
 
-  it("shows the price of whichever count and size is checked, with no script", () => {
+  it("shows the price of whichever count is checked, with no script", () => {
     for (const events of PACK_COUNTS) expect(PACKS_CSS).toContain(`.picker:has(input[name="events"][value="${events}"]:checked) .count.of-${events}`);
-    for (const { plan } of PAID_TIERS) expect(PACKS_CSS).toContain(`.picker:has(input[name="tier"][value="${plan}"]:checked) .quote.of-${plan}`);
-    expect(PACKS_CSS).toContain(".picker .count, .picker .quote { display: none; }");
+    expect(PACKS_CSS).toContain(".picker .count { display: none; }");
   });
 
   it("serves the slider's controls disabled, so a tap before its script loads isn't lost", async () => {

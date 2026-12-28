@@ -3,10 +3,10 @@ import { hasStarted, triedOutMessage, TRY_OUT_PHOTOS } from "../../core/event-st
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
-import { badRequest } from "../../core/html";
+import { badRequest, requestCountry } from "../../core/html";
 import { downloadName, IMAGE_TYPES } from "../../core/photos";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
-import { canUpgrade, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, photoLimit } from "../plans";
+import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit } from "../plans";
 import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
 import { addUploader, countGuest, findCopy, freeRoom, roomTaken, storeNewPhoto, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
@@ -88,8 +88,11 @@ export async function tellRoom(request: Request, env: Env, event: OpenEvent): Pr
   const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const { limit, since } = roomFor(event);
-  const left = limit === null || !hasStarted(event) ? null : Math.max(0, limit - (await roomTaken(env, event.id, since)));
-  return Response.json({ left, canUpgrade: canUpgrade(event.plan) }, { headers: { "cache-control": "private, no-store" } });
+  const headers = { "cache-control": "private, no-store" };
+  if (limit === null || !hasStarted(event)) return Response.json({ left: null, upgrade: null }, { headers });
+  const taken = await roomTaken(env, event.id, since);
+  const upgrade = isHost && canUpgrade(event.plan) ? { price: eventPrice(currencyFor(requestCountry(request))), left: Math.max(0, PAID_PHOTOS - taken) } : null;
+  return Response.json({ left: Math.max(0, limit - taken), upgrade }, { headers });
 }
 
 export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {

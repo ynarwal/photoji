@@ -141,7 +141,7 @@ describe("how many photos an event can hold", () => {
 
   it("never fills an event made before pricing", async () => {
     await addEvent("before_pricing", 5_000);
-    expect(await room()).toEqual({ left: null, canUpgrade: false });
+    expect(await room()).toEqual({ left: null, upgrade: null });
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(0);
   });
@@ -164,16 +164,17 @@ describe("how many photos an event can hold", () => {
     await addEvent("free", 200);
     const bytes = imageBytes("image/jpeg", [7, 7, 7]);
     expect((await upload(bytes)).status).toBe(403);
-    expect(await room()).toEqual({ left: 0, canUpgrade: true });
+    expect(await room()).toEqual({ left: 0, upgrade: null });
+    expect(await room(await hostCookie())).toEqual({ left: 0, upgrade: { price: "$19", left: 4_800 } });
     await setPlan("paid");
-    expect(await room()).toEqual({ left: 4_800, canUpgrade: false });
+    expect(await room(await hostCookie())).toEqual({ left: 4_800, upgrade: null });
     expect((await upload(bytes)).status).toBe(201);
     expect(await countRows("photos")).toBe(201);
   });
 
   it("keeps every photo of an event that went back to free, and takes a new one only once it is under 200", async () => {
     await addEvent("free", 230);
-    expect(await room()).toEqual({ left: 0, canUpgrade: true });
+    expect(await room()).toEqual({ left: 0, upgrade: null });
     expect((await upload()).status).toBe(403);
     expect(await countRows("photos")).toBe(230);
     await env.DB.prepare("DELETE FROM photos WHERE id IN (SELECT id FROM photos WHERE event_id = ? LIMIT 31)").bind(eventId).run();
@@ -207,7 +208,7 @@ describe("how many photos an event can hold", () => {
   it("names no limit before the event starts, when only a few photos fit whatever the plan", async () => {
     await addEvent("free", 0);
     await env.DB.prepare("UPDATE events SET event_date = '2099-06-01', just_me = 0 WHERE id = ?").bind(eventId).run();
-    expect(await room(await hostCookie())).toEqual({ left: null, canUpgrade: true });
+    expect(await room(await hostCookie())).toEqual({ left: null, upgrade: null });
   });
 });
 

@@ -1,87 +1,103 @@
 import { env } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
+import { addEvent, addPhotos, chargeRefunded, creditsOf, pageText, photosOf, planOf, post, quiet, sendWebhook, signIn, stubStripe } from "./stripe-events";
 
-const ORIGIN = "https://example.com";
-const LEGACY_PLANS = ["guests_100", "guests_250"];
+const OLD_PLANS = ["guests_25", "guests_50", "guests_100", "guests_250", "guests_500"];
+const DAY_MS = 86_400_000;
 
-async function hash(text: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
+afterEach(() => vi.restoreAllMocks());
 
-async function signIn(email: string) {
-  const token = `tok-legacy-${crypto.randomUUID()}`;
-  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(await hash(token), email, Date.now() + 3600_000).run();
-  return `session=${token}`;
-}
-
-async function addEvent(email: string, plan = "free") {
-  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES (?, 'Legacy party', '2099-08-01', ?, 0, ?, ?) RETURNING id")
-    .bind(email, crypto.randomUUID().replaceAll("-", ""), Date.now() + 30 * 86_400_000, plan)
-    .first<{ id: number }>();
-  return row!.id;
-}
-
-const post = (path: string, cookie: string, form: Record<string, string>) => exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams(form) });
-const pageText = async (path: string, cookie: string) => (await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } })).text();
-const planOf = (id: number) => env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(id).first<string>("plan");
-const usedCredits = async (email: string) => (await env.DB.prepare("SELECT plan FROM pack_credits WHERE buyer_email = ? AND event_id IS NOT NULL").bind(email).all()).results.map((row) => row.plan);
-
-async function giveCredits(email: string, sessionId: string, plan: string, events = 1) {
+async function giveCredits(email: string, sessionId: string, plan: string, events: number, daysAgo = 0) {
+  const at = Date.now() - daysAgo * DAY_MS;
   const add = env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?, ?, ?, ?, ?)");
-  await env.DB.batch(Array.from({ length: events }, (_, i) => add.bind(sessionId, i + 1, email, plan, Date.now())));
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO credit_payments (stripe_session_id, payment_intent) VALUES (?, ?)").bind(sessionId, sessionId.replace("cs_", "pi_")),
+    ...Array.from({ length: events }, (_, i) => add.bind(sessionId, i + 1, email, plan, at)),
+  ]);
 }
 
-describe("a pack credit for a size no longer sold", () => {
-  it.each(LEGACY_PLANS)("moves an event to the biggest size when it was bought as %s", async (plan) => {
+describe.each(OLD_PLANS)("an event bought as %s", (plan) => {
+  it("is a paid event, with nothing left to buy", async () => {
+    const email = `old-event-${plan}@example.com`;
+    const cookie = await signIn(email);
+    const { id } = await addEvent(email, { plan });
+    const page = await pageText(`/host/events/${id}`, cookie);
+    expect(page).toContain("Paid plan");
+    expect(page).toContain("<b>0</b> of 5,000 photos");
+    expect(page).not.toContain('id="upgrade-sheet"');
+    expect((await post(`/host/events/${id}/upgrade`, cookie)).status).toBe(400);
+    expect(await planOf(id)).toBe(plan);
+  });
+
+  it("goes back to free, with its photos, when its old payment is refunded", async () => {
+    quiet();
+    const { id } = await addEvent(`old-refund-${plan}@example.com`, { plan });
+    await addPhotos(id, 230);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO payments (stripe_session_id, event_id, plan, amount, currency, applied, created_at) VALUES (?, ?, ?, 249, 'usd', 1, ?)").bind(`cs_old_${plan}`, id, plan, Date.now()),
+      env.DB.prepare("INSERT INTO payment_refunds (stripe_session_id, payment_intent, plan_before) VALUES (?, ?, 'free')").bind(`cs_old_${plan}`, `pi_old_${plan}`),
+    ]);
+    expect(await sendWebhook(chargeRefunded(`old_${plan}`, { metadata: {} }))).toBe(204);
+    expect(await planOf(id)).toBe("free");
+    expect(await photosOf(id)).toBe(230);
+  });
+
+  it("left prepaid events that each pay for one event of the new size", async () => {
     const email = `old-credit-${plan}@example.com`;
-    const host = await signIn(email);
-    const id = await addEvent(email, "guests_50");
-    await giveCredits(email, `cs_old_credit_${plan}`, plan);
-    expect(await pageText(`/host/events/${id}`, host)).toContain("You have 1 prepaid event left, for over 50 guests.");
-    expect((await post(`/host/events/${id}/use-prepaid`, host, { tier: "guests_500" })).status).toBe(303);
-    expect(await planOf(id)).toBe("guests_500");
-    expect(await usedCredits(email)).toEqual([plan]);
-  });
-
-  it("is counted together with the biggest size's own, and can still be refunded", async () => {
-    const email = "old-and-new@example.com";
-    await giveCredits(email, "cs_mixed_100", "guests_100", 3);
-    await giveCredits(email, "cs_mixed_250", "guests_250", 5);
-    await giveCredits(email, "cs_mixed_500", "guests_500", 3);
-    const host = await signIn(email);
-    expect(await pageText("/host", host)).toContain(">11 prepaid events left, for over 50 guests</a>");
-    const packs = await pageText("/host/packs", host);
-    expect([...packs.matchAll(/name="pack" value="([^"]*)"/g)].map((match) => match[1]).sort()).toEqual(["cs_mixed_100", "cs_mixed_250", "cs_mixed_500"]);
-  });
-
-  it("adds nothing to an event that already has the most room", async () => {
-    const email = "old-credit-kept@example.com";
-    const host = await signIn(email);
-    await giveCredits(email, "cs_kept", "guests_250");
-    const id = await addEvent(email, "guests_100");
-    const refused = await post(`/host/events/${id}/use-prepaid`, host, { tier: "guests_500" });
-    expect(refused.status).toBe(400);
-    expect(await refused.text()).toBe("This event already has room for that many guests.");
-    expect(await planOf(id)).toBe("guests_100");
-    expect(await usedCredits(email)).toEqual([]);
+    const cookie = await signIn(email);
+    const { id } = await addEvent(email);
+    await giveCredits(email, `cs_credit_${plan}`, plan, 2);
+    expect(await pageText("/host", cookie)).toContain("2 prepaid events left");
+    expect((await post(`/host/events/${id}/use-prepaid`, cookie)).status).toBe(303);
+    expect(await planOf(id)).toBe("paid");
+    expect(await creditsOf(email)).toEqual([expect.objectContaining({ plan, event_id: id }), expect.objectContaining({ plan, event_id: null })]);
   });
 });
 
-it.each(LEGACY_PLANS)("has nothing to upgrade to on an event stored as %s", async (plan) => {
-  const email = `old-event-${plan}@example.com`;
-  const page = await pageText(`/host/events/${await addEvent(email, plan)}`, await signIn(email));
-  expect(page).toContain("Paid · 0 guests");
-  expect(page).not.toContain('data-sheet="upgrade-sheet"');
+it("counts prepaid events of every old size together, and spends the oldest first", async () => {
+  const email = "old-credits-mixed@example.com";
+  const cookie = await signIn(email);
+  await giveCredits(email, "cs_mixed_old", "guests_25", 1, 20);
+  await giveCredits(email, "cs_mixed_new", "paid", 3);
+  expect(await pageText("/host", cookie)).toContain("4 prepaid events left");
+  const { id } = await addEvent(email);
+  await post(`/host/events/${id}/use-prepaid`, cookie);
+  expect((await creditsOf(email)).filter((credit) => credit.event_id === id)).toEqual([{ stripe_session_id: "cs_mixed_old", plan: "guests_25", event_id: id }]);
 });
 
-it.each(LEGACY_PLANS)("sells %s from no form", async (tier) => {
-  const email = `stale-form-${tier}@example.com`;
-  const host = await signIn(email);
-  const id = await addEvent(email);
-  await giveCredits(email, `cs_stale_${tier}`, tier);
-  expect((await post(`/host/events/${id}/upgrade`, host, { tier })).status).toBe(400);
-  expect((await post("/host/packs", host, { events: "5", tier })).status).toBe(400);
-  expect(await planOf(id)).toBe("free");
+it("refunds an unused pack of an old size like any other, within 14 days", async () => {
+  const calls = stubStripe();
+  const email = "old-pack-refund@example.com";
+  const cookie = await signIn(email);
+  await giveCredits(email, "cs_old_pack", "guests_250", 5, 3);
+  await giveCredits(email, "cs_late_pack", "guests_250", 5, 15);
+  const packs = await pageText("/host/packs", cookie);
+  expect([...packs.matchAll(/name="pack" value="([^"]*)"/g)].map((match) => match[1])).toEqual(["cs_old_pack"]);
+  expect((await post("/host/packs/refund", cookie, { pack: "cs_late_pack" })).status).toBe(400);
+  expect((await post("/host/packs/refund", cookie, { pack: "cs_old_pack" })).status).toBe(303);
+  expect(calls.map(({ path, sent }) => [path, sent.payment_intent])).toEqual([["/v1/refunds", "pi_old_pack"]]);
+  expect(await creditsOf(email)).toHaveLength(5);
+});
+
+it("keeps an event from before there were prices without any limit, or anything to buy", async () => {
+  const email = "before-prices@example.com";
+  const cookie = await signIn(email);
+  const { id } = await addEvent(email, { plan: "before_pricing" });
+  const page = await pageText(`/host/events/${id}`, cookie);
+  expect(page).not.toContain('id="upgrade-sheet"');
+  expect(page).not.toMatch(/of (200|5,000) photos/);
+  expect((await post(`/host/events/${id}/upgrade`, cookie)).status).toBe(400);
+  expect(await planOf(id)).toBe("before_pricing");
+});
+
+it("shows everyone the photos that were held for a host when plans counted guests", async () => {
+  const { id, token } = await addEvent("once-held@example.com");
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, held) VALUES ('once-held', ?, 'Zoe', 'image/jpeg', 1, 1)").bind(id),
+    env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, held, approved, flag) VALUES ('once-held-flagged', ?, 'Zoe', 'image/jpeg', 1, 1, 0, 'nudity')").bind(id),
+  ]);
+  const page = await pageText(`/e/${token}`, `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}`);
+  expect(page).toContain("/photos/once-held/thumb");
+  expect(page).not.toContain("/photos/once-held-flagged/");
 });

@@ -9,6 +9,7 @@ import { newFiles } from "./_picked-files";
 import { afterClosing, uploadDetail } from "./_upload-detail";
 import { setUpFolderUploads, type AddOptions } from "./dom/folder-uploads";
 import { setUpPickFiles } from "./dom/pick-files";
+import { setUpRoomCard } from "./dom/room-card";
 import type { UploadState } from "./_tile-state";
 import { createKeptFiles } from "./_kept-files";
 import { createUnsentStore } from "./dom/unsent-store";
@@ -59,6 +60,16 @@ function retryAllFailed(): void {
   retryItems(retried);
 }
 
+function isWaitingForRoom(item: Item): boolean {
+  return item.state === "failed" && item.full === true;
+}
+
+const roomCard = setUpRoomCard({
+  token,
+  waiting: () => unsent.filter((i) => i.state !== "failed" || isWaitingForRoom(i)).length,
+  carryOn: () => retryItems(unsent.filter(isWaitingForRoom)),
+});
+
 const renderStatus = createUploadStatus({
   status, bar: byId("bar"),
   announcer: uploadAnnounce,
@@ -72,7 +83,7 @@ const renderStatus = createUploadStatus({
 
 function showStatus(): void {
   const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
-  const isEventFull = unsent.some((i) => i.state === "failed" && i.full);
+  const waitingForRoom = unsent.filter(isWaitingForRoom).length;
   const isStalled = isSending() && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
   const waiting = waitingForSignal({
     isOnline: navigator.onLine,
@@ -80,7 +91,7 @@ function showStatus(): void {
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  const counts = { total, finished, failed, blocked, waitingOnLimit, isEventFull, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting };
+  const counts = { total, finished, failed, blocked, waitingOnLimit, waitingForRoom, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting };
   renderStatus(counts);
   const detail = uploadDetail(counts, uploadedEarlier, afterClosing(unsent));
   detailLine.hidden = detail === null;
@@ -191,6 +202,7 @@ function handleFailure(item: Item, err: UploadError): void {
     stopTrying(other, err.message, false);
   }
   if (held.length > 0) showStatus();
+  if (err.full) void roomCard.check();
 }
 
 function scheduleRetry(item: Item): void {
@@ -239,6 +251,7 @@ function finishUnsent(item: Item, saved: Saved): void {
   const preview = handOverThumb(item);
   dropUnsent(item);
   folders.photoDone(item.file, saved.id);
+  if (unsent.length === 0) void roomCard.check();
   document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, preview, stillSending: total - finished - failed - blocked } }));
   showStatus();
 }
@@ -292,6 +305,7 @@ const unsentSheet = createUnsentSheet<Item>({
     item.tile.remove();
     document.dispatchEvent(new Event("unsent-removed"));
     showStatus();
+    if (unsent.length === 0) void roomCard.check();
   },
 });
 
@@ -332,6 +346,7 @@ function addToQueue(files: File[], options: AddOptions): void {
   }
   showStatus();
   pump();
+  void roomCard.check();
 }
 
 const folders = setUpFolderUploads({ token, add: addToQueue, hasLostName: asksForName });
@@ -351,6 +366,7 @@ async function restoreUnsent(): Promise<void> {
   }
   showStatus();
   pump();
+  void roomCard.check();
 }
 
 void restoreUnsent();

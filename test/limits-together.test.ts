@@ -96,8 +96,8 @@ describe("event password guesses sent together", () => {
 });
 
 describe("photos sent together for the last room in an event", () => {
-  const LIMIT = 2_000;
-  const FULL = "This event is full, with 2,000 photos. The host can upgrade it or delete photos to make room.";
+  const LIMIT = 200;
+  const FULL = "This event is full. The host can make room for more photos.";
   const cookie = async (token: string) => ({ cookie: `guest_name=Zoe; ${await signedGuestCookie(token, GUEST_ID)}` });
   const countRows = (table: string, eventId: number) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE event_id = ?`).bind(eventId).first<number>("n");
 

@@ -158,7 +158,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
 
 export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
 
-export const PRICING_TEXT = "One price for each event, however many guests come. No subscription.";
+export const PRICING_TEXT = `One price for each event, however many guests come. No subscription, and a full refund if you ask within ${REFUND_DAYS} days.`;
 
 export const PRICING_ALL_LINK = "See what’s included";
 

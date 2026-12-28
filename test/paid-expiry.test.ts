@@ -1,44 +1,17 @@
 import { env } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
+import { addEvent, checkoutDone, eventSession, pageText, quiet, sendWebhook, signIn } from "./stripe-events";
 
-const ORIGIN = "https://example.com";
 const DAY = 24 * 60 * 60 * 1000;
-const WEBHOOK_SECRET = "whsec_test_stub";
 
+beforeEach(() => void quiet());
 afterEach(() => vi.restoreAllMocks());
 
-async function hash(text: string) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
-}
+const makeFreeEvent = async (host: string, createdAt: number) => (await addEvent(host, { event_date: "2099-06-01", created_at: createdAt, expires_at: createdAt + 30 * DAY })).id;
 
-async function signIn(email: string) {
-  const token = `tok-paid-expiry-${crypto.randomUUID()}`;
-  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
-    .bind(await hash(token), email, Date.now() + 3600_000)
-    .run();
-  return `session=${token}`;
-}
-
-async function makeFreeEvent(host: string, createdAt: number) {
-  const row = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES (?, 'Paid party', '2099-06-01', ?, ?, ?, 'free') RETURNING id",
-  )
-    .bind(host, crypto.randomUUID().replace(/-/g, ""), createdAt, createdAt + 30 * DAY)
-    .first<{ id: number }>();
-  return row!.id;
-}
-
-async function pay(eventId: number, plan = "guests_25") {
-  const body = JSON.stringify({ id: `evt_${eventId}_${plan}`, type: "checkout.session.completed", data: { object: { id: `cs_${eventId}_${plan}`, amount_total: 249, payment_status: "paid", metadata: { event_id: String(eventId), plan } } } });
-  const timestamp = Math.floor(Date.now() / 1000);
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${body}`));
-  const signature = `t=${timestamp},v1=${Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("")}`;
-  const res = await exports.default.fetch(`${ORIGIN}/stripe/webhook`, { method: "POST", headers: { "content-type": "application/json", "stripe-signature": signature }, body });
-  expect(res.status).toBe(204);
+async function pay(eventId: number) {
+  expect(await sendWebhook(checkoutDone(eventSession(`expiry_${eventId}`, eventId)))).toBe(204);
 }
 
 async function exists(id: number) {
@@ -62,19 +35,8 @@ describe("paid event expiry", () => {
     const row = await env.DB.prepare("SELECT expires_at FROM events WHERE id = ?").bind(id).first<{ expires_at: number }>();
     expect(row!.expires_at).toBe(created + 90 * DAY);
 
-    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();
-    expect(page).toMatch(/(89|90) days left/);
-    const list = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
-    expect(list).toMatch(/<small class="plan">\d+-guest plan<\/small>/);
-  });
-
-  it("keeps the longer expiry when a paid event moves up a tier", async () => {
-    const created = Date.now();
-    const id = await makeFreeEvent("paid-expiry-tier@example.com", created);
-    await pay(id, "guests_25");
-    await pay(id, "guests_50");
-    const row = await env.DB.prepare("SELECT expires_at FROM events WHERE id = ?").bind(id).first<{ expires_at: number }>();
-    expect(row!.expires_at).toBe(created + 90 * DAY);
+    expect(await pageText(`/host/events/${id}`, cookie)).toMatch(/(89|90) days left/);
+    expect(await pageText("/host", cookie)).toContain('<small class="plan">Paid</small>');
   });
 
   it("does not delete a paid event at 31 days, and deletes it after 90", async () => {

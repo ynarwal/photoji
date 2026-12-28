@@ -16,12 +16,13 @@ export function afterClosing(unsent: { id: unknown; isInKeptFolder: boolean }[])
   return unsent.some(({ isInKeptFolder }) => isInKeptFolder) ? "continue" : "by itself";
 }
 
-export function uploadDetail({ total, finished, failed, blocked }: Counts, skipped: number, closing: AfterClosing): { counts: string; advice: string } | null {
-  const left = total - finished - failed - blocked;
+export function uploadDetail({ total, finished, failed, blocked, waitingForRoom = 0 }: Counts, skipped: number, closing: AfterClosing): { counts: string; advice: string } | null {
+  const left = total - finished - failed - blocked + waitingForRoom;
   const isBigUpload = total >= DETAIL_FROM;
   if (left === 0 || !isBigUpload) return null;
   const parts = [`${left.toLocaleString("en")} left`];
   if (skipped > 0) parts.push(`${skipped.toLocaleString("en")} uploaded earlier`);
-  if (failed + blocked > 0) parts.push(`${(failed + blocked).toLocaleString("en")} didn’t upload`);
+  const notUploaded = failed + blocked - waitingForRoom;
+  if (notUploaded > 0) parts.push(`${notUploaded.toLocaleString("en")} didn’t upload`);
   return { counts: parts.join(", "), advice: ADVICE[closing] };
 }
