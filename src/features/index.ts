@@ -11,6 +11,7 @@ import { feedback } from "./feedback";
 import { hostEventPage } from "./host-event-page";
 import { hostHome } from "./host-home";
 import { invites } from "./invites";
+import { leads } from "./leads";
 import { notifications } from "./notifications";
 import { photoActions } from "./photo-actions";
 import { photoFiles } from "./photo-files";
@@ -35,6 +36,7 @@ export const FEATURES: Feature[] = [
   hostEventPage,
   hostHome,
   invites,
+  leads,
   siteTheme,
   notifications,
   photoActions,

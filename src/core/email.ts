@@ -183,6 +183,7 @@ export type EmailKind =
   | "host-summary"
   | "guest-limit"
   | "flagged-photo"
+  | "lead"
   | "feedback";
 
 export type EmailMessage = {
@@ -191,6 +192,7 @@ export type EmailMessage = {
   subject: string;
   text: string;
   html?: string;
+  reply_to?: string;
   headers?: Record<string, string>;
 };
 

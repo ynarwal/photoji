@@ -68,6 +68,8 @@ describe("host ownership", () => {
       invite_only: 0,
       reveal_mode: "now",
       reveal_at: null,
+      booking_name: null,
+      booking_shown: 0,
       signed_in_email: "host@example.com",
       site_theme: null,
     };

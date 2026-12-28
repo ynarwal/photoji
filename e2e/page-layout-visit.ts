@@ -37,7 +37,7 @@ const EVENTS: Record<EventKind, Wanted> = {
     pending: 3,
     albums: ["Ceremony", "A very long album name that goes on and on for ever", "Party"],
     talk: true,
-    settings: "faces_enabled = 1, approval_required = 1, welcome_note = 'So happy you are here. Add everything you take!', welcome_signature = 'Lena and Tom'",
+    settings: "booking_name = 'Lena Park Photography', booking_shown = 1, faces_enabled = 1, approval_required = 1, welcome_note = 'So happy you are here. Add everything you take!', welcome_signature = 'Lena and Tom'",
   },
   full: { photos: 14, mine: 1, held: 5, settings: `expires_at = ${Date.now() + 3 * DAY_MS}` },
   "long words": {
@@ -47,12 +47,12 @@ const EVENTS: Record<EventKind, Wanted> = {
     mine: 2,
     albums: [LONG_WORD, "🎂🎂🎂"],
     talk: true,
-    settings: `welcome_note = '${LONG_WORD}undnochlängereswortohneleerzeichen', welcome_signature = '${LONG_NAME}'`,
+    settings: `booking_name = '${LONG_WORD} ${LONG_WORD.slice(0, 20)}', booking_shown = 1, welcome_note = '${LONG_WORD}undnochlängereswortohneleerzeichen', welcome_signature = '${LONG_NAME}'`,
   },
   hidden: { plan: "guests_50", photos: 12, mine: 2, settings: "reveal_mode = 'at', reveal_at = 1893456000000" },
   password: { plan: "guests_50", settings: "password_hash = 'h', password_salt = 's'" },
   "invite-only": { plan: "guests_50", settings: "invite_only = 1" },
-  "just me": { plan: "guests_25", photos: 6, settings: "just_me = 1" },
+  "just me": { plan: "guests_25", photos: 6, settings: "just_me = 1, booking_name = 'Lena Park Photography', booking_shown = 1" },
 };
 
 type People = { host: string; guest: string };
@@ -87,6 +87,7 @@ function makeEvent(kind: EventKind, { host, guest }: People, server: TestServer)
       `INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES ('${id}', '${LONG_NAME}', 'What a day! ${"So good. ".repeat(12)}', ${at})`,
     );
   }
+  if (talk) statements.push(`INSERT INTO leads (event_id, name, contact_kind, contact, message, created_at) VALUES (${thisEvent}, '${LONG_NAME}', 'email', '${LONG_WORD}@example.com', '${LONG_WORD}. ${"Are you free in June? ".repeat(6)}', ${now})`);
   runSql(statements.join(";"), server.index);
   const [found] = JSON.parse(runSql(`SELECT id FROM events WHERE share_token = '${token}'`, server.index)) as { results: { id: number }[] }[];
   return { token, id: found!.results[0]!.id };

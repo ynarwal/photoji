@@ -166,6 +166,8 @@ beforeAll(async () => {
     { name: "host opens Stats", path: `${h}/stats`, cookie: HOST, status: 200, waits: 2 },
     { name: "host opens the guest page", path: e, cookie: HOST_AS_GUEST, headers: page, status: 200, wholePage: 2, waits: 1 },
     { name: "host opens print cards", path: `${h}/cards`, cookie: HOST, status: 200, waits: 1 },
+    { name: "host shows the Book button", method: "POST", path: `${h}/booking`, cookie: HOST, form: { booking_name: "Park Studio", show: "1" }, status: 303, waits: 2 },
+    { name: "guest asks to book the photographer", method: "POST", path: `${e}/book`, cookie: GUEST, form: { name: "Zoe", contact: "zoe@example.com" }, status: 204, waits: 4 },
     { name: "host opens the upgrade page", path: `${h}/upgrade`, cookie: HOST, status: 200, waits: 2 },
     { name: "host picks a cover photo", path: `${h}/cover-photos`, cookie: HOST, status: 200, waits: 2 },
     { name: "host saves details", method: "POST", path: `${h}/details`, cookie: HOST, form: { name: "Party", date: "2026-06-01" }, status: 303, waits: 2 },

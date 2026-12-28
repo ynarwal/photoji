@@ -241,6 +241,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/invites/guest-list.ts`: reading a pasted list of guest addresses into the valid ones and the skipped entries, and what the host is told after inviting them.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, the limits on how many invitation emails go out, and the invited guests for the host event page's batch.
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
+- `src/features/leads/index.ts`: the Book button feature, which sends a photographer the guests who want to book them: its routes, its strip on the guest event page, its row, sheet and list on the host event page, the retry of emails that failed, and the nightly clean-up of its limit.
+- `src/features/leads/routes.ts`: a guest asking to book the photographer, and the host showing or hiding the button and deleting a request.
+- `src/features/leads/lead.ts`: a guest's request: the parsing of its name, its contact (an email address or a phone number) and its message, and the link that answers it.
+- `src/features/leads/booking.ts`: whether an event shows the button, under which business name, and the parsing of the host's choice.
+- `src/features/leads/queries.ts`: the requests in D1, the limits on sending them for each address and event, the button's setting, and which requests still have to be emailed.
+- `src/features/leads/lead-email.ts`: the email to the host about one request, with web addresses broken up and replies going to the guest.
+- `src/features/leads/views.tsx`: the strip and form guests see, the host's row, sheet and list of requests, and their styles.
+- `src/features/leads/client/book.ts`: the guest's form in the browser: opening it, sending it, and showing an error or that it was sent.
+- `src/features/leads/client/_book.ts`: what the server's answer to a request means for the guest.
 - `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.
 - `src/features/notifications/routes.ts`: a host or guest turning notifications on or off for one device, and whether they are on there.
 - `src/features/notifications/protocol.ts`: the type of the answer about one device, shared with the browser.
