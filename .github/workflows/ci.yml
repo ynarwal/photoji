@@ -43,6 +43,15 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
+      - name: "Measure: all of src, then PR 5's files, twice"
+        run: |
+          nproc
+          for round in 1 2; do
+            start=$(date +%s); npx vitest run --coverage > full.txt 2>&1; echo "MEASURE full coverage $(( $(date +%s) - start ))s $(grep -a Duration full.txt)"
+            node scripts/untested-changes.ts --base 5a47fb8
+            start=$(date +%s); node scripts/unit-tests.ts --base 5a47fb8 > narrow.txt 2>&1; echo "MEASURE narrow coverage $(( $(date +%s) - start ))s $(grep -a Duration narrow.txt)"
+            node scripts/untested-changes.ts --base 5a47fb8
+          done
 
   test-against-main:
     runs-on: ubuntu-latest
@@ -59,6 +68,13 @@ jobs:
       - name: Check that unit tests run here, because unpinned-changes takes any failed run as a noticed change
         run: npx vitest run test/unpinned-changes.test.ts
       - run: npm run test:against-main
+      - name: "Measure: unpinned-changes on PR 5's files"
+        run: |
+          git -c user.name=ci -c user.email=ci@example.com commit -q --allow-empty -m "Measure" \
+            -m "Unpinned: src/features/event-page/client/_prepare.ts - as in PR 5" \
+            -m "Unpinned: src/features/host-event-page/views.tsx - as in PR 5" \
+            -m "Unpinned: src/features/photo-files/upload.ts - as in PR 5"
+          node scripts/unpinned-changes.ts --base 5a47fb8
 
   test:
     needs: [test-unit, test-against-main]
