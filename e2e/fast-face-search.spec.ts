@@ -76,6 +76,29 @@ async function newPhone(browser: Browser): Promise<{ context: BrowserContext; ph
 
 const checkedOnPhone = (sent: Sent[]) => sent.filter(({ url }) => /\/photos\/[0-9a-f-]+\/display$/.test(url));
 
+test("adding a photo again on a later visit doesn't look for its faces again", async ({ browser }) => {
+  const anaPhoto = await drawFace(browser, ANA, { size: 480, background: "#506070", shiftX: 0 });
+  const benPhoto = await drawFace(browser, BEN, { size: 480, background: "#c0b080", shiftX: 0 });
+  const { host, id, path } = await hostEvent(browser, { name: "Added twice", settings: "faces_enabled = 1" });
+  const fromHost = recordRequests(host.context());
+  await host.goto(path);
+  const anaId = await addPhoto(host, anaPhoto);
+  await expect.poll(() => records(id).length, { timeout: 90_000 }).toBe(1);
+
+  const queueOpened = host.waitForResponse((response) => response.url().endsWith(`/host/events/${id}/face-records`));
+  await host.reload();
+  await queueOpened;
+  const alreadyThere = host.waitForResponse((response) => response.url().endsWith("/photos/known"));
+  await host.locator("#pick").setInputFiles({ name: "ana.png", mimeType: "image/png", buffer: anaPhoto });
+  expect(await (await alreadyThere).json()).toMatchObject({ known: true, id: anaId });
+  await expect(host.locator("#grid .uploading")).toHaveCount(0);
+  await addPhoto(host, benPhoto);
+  await expect.poll(() => records(id).length, { timeout: 60_000 }).toBe(2);
+
+  const saved = (await fromHost.all()).filter(({ url, body }) => url.endsWith("/face-records") && body !== "");
+  expect(saved.filter(({ body }) => body.includes(anaId))).toHaveLength(1);
+});
+
 test("the photographer's browser stores faces only it and the guests can read, and a guest with the link finds their photo without their phone looking through any", async ({ browser }) => {
   test.setTimeout(240_000);
   const anaPhoto = await drawFace(browser, ANA, { size: 480, background: "#506070", shiftX: 0 });

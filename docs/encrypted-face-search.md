@@ -48,7 +48,7 @@ They are text in a D1 table, `face_records`. Which photos a guest may see depend
 
 ## Finding the faces
 
-`prepare-faces.ts` runs on the event page in the host's browser. It takes each photo the browser has just uploaded, and at the start any photo with no record yet, which covers guests' uploads and anything missed. A photo a guest adds later waits until the host next loads the page. It looks at the 1,600 px display copy twice, scaled to 1,280 px for small faces and to 320 px for close-ups, one photo at a time in a worker, and saves ten at a time. A failure never touches the upload. On a phone it asks before starting on more than 30 older photos, because each is a download. A phone with fewer starts by itself, and downloads the 14 MB of face models once.
+`prepare-faces.ts` runs on the event page in the host's browser. It takes each photo the browser has just uploaded, and at the start any photo with no record yet, which covers guests' uploads and anything missed. A photo a guest adds later waits until the host next loads the page. It looks at the 1,600 px display copy twice, scaled to 1,280 px for small faces and to 320 px for close-ups, one photo at a time in a worker, and saves ten at a time. A photo the event already had is skipped, so adding a folder again costs nothing here. A failure never touches the upload. On a phone it asks before starting on more than 30 older photos, because each is a download. A phone with fewer starts by itself, and downloads the 14 MB of face models once.
 
 The sizes were picked by measuring. First, 15 public-domain group photos at three distances, 534 faces in all:
 
@@ -74,6 +74,16 @@ Then 77 faces from the same photos, cropped so each fills more of the frame. At 
 ## Speed
 
 `node scripts/face-search-bench.ts` times the guest's side. For 2,000 photos with three faces each on an M-series Mac: 1.15 MB in two requests, and 0.14 s to decrypt and match. A phone is several times slower, and the 14 MB of face models still download on the first visit, for the selfie. Test on a real phone before promising a number.
+
+`bench/folder-upload.bench.ts` times the photographer's side, with face search off and on (`docs/map.md` has the command). Uploading is not slower with it on:
+
+| Case | Upload, search off | Upload, search on | Faces done after the last upload |
+|---|---|---|---|
+| 2,000 photos of 10 MB, no network to wait for | 243 s | 243 s | 385 s later |
+| 300 of the same, on four cores, two runs each | 32 and 26 s | 31 and 29 s | 36 s later |
+| 150 photos of 10 MB at 100 Mbps | 131 s | 131 s | 0.1 s later |
+
+The Mac was busy with other work, so compare across a row and not with timings elsewhere. One photo's faces take about 0.28 s. That keeps up with 10 MB photos on anything slower than about 300 Mbps. On a faster line the faces finish later, and because only eight copies wait in memory, the browser downloads most of the display copies again. Closing the page early loses nothing: the next visit carries on.
 
 ## What to know
 

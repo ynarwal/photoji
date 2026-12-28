@@ -138,6 +138,11 @@ describe("a photo that has just been uploaded", () => {
     expect(parseUploaded({ id: "a" })).toEqual({ id: "a", display: null });
   });
 
+  it("is left alone when the event already had the photo, so adding a folder again looks for no faces twice", () => {
+    expect(parseUploaded({ id: "a", isAlreadyThere: true })).toBeNull();
+    expect(parseUploaded({ id: "a", isAlreadyThere: false })).toEqual({ id: "a", display: null });
+  });
+
   it.each([null, "a", {}, { id: 5 }])("is left alone without an id: %j", (detail) => {
     expect(parseUploaded(detail)).toBeNull();
   });

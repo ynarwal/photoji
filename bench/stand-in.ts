@@ -4,9 +4,9 @@ import type { AddressInfo } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
 
 export type Photos = "stored by the real server" | "swallowed" | "all known already";
-type Tile = { id: string; html: string; thumb: Buffer };
+type Tile = { id: string; html: string; thumb: Buffer; display: Buffer };
 
-export type StandIn = { url: string; uploadMs: number[]; receivedBytes(): number; close(): void };
+export type StandIn = { url: string; uploadMs: number[]; receivedBytes(): number; displaysSent(): number; close(): void };
 
 function createConnection(megabitsPerSecond: number) {
   const bytesPerMs = (megabitsPerSecond * 1000) / 8;
@@ -28,6 +28,7 @@ export async function startStandIn(target: URL, photos: Photos, tile: Tile, mega
   const drain = createConnection(megabitsPerSecond);
   const uploadMs: number[] = [];
   let received = 0;
+  let displays = 0;
 
   function forward(req: IncomingMessage, res: ServerResponse): Promise<void> {
     return new Promise((resolve) => {
@@ -72,6 +73,11 @@ export async function startStandIn(target: URL, photos: Photos, tile: Tile, mega
       res.writeHead(200, { "content-type": "text/html" }).end(`<div id="grid">${tiles.join("")}</div>`);
       return;
     }
+    if (url.pathname.endsWith("/display")) {
+      displays++;
+      res.writeHead(200, { "content-type": "image/jpeg" }).end(tile.display);
+      return;
+    }
     if (url.pathname.endsWith("/thumb")) {
       res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "max-age=3600" }).end(tile.thumb);
       return;
@@ -82,5 +88,5 @@ export async function startStandIn(target: URL, photos: Photos, tile: Tile, mega
   const server = createServer((req, res) => void answer(req, res).catch(() => res.destroy()));
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const { port } = server.address() as AddressInfo;
-  return { url: `http://localhost:${port}`, uploadMs, receivedBytes: () => received, close: () => server.close() };
+  return { url: `http://localhost:${port}`, uploadMs, receivedBytes: () => received, displaysSent: () => displays, close: () => server.close() };
 }

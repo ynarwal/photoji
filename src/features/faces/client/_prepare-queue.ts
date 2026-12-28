@@ -71,6 +71,8 @@ export function createPrepareQueue<Sealed>(tools: PrepareTools<Sealed>): Prepare
 export function parseUploaded(detail: unknown): Uploaded | null {
   const hasId = typeof detail === "object" && detail !== null && "id" in detail && typeof detail.id === "string";
   if (!hasId) return null;
+  const isAlreadyThere = "isAlreadyThere" in detail && detail.isAlreadyThere === true;
+  if (isAlreadyThere) return null;
   const display = "display" in detail && detail.display instanceof Blob ? detail.display : null;
   return { id: String(detail.id), display };
 }
