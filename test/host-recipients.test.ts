@@ -2,8 +2,8 @@ import { env } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendHostEmail } from "../src/core/host-email";
 import { emailHostAboutFlag } from "../src/features/ai-check/flag-email";
-import { emailHostAtLimits, emailHostNearPhotoLimit } from "../src/features/plans/limits";
-import { PHOTO_LIMITS } from "../src/features/plans/tiers";
+import { emailHostNearPhotoLimit } from "../src/features/plans/limits";
+import { PAID_PHOTOS } from "../src/features/plans/plan";
 import { runExpiry, runHostSummaries } from "../src";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -34,10 +34,6 @@ function mockEmail() {
     return new Response("{}", { status: 200 });
   });
   return sent;
-}
-
-async function addGuests(eventId: number, count: number) {
-  await env.DB.batch(Array.from({ length: count }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, `g${i}`, i)));
 }
 
 async function addPhoto(eventId: number, createdAt: number) {
@@ -84,16 +80,8 @@ describe("every email about a company event whose creator was removed", () => {
     const flagged = await makeEvent(site);
     expect(await sentBy(() => emailHostAboutFlag(env, flagged, "nudity"))).toEqual([[ANN]]);
 
-    const free = await makeEvent(site, { plan: "free" });
-    await addGuests(free, 11);
-    expect(await sentBy(() => emailHostAtLimits(env, free))).toEqual([[ANN], [ANN]]);
-
-    const paid = await makeEvent(site);
-    await addGuests(paid, 26);
-    expect(await sentBy(() => emailHostAtLimits(env, paid))).toEqual([[ANN]]);
-
     const crowded = await makeEvent(site);
-    await env.DB.prepare("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2) INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT 'crowd-' || i, ?1, 'Guest', 'image/jpeg', ?3 FROM n").bind(crowded, PHOTO_LIMITS.guests_25, now).run();
+    await env.DB.prepare("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2) INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT 'crowd-' || i, ?1, 'Guest', 'image/jpeg', ?3 FROM n").bind(crowded, PAID_PHOTOS, now).run();
     expect(await sentBy(() => emailHostNearPhotoLimit(env, crowded, "guests_25"))).toEqual([[ANN]]);
 
     const date = new Date(now - 2 * DAY).toISOString().slice(0, 10);

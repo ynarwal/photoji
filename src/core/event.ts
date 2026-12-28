@@ -2,7 +2,8 @@ import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "./kept-days";
 
 export type EventRow = { id: number; host_email: string; name: string; event_date: string; end_date: string | null; share_token: string; expires_at: number; site_id: number | null; site_origin: string | null };
 
-export type Plan = "before_pricing" | "free" | "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
+type RetiredPaidPlan = "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
+export type Plan = "before_pricing" | "free" | "paid" | RetiredPaidPlan;
 
 // The slideshow and the host controls (approval, a password or invite-only, and the surprise reveal)
 // come with a paid plan. Events made before pricing keep them.

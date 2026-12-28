@@ -2,7 +2,6 @@ import { formatCount, photoCount } from "../../core/html";
 
 export type EventCounts = {
   guests: number;
-  counted: number;
   photos: number;
 };
 

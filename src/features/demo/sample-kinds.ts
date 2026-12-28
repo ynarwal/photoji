@@ -21,8 +21,6 @@ export type SampleContent = {
   gap: string;
   albums: { id: number; name: string }[];
   likers: string[];
-  firstTen: string[];
-  lookers: [string, string, string];
   photos: SamplePhotos;
 };
 
@@ -127,8 +125,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     gap: "The rings are one short.",
     albums: [{ id: 1, name: "Ceremony" }, { id: 2, name: "Party" }],
     likers: ["Nana Rose", "Leo", "Sam", "Jordan", "Ana", "John", "Maya", "Theo", "Uncle Jack", "Clara", "Thomas", "Bea", "Felix"],
-    firstTen: ["John", "Sam", "Jordan", "Rose", "Leo", "Ana", "Jack", "Clara", "Thomas", "Bea"],
-    lookers: ["Auntie Jo", "Pam", "the DJ"],
     photos: SAMPLE_PHOTOS,
   },
   birthday: {
@@ -139,8 +135,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     gap: "One candle to go.",
     albums: [{ id: 1, name: "The cake" }, { id: 2, name: "Garden" }],
     likers: ["Nora", "Eli", "Cass", "Sam’s mum", "Big Tom", "Sam", "Auntie Jo", "Adam", "Next-door Pam"],
-    firstTen: ["Nora", "Eli", "Cass", "Tom", "Adam", "Jo", "Lucas", "Millie", "Gus", "Tess"],
-    lookers: ["Next-door Pam", "Grandad", "the DJ"],
     photos: BIRTHDAY_PHOTOS,
   },
   trip: {
@@ -151,8 +145,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     gap: "The last stop is yours.",
     albums: [{ id: 1, name: "Old town" }, { id: 2, name: "By the water" }],
     likers: ["Martha", "Joe", "Wren", "Auntie Di", "Luke", "Joe’s mum", "Little Ana", "Grandpa Lou"],
-    firstTen: ["Martha", "Joe", "Wren", "Di", "Luke", "Ana", "Lou", "Ivy", "Ross", "Bo"],
-    lookers: ["Joe’s mum", "Gran", "the neighbours"],
     photos: TRIP_PHOTOS,
   },
   work: {
@@ -163,8 +155,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     gap: "The mirror ball is one short.",
     albums: [{ id: 1, name: "Food and drinks" }, { id: 2, name: "Dance floor" }],
     likers: ["Helen", "Marcus", "Lucy", "Desk 4 Dave", "Emma", "Reception", "The new starter"],
-    firstTen: ["Helen", "Marcus", "Lucy", "Dave", "Emma", "Owen", "Beth", "Paul", "Kate", "Jon"],
-    lookers: ["Finance", "Reception", "the boss"],
     photos: WORK_PHOTOS,
   },
   race: {
@@ -175,8 +165,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     gap: "One short at the finish line.",
     albums: [{ id: 1, name: "The course" }, { id: 2, name: "The finish" }],
     likers: ["Natalie", "Toby", "Iris", "Coach Bill", "Iris’s dad", "Marshal Sue", "Bib 214", "Olive", "Gwen"],
-    firstTen: ["Natalie", "Toby", "Iris", "Bill", "Sue", "Olive", "Gwen", "Mark", "Pete", "Meg"],
-    lookers: ["Iris’s dad", "two marshals", "the dog"],
     photos: RACE_PHOTOS,
   },
   conference: {
@@ -187,8 +175,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     gap: "One seat left, front row.",
     albums: [{ id: 1, name: "Talks" }, { id: 2, name: "Workshops" }],
     likers: ["Amy", "Jules", "Lena", "Victor", "Front desk", "Table nine", "The AV team"],
-    firstTen: ["Amy", "Jules", "Lena", "Victor", "John", "Sam", "Nora", "Ben", "Lucy", "Cleo"],
-    lookers: ["The AV team", "Front desk", "the caterers"],
     photos: CONFERENCE_PHOTOS,
   },
   street: {
@@ -199,8 +185,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     gap: "One flag short.",
     albums: [{ id: 1, name: "The lane" }, { id: 2, name: "Food" }],
     likers: ["Mo", "Sheila at 12", "The Bakers", "Jess", "Old Mr Finch", "Number 9", "The twins", "Auntie Bev", "Kit"],
-    firstTen: ["Mo", "Sheila", "Ada", "Jess", "Finch", "Bev", "Kit", "Lou", "Eddie", "Dot"],
-    lookers: ["Number 9", "the twins", "the postman"],
     photos: STREET_PHOTOS,
   },
 };

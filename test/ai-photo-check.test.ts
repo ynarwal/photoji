@@ -219,15 +219,6 @@ describe("uploading to an event with the AI check on", () => {
     expect(await stored(photo.id)).toEqual({ approved: 0, flag: "unchecked" });
   });
 
-  it("checks a photo held past the guest limit", async () => {
-    mockEmail();
-    const { id, token } = await makeEvent({ plan: "guests_25" });
-    const guests = Array.from({ length: 25 }, (_, n) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, 0)").bind(id, `g${n}`));
-    await env.DB.batch(guests);
-    const photo = await upload(withScores({ ...CLEAN, hate: 0.9 }).aiEnv, token);
-    expect(await env.DB.prepare("SELECT held, flag FROM photos WHERE id = ?").bind(photo.id).first()).toEqual({ held: 1, flag: "hate" });
-  });
-
   it("doesn't ask the model when the setting is off, approval is on, the host uploads or the event has the file", async () => {
     const { aiEnv, model } = withScores({ ...CLEAN, nudity: 0.9 });
     expect((await upload(aiEnv, (await makeEvent({ flagPhotos: 0 })).token)).pending).toBe(false);

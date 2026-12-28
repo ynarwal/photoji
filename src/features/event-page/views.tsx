@@ -206,6 +206,10 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
               Leave them out
             </button>
           </div>
+          <div id="room" role="region" aria-label="Room for photos" hidden>
+            <p id="room-words" role="status"></p>
+            {isHost ? <a id="room-upgrade" href={`/host/events/${event.id}/upgrade`} target="_blank" rel="noopener" hidden></a> : null}
+          </div>
           <p id="upload-detail" hidden></p>
         </div>
         <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} data-direct={p.sendsDirect ? "1" : undefined} />

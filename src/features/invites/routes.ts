@@ -9,13 +9,11 @@ import { originFor } from "../../core/site";
 import { findInviteOnlyEvent } from "../../core/queries";
 import { INVITE_COOKIE, hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { claimInviteEmail, claimLinkRequest, findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
-import { GUEST_LIMITS } from "../plans";
 import { emailPage } from "./views";
 import { backToHostPage, backToHostPageSaying } from "../../core/host-pages";
 import { PASTE_MAX, listed, parseGuestList, pasteMessage, type PasteResult } from "./guest-list";
 
 const INVITE_COOKIE_TTL_S = 90 * 24 * 60 * 60;
-// For events made before pricing, which have no guest limit.
 const INVITES_MAX = 500;
 
 export const routes = new Hono<AppEnv>();
@@ -78,10 +76,6 @@ function inviteEmail(event: InvitingEvent, guestEmail: string, inviteToken: stri
   };
 }
 
-function guestCap(event: OwnedEvent): number {
-  return GUEST_LIMITS[event.plan] ?? INVITES_MAX;
-}
-
 // The field takes one address or a pasted list. One entry is answered as it always was.
 async function addInvite(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (!hasPaidFeatures(event.plan)) return paidPlanOnly();
@@ -95,11 +89,10 @@ async function addInvite(request: Request, env: Env, event: OwnedEvent): Promise
 }
 
 async function inviteMany(env: Env, event: OwnedEvent, addresses: string[]): Promise<Omit<PasteResult, "skipped">> {
-  const cap = guestCap(event);
   const result: Omit<PasteResult, "skipped"> = { invited: 0, alreadyInvited: [], listFull: [], notEmailed: [] };
   const toEmail: { address: string; token: string }[] = [];
   for (const address of addresses) {
-    const invite = await inviteGuest(env, event.id, address, event.host_email, cap);
+    const invite = await inviteGuest(env, event.id, address, event.host_email, INVITES_MAX);
     if (!invite) result.listFull.push(address);
     else if (!invite.isNew) result.alreadyInvited.push(address);
     else {
@@ -117,9 +110,8 @@ async function inviteMany(env: Env, event: OwnedEvent, addresses: string[]): Pro
 
 async function addOneInvite(request: Request, env: Env, event: OwnedEvent, guestEmail: string | null): Promise<Response> {
   if (guestEmail === null) return badRequest("Enter a valid email address.");
-  const cap = guestCap(event);
-  const invite = await inviteGuest(env, event.id, guestEmail, event.host_email, cap);
-  if (!invite) return badRequest(`This event can have ${cap} invited guests. Remove one to invite someone else.`, 409);
+  const invite = await inviteGuest(env, event.id, guestEmail, event.host_email, INVITES_MAX);
+  if (!invite) return badRequest(`This event can have ${INVITES_MAX} invited guests. Remove one to invite someone else.`, 409);
   if (!invite.isNew) return backToHostPage(request, event.id);
   return emailInvite(request, env, event, guestEmail, invite);
 }

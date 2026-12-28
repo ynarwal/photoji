@@ -2,11 +2,12 @@ import type { Child } from "hono/jsx";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
-import { canExtend, hasPaidFeatures } from "../../core/event";
+import { canExtend } from "../../core/event";
 import { photoCount } from "../../core/html";
 import { CONFIRM_NAME_FIELD } from "../../core/host-pages";
 
 import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm, type CoverRow } from "./settings-forms";
+import { canSetApproval, canSetWhoJoins } from "./settings-list";
 
 function SettingSheet({ id, title, describedBy, children }: { id: string; title: string; describedBy?: string; children: Child }) {
   return (
@@ -131,14 +132,13 @@ type SettingsSheetsProps = { event: OwnedEvent; hasPhotos: boolean; storedPhotos
 
 export function SettingsSheets({ event, hasPhotos, storedPhotos, parts, spots }: SettingsSheetsProps) {
   const isEveryoneAdding = event.just_me !== 1;
-  const hasHostControls = hasPaidFeatures(event.plan);
   return (
     <div id="settings-sheets">
       <DetailsSheet event={event} />
       <WelcomeSheet event={event} cover={hasPhotos ? "picker" : "no-photos"} />
-      {hasHostControls ? <JoinSheet event={event} spots={spots} /> : null}
+      {canSetWhoJoins(event) ? <JoinSheet event={event} spots={spots} /> : null}
       {parts.map((part) => part.sheetAfterJoin?.(event))}
-      {hasHostControls && isEveryoneAdding ? (
+      {canSetApproval(event) ? (
         <SettingSheet id="approval-sheet" title="Approve photos first">
           <SwitchForm
             event={event}

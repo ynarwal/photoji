@@ -38,9 +38,9 @@ function expected(visitor: Visitor, revealed: boolean): Seen {
   const seesEveryone = isHost || revealed;
   const isOwn = (photo: Photo) => visitor === "guest" && (photo.owner === "visitor" || photo.owner === "someone else, with the visitor");
   const pick = (rule: (photo: Photo) => boolean) => PHOTOS.filter(rule).map((photo) => photo.number);
-  const grid = pick((photo) => isOwn(photo) || (seesEveryone && photo.approved && !photo.held));
-  const screen = pick((photo) => photo.approved && (isOwn(photo) || (seesEveryone && !photo.held)));
-  // The host reviews waiting and held photos, so their files open for the host even though the grid leaves them out.
+  const grid = pick((photo) => isOwn(photo) || (seesEveryone && photo.approved));
+  const screen = pick((photo) => photo.approved && (isOwn(photo) || seesEveryone));
+  // The host reviews waiting photos, so their files open for the host even though the grid leaves them out.
   const files = isHost ? pick(() => true) : grid;
   return { grid, faceRecords: grid, arrived: grid, slideshow: screen, zip: screen, chosenZip: screen, files, likers: files, comments: files, canLike: files, canComment: files, canReport: files };
 }

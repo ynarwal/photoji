@@ -48,21 +48,7 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("how many guests a host can invite", () => {
-  it("stops at the plan's guest limit, and says so without emailing", async () => {
-    const { id } = await makeEvent("guests_25");
-    await env.DB.batch(Array.from({ length: 25 }, (_, i) => invite(id, `guest-${i}@example.com`)));
-    const spy = mailSpy();
-    const full = await hostPost(`/host/events/${id}/invites`, { email: "one-more@example.com" });
-    expect(full.status).toBe(409);
-    expect(await full.text()).toBe("This event can have 25 invited guests. Remove one to invite someone else.");
-    expect(spy).not.toHaveBeenCalled();
-    expect(await invitesOf(id)).toBe(25);
-    expect((await hostPost(`/host/events/${id}/invites/remove`, { email: "guest-0@example.com" })).status).toBe(303);
-    expect((await hostPost(`/host/events/${id}/invites`, { email: "one-more@example.com" })).status).toBe(303);
-    expect(spy).toHaveBeenCalledTimes(1);
-  });
-
-  it("stops an event from before pricing at 500", async () => {
+  it("stops at 500, whatever the event's plan", async () => {
     const { id } = await makeEvent("before_pricing");
     for (let from = 0; from < 500; from += 50) await env.DB.batch(Array.from({ length: 50 }, (_, i) => invite(id, `guest-${from + i}@example.com`)));
     mailSpy();

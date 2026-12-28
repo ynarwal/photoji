@@ -1,7 +1,6 @@
 import type { PendingUploadsRow } from "../../../core/db-rows.generated";
-import { IS_PHOTO_SQL } from "../../../core/photos";
 import { OPENING_BYTES } from "../image-bytes";
-import { checkStatements, photoKeys, readChecks, type Room, type UploadChecks } from "../queries";
+import { checkStatements, photoKeys, readChecks, roomTakenSql, type Room, type UploadChecks } from "../queries";
 
 type ClipColumn = "duration_ms" | "declared_clip_bytes" | "original_upload_id" | "clip_upload_id";
 export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes" | "room_freed_at" | "latitude" | "longitude" | ClipColumn>;
@@ -15,7 +14,7 @@ export async function holdRoom(env: Env, upload: PendingUpload, { room, guestId,
   const hold = env.DB.prepare(
     `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, created_at)
       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
-      WHERE (?10 IS NULL OR (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?11 AND room_freed_at IS NULL) + 1 <= ?10)
+      WHERE (?10 IS NULL OR ${roomTakenSql("?2", "?11")} < ?10)
         AND (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND guest_id = ?12 AND created_at > ?11) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND guest_id = ?12 AND created_at > ?11) + 1 <= ?13
         AND NOT EXISTS (SELECT 1 FROM albums WHERE id = ?5 AND event_id <> ?2)`,
   ).bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, Date.now(), room.limit, room.since, guestId, perHour);

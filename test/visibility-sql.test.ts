@@ -52,27 +52,27 @@ async function visible(fragment: string, everyone: boolean): Promise<string[]> {
 }
 
 describe("the photo visibility rule", () => {
-  it("the grid shows only own photos, added or co-uploaded, pending and held too, before the guest sees everyone", async () => {
+  it("the grid shows only own photos, added or co-uploaded, pending too, before the guest sees everyone", async () => {
     expect(await visible(gridVisibleSql("?3", "?2"), false)).toEqual([OWN_APPROVED, OWN_PENDING, OWN_HELD, CO_UPLOADED].sort());
   });
 
-  it("the grid adds approved, unheld photos of others once the guest sees everyone", async () => {
-    expect(await visible(gridVisibleSql("?3", "?2"), true)).toEqual([OTHER_APPROVED, OWN_APPROVED, OWN_PENDING, OWN_HELD, CO_UPLOADED].sort());
+  it("the grid adds approved photos of others, once held or not, once the guest sees everyone", async () => {
+    expect(await visible(gridVisibleSql("?3", "?2"), true)).toEqual([OTHER_APPROVED, OTHER_HELD, OWN_APPROVED, OWN_PENDING, OWN_HELD, CO_UPLOADED].sort());
   });
 
   it("the approved shape leaves out pending photos, own ones too", async () => {
     expect(await visible(approvedVisibleSql("?3", "?2"), false)).toEqual([OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
-    expect(await visible(approvedVisibleSql("?3", "?2"), true)).toEqual([OTHER_APPROVED, OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
+    expect(await visible(approvedVisibleSql("?3", "?2"), true)).toEqual([OTHER_APPROVED, OTHER_HELD, OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
   });
 
-  it("shared photos are approved and not held, whoever added them", async () => {
+  it("shared photos are the approved ones, whoever added them", async () => {
     const rows = await env.DB.prepare(`SELECT id FROM photos WHERE event_id = ? AND ${SHARED_SQL} ORDER BY id`)
       .bind(eventId)
       .all<{ id: string }>();
-    expect(rows.results.map((r) => r.id)).toEqual([OTHER_APPROVED, OWN_APPROVED].sort());
+    expect(rows.results.map((r) => r.id)).toEqual([OTHER_APPROVED, OTHER_HELD, OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
   });
 
-  it("the digest and recap mail only shared photos, never pending or held ones", async () => {
+  it("the digest and recap mail only shared photos, never pending ones", async () => {
     await env.DB.prepare("UPDATE photos SET starred_at = 1 WHERE event_id = ?").bind(eventId).run();
     const sub = await env.DB.prepare(
       "INSERT INTO digest_subscribers (event_id, email, token, created_at, last_sent_at) VALUES (?, 'd@example.com', ?, 0, 0) RETURNING id",
@@ -94,15 +94,15 @@ describe("the photo visibility rule", () => {
     };
     const digest = (await photosSinceDigest(env, subscriber)).map((r) => r.id).sort();
     const recap = (await starredPhotos(env, eventId)).map((r) => r.id).sort();
-    expect(digest).toEqual([OTHER_APPROVED, OWN_APPROVED].sort());
-    expect(recap).toEqual([OTHER_APPROVED, OWN_APPROVED].sort());
+    expect(digest).toEqual([OTHER_APPROVED, OTHER_HELD, OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
+    expect(recap).toEqual([OTHER_APPROVED, OTHER_HELD, OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
   });
 
-  it("others' shared photos are approved, unheld and neither added nor co-uploaded by the guest", async () => {
+  it("others' shared photos are approved and neither added nor co-uploaded by the guest", async () => {
     const rows = await env.DB.prepare(`SELECT id FROM photos WHERE event_id = ?2 AND ${othersSharedSql("?1")} ORDER BY id`)
       .bind(VIEWER_ID, eventId)
       .all<{ id: string }>();
-    expect(rows.results.map((r) => r.id)).toEqual([OTHER_APPROVED]);
+    expect(rows.results.map((r) => r.id)).toEqual([OTHER_APPROVED, OTHER_HELD]);
   });
 
   it("others' shared photos include a photo with no guest id", async () => {

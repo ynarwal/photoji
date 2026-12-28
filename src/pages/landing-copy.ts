@@ -1,14 +1,13 @@
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { APP_NAME, formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { BIG_TIER, FREE_LIMIT, guestRoom, PACK_RANGE, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
-
+import { eventPrice, FREE_PHOTOS, PACK_RANGE, PAID_PHOTOS, REFUND_DAYS, type Currency } from "../features/plans";
 
 export const HERO_TITLE = "Everyone’s photos,\nall in one place.";
 
 export const HERO_LEAD = "Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.";
 
-export const HERO_PRICE = [`Free for up to ${FREE_LIMIT} guests.`, "Pay once for more.", "Guests never pay."];
+export const HERO_PRICE = [`Free for up to ${FREE_PHOTOS} photos.`, "Pay once for more.", "Guests never pay."];
 
 export type LedeName = "how" | "screen-show" | "print" | "access" | "photo-check" | "originals" | "reveal";
 
@@ -56,8 +55,8 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       reveal: "Show them all when the cake comes out.",
     },
     questions: [
-      ["Can friends who can’t come add photos?", "Yes: anyone with the link can add photos from wherever they are, even old ones. Each person who adds a photo counts as one guest."],
-      ["Do friends have to pay?", `No. Only the host pays, once, and only for more than ${FREE_LIMIT} people adding photos.`],
+      ["Can friends who can’t come add photos?", "Yes: anyone with the link can add photos from wherever they are, even old ones."],
+      ["Do friends have to pay?", `No. Only the host pays, once, and only for more than ${FREE_PHOTOS} photos.`],
     ],
   },
   race: {
@@ -95,7 +94,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     },
     questions: [
       ["Can we word the signs ourselves?", "Yes: the cards, table tents and welcome sign in the print kit all carry a line you write."],
-      ["Will it cope with a few hundred people?", `Yes: the biggest size is for ${guestRoom(BIG_TIER.guests)}, and people who only look never count.`],
+      ["Will it cope with a few hundred people?", `Yes: people are never counted, and a paid event has room for ${formatCount(PAID_PHOTOS)} photos.`],
     ],
   },
   trip: {
@@ -114,7 +113,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     },
     questions: [
       ["Our trip lasts a week. Is that one event?", "Yes: one link holds the whole trip, and everyone keeps adding photos day after day."],
-      ["Does each of us have to pay?", `No. Only the host pays, once, and only for more than ${FREE_LIMIT} people adding photos.`],
+      ["Does each of us have to pay?", `No. Only the host pays, once, and only for more than ${FREE_PHOTOS} photos.`],
     ],
   },
   work: {
@@ -133,7 +132,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     },
     questions: [
       ["Does IT need to approve an app?", "No. It opens in the phone’s browser, with no app and no account."],
-      ["Can I buy for several events?", `Yes: buy a pack of ${PACK_RANGE.fewest} to ${PACK_RANGE.most} events, at any size, and each one costs ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% less. You pay once, and unused events never expire.`],
+      ["Can I buy for several events?", `Yes: buy a pack of ${PACK_RANGE.fewest} to ${PACK_RANGE.most} events, and each one costs ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% less. You pay once, and unused events never expire.`],
     ],
   },
   street: {
@@ -152,14 +151,14 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     },
     questions: [
       ["Do neighbours have to swap numbers?", "No. Everyone uses the same link, so nobody shares a phone number or joins a group chat."],
-      ["What if more neighbours come?", "Nobody is turned away. New neighbours still join and add photos, which wait for you until you upgrade."],
+      ["What if more neighbours come?", `Nobody is counted, so the price stays the same. A free event has room for ${FREE_PHOTOS} photos, and you can upgrade it for ${formatCount(PAID_PHOTOS)}.`],
     ],
   },
 };
 
 export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
 
-export const PRICING_TEXT = "Pay by how many guests add photos. No subscription.";
+export const PRICING_TEXT = `One price for each event, however many guests come. No subscription, and a full refund if you ask within ${REFUND_DAYS} days.`;
 
 export const PRICING_ALL_LINK = "See what’s included";
 
@@ -203,7 +202,7 @@ export const REVEAL = {
 
 export const SEVERAL = {
   title: "Running several events?\nThe more, the less each costs",
-  text: `Buy any size, from ${PACK_RANGE.fewest} events, and save ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}%.`,
+  text: `Buy ${PACK_RANGE.fewest} events or more and save ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}%.`,
   link: "For organisers",
 };
 
@@ -216,12 +215,9 @@ export const REFUND_QUESTION = "Can I get a refund?";
 export const PRICING_ONLY_QUESTIONS = [UPLOADS_QUESTION, REFUND_QUESTION];
 
 export function questions(currency: Currency): string[][] {
-  const [freeTier, cheapestTier] = priceList(currency);
-  const freeGuests = freeTier?.guests;
-  const { fewest, most } = paidPhotoLimits();
   return [
-    ["Is it really free?", `For up to ${freeGuests} guests, yes, and a bigger event pays once, from ${cheapestTier?.label}, with no subscription. If a free event passes ${freeGuests} guests, no guest is stopped: new guests still join and add photos, which wait for you until you upgrade.`],
-    [REFUND_QUESTION, `Yes: email us within ${PACK_REFUND_DAYS} days of paying for an event and we’ll refund you in full, as long as no more than ${freeGuests} guests have added photos. A pack is refunded in full within ${PACK_REFUND_DAYS} days if none of its events have been used.`],
+    ["Is it really free?", `For up to ${FREE_PHOTOS} photos, yes. A bigger event costs ${eventPrice(currency)} once, for up to ${formatCount(PAID_PHOTOS)} photos, and guests never pay.`],
+    [REFUND_QUESTION, `Yes, in full, for ${REFUND_DAYS} days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there. A pack is refunded in full within ${REFUND_DAYS} days if none of its events have been used.`],
     ["Do guests need an app?", "No app and no account: they open the link in their phone’s browser and type their name once. Try it in the sample event, where nothing you do is saved."],
     ["Isn’t a group chat enough?", "Group chats usually shrink photos when they send them; here, every download is full size. Guests don’t join a group or share their phone number, and every photo is in one grid."],
     ["Who can see the photos?", "Only people with the event’s link, and on a paid event you can add a password, or make it invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
@@ -233,7 +229,7 @@ export function questions(currency: Currency): string[][] {
     ["What if wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "No, photos only."],
-    [UPLOADS_QUESTION, `Each photo can be up to 25 MB. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour.`],
+    [UPLOADS_QUESTION, `A free event has room for ${FREE_PHOTOS} photos and a paid one for ${formatCount(PAID_PHOTOS)}, each up to 25 MB, and one guest can add up to 500 an hour. When a free event is full, the rest of your photos wait, and carry on once you upgrade.`],
     ["Can guests delete their photos?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
   ];
 }

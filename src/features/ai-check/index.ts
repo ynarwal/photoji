@@ -8,7 +8,8 @@ export { checkPhoto, FLAG_LABELS, isFlag, type Flag } from "./check";
 export { emailHostAboutFlag } from "./flag-email";
 
 function canFlagPhotos(event: OwnedEvent): boolean {
-  return event.just_me !== 1 && hasPaidFeatures(event.plan);
+  const isOffered = hasPaidFeatures(event.plan) || event.flag_photos === 1;
+  return isOffered && event.just_me !== 1;
 }
 
 export const aiCheck: Feature = {

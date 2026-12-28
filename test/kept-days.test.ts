@@ -38,9 +38,9 @@ async function insertEvent({ plan, created, date, endDate, expires }: Dated, ext
 type Stored = { created_at: number; expires_at: number; extended: number; warned_60_at: number | null; warned_80_at: number | null };
 const stored = async (id: number) => (await env.DB.prepare("SELECT created_at, expires_at, extended, warned_60_at, warned_80_at FROM events WHERE id = ?").bind(id).first<Stored>())!;
 
-async function usePrepaidEvent(id: number, tier = "guests_25"): Promise<void> {
-  await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?, 1, ?, ?, 0)").bind(crypto.randomUUID(), HOST, tier).run();
-  const response = await post(`/host/events/${id}/use-prepaid`, { tier });
+async function usePrepaidEvent(id: number): Promise<void> {
+  await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?, 1, ?, 'paid', 0)").bind(crypto.randomUUID(), HOST).run();
+  const response = await post(`/host/events/${id}/use-prepaid`);
   expect(response.headers.get("location")).toContain("checkout=prepaid");
 }
 
@@ -53,8 +53,8 @@ describe("when an event should expire", () => {
 
   it.each<[string, Omit<Dated, "created" | "expires">, number]>([
     ["a free event 30 days after its date", { plan: "free", date: "2026-06-01" }, daysAfter("2026-06-01", 30)],
-    ["a paid event 90 days after its date", { plan: "guests_25", date: "2026-06-01" }, daysAfter("2026-06-01", 90)],
-    ["the biggest paid event 90 days after its date", { plan: "guests_500", date: "2026-06-01" }, daysAfter("2026-06-01", 90)],
+    ["a paid event 90 days after its date", { plan: "paid", date: "2026-06-01" }, daysAfter("2026-06-01", 90)],
+    ["an event bought at an old size 90 days after its date", { plan: "guests_500", date: "2026-06-01" }, daysAfter("2026-06-01", 90)],
     ["an event from before pricing 30 days after its date", { plan: "before_pricing", date: "2026-06-01" }, daysAfter("2026-06-01", 30)],
     ["a free event made after its date 30 days after it was made", { plan: "free", date: "2026-03-01" }, CREATED + 30 * DAY],
     ["a paid event made after its date 90 days after it was made", { plan: "guests_25", date: "2026-03-01" }, CREATED + 90 * DAY],
@@ -114,9 +114,9 @@ describe("keeping an event", () => {
   it("leaves a later expiry, and the warnings already sent, alone when an event is paid for", async () => {
     const created = Date.now() - 80 * DAY;
     const yearAfter = created + 365 * DAY;
-    const id = await insertEvent({ plan: "guests_25", created, date: dayFromNow(-79), expires: yearAfter });
+    const id = await insertEvent({ plan: "free", created, date: dayFromNow(-79), expires: yearAfter });
     await env.DB.prepare("UPDATE events SET warned_60_at = 1 WHERE id = ?").bind(id).run();
-    await usePrepaidEvent(id, "guests_50");
+    await usePrepaidEvent(id);
     expect(await stored(id)).toMatchObject({ expires_at: yearAfter, warned_60_at: 1 });
 
     const madeWithNinetyDays = await insertEvent({ plan: "free", created, date: dayFromNow(-85), expires: created + 90 * DAY });
@@ -226,7 +226,7 @@ describe("what the host is offered", () => {
   });
 
   it("says the same on the packs page", async () => {
-    expect(await read("/host/packs")).toContain("Each event has every paid feature and is kept for 90 days after its last day.");
+    expect(await read("/host/packs")).toContain("has every paid feature and is kept for 90 days after its last day.");
   });
 });
 

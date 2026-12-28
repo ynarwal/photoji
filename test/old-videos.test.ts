@@ -10,7 +10,7 @@ import { dueNotifications } from "../src/features/notifications/queries";
 import { holdRoom } from "../src/features/photo-files/pending/queries";
 import { viewablePhoto } from "../src/features/photo-files/queries";
 import { approveAll, reviewLists, reviewListsStatement } from "../src/features/photo-review/queries";
-import { planPageStatement, storedPhotos } from "../src/features/plans/host-page/queries";
+import { planUse, planUseStatement } from "../src/features/plans/host-page/queries";
 import { claimPhotoLimitEmail } from "../src/features/plans/photo-limit/queries";
 import { eventStats } from "../src/features/stats/queries";
 import worker, { runExpiry } from "../src/index";
@@ -22,7 +22,7 @@ const HOST = "session=old-videos-session";
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
 const BOB = "bbbbbbbb-2222-2222-2222-222222222222";
 const FILE_KINDS = ["original", "thumb", "display", "clip"];
-const FULL = 2_500;
+const FULL = 5_000;
 
 let token = "";
 let eventId = 0;
@@ -169,8 +169,8 @@ describe("a video from when events took them", () => {
     expect(await read(`/e/${token}`, viewers.guest!)).toContain("<h2>No photos yet</h2>");
   });
 
-  it("isn't counted on the host's plan page", async () => {
-    expect(storedPhotos(await planPageStatement(env, eventId, HOST_EMAIL, "guests_25").run())).toBe(1);
+  it("isn't counted on the host's plan card", async () => {
+    expect(planUse(await planUseStatement(env, eventId, HOST_EMAIL).run()).photos).toBe(1);
   });
 
   it("is neither counted nor used as the cover on the host's list of events", async () => {
@@ -182,9 +182,8 @@ describe("a video from when events took them", () => {
   });
 
   it("isn't counted on the host's event page, or put up for review there", async () => {
-    await env.DB.prepare("UPDATE photos SET held = 1 WHERE id = ?").bind(video).run();
     expect(await loadPageData(env, { id: eventId } as OwnedEvent, [])).toMatchObject({ lastPhotoAt: 1000, counts: { photos: 1 }, storedPhotos: 1 });
-    expect(reviewLists(await reviewListsStatement(env, eventId).run())).toEqual({ pending: [], held: [], reported: [] });
+    expect(reviewLists(await reviewListsStatement(env, eventId).run())).toEqual({ pending: [], reported: [] });
     await approveAll(env, eventId, "all");
     expect(await env.DB.prepare("SELECT approved FROM photos WHERE id = ?").bind(waitingVideo).first("approved")).toBe(0);
   });

@@ -5,7 +5,8 @@ import { runDigests, runExpiry, runHostSummaries, runRecaps } from "../src/index
 import { emailBody, emailHtml } from "../src/core/email";
 import { APP_NAME } from "../src/core/html";
 import type { Theme } from "../src/core/theme";
-import { emailHostAtLimits } from "../src/features/plans/limits";
+import { emailHostNearPhotoLimit } from "../src/features/plans/limits";
+import { addPhotos } from "./stripe-events";
 import { emailHostAboutFlag } from "../src/features/ai-check/flag-email";
 
 const MAIN = "https://example.com";
@@ -45,9 +46,9 @@ type Mail = { from: string; to: string; subject: string; text: string; html: str
 type EventKey = "paid" | "unpaid" | "personal";
 
 const EVENTS: Record<EventKey, { name: string; token: string; plan: string; host: string; isCompany: boolean }> = {
-  paid: { name: "Acme launch", token: "e1".repeat(16), plan: "guests_25", host: COMPANY_HOST, isCompany: true },
+  paid: { name: "Acme launch", token: "e1".repeat(16), plan: "paid", host: COMPANY_HOST, isCompany: true },
   unpaid: { name: "Acme picnic", token: "e2".repeat(16), plan: "free", host: COMPANY_HOST, isCompany: true },
-  personal: { name: "Our party", token: "e3".repeat(16), plan: "guests_25", host: PERSONAL_HOST, isCompany: false },
+  personal: { name: "Our party", token: "e3".repeat(16), plan: "paid", host: PERSONAL_HOST, isCompany: false },
 };
 const ids: Record<string, number> = {};
 
@@ -211,12 +212,11 @@ describe("a paid company event's emails", () => {
     expectEveryLook(sent, { isGuestEmail: false });
   });
 
-  it("send the email that a paid plan's guests are past its limit", async () => {
+  it("send the email about running out of room for photos", async () => {
     const sent = mockEmail();
     for (const key of ["paid", "personal"] as const) {
-      const addGuest = env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)");
-      await env.DB.batch(Array.from({ length: 26 }, (_, i) => addGuest.bind(ids[key]!, `limit-${i}`, Date.now())));
-      await emailHostAtLimits(env, ids[key]!);
+      await addPhotos(ids[key]!, 4_000);
+      await emailHostNearPhotoLimit(env, ids[key]!, "paid");
     }
     expectCompanyLook(mailAbout(sent, "paid"));
     expectOurLook(mailAbout(sent, "personal"));

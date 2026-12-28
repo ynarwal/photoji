@@ -1,11 +1,10 @@
 import type { CompanySite } from "../core/queries";
-import { APP_NAME } from "../core/html";
+import { APP_NAME, formatCount } from "../core/html";
 import { infoPage } from "./info-page";
-import { FREE_LIMIT } from "../features/plans";
+import { FREE_PHOTOS, PAID_PHOTOS, REFUND_DAYS } from "../features/plans";
 import { PRIVACY_CONTACT } from "./privacy";
 
-const REFUND_DAYS = 14;
-export const TERMS_UPDATED = "22 Dec 2026";
+export const TERMS_UPDATED = "29 Dec 2026";
 
 export function termsPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
   return infoPage({
@@ -21,14 +20,15 @@ export function termsPage(company: CompanySite | null = null, isHost = false): P
 
         <h2>Prices and payment</h2>
         <p>
-          An event is free while up to {FREE_LIMIT} guests add photos. For more guests, the host pays once for that event, at the price shown before paying. There is no subscription, and
-          guests never pay. Payments go through Stripe, so we never see a card number.
+          An event is free for up to {FREE_PHOTOS} photos. For up to {formatCount(PAID_PHOTOS)}, the host pays once for that event, at the price shown before paying, however many guests come. There is no
+          subscription, and guests never pay. Payments go through Stripe, so we never see a card number.
         </p>
 
         <h2>Refunds</h2>
         <p>
-          Changed your mind? Email us within {REFUND_DAYS} days of paying and we’ll refund you in full, as long as no more than {FREE_LIMIT} guests have added photos to the event. If
-          something we did stopped your event from working, email us at any time. A pack of events can be refunded in full within {REFUND_DAYS} days of paying, as long as none of its events have been
+          Changed your mind? Within {REFUND_DAYS} days of paying for an event, choose “Refund this event” on its page, or email us, and you get everything you paid back. The event goes back to the free
+          plan. We don’t delete any of its photos because of a refund: they stay until the event expires, and new ones can be added once it holds fewer than {FREE_PHOTOS}. If something we did stopped your
+          event from working, email us at any time. A pack of events can be refunded in full within {REFUND_DAYS} days of paying, as long as none of its events have been
           used. None of this limits the rights you have by law.
         </p>
 

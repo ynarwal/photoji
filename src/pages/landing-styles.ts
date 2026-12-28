@@ -23,19 +23,15 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing main h2 { max-width: 13em; margin: 0; color: var(--fg); font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; text-wrap: balance; }
 .landing .lede { max-width: 60ch; margin: var(--space-md) 0 0; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
 .landing section.fade { opacity: 0; }
-.landing section.fade :is(h2, .stage, .steps, .tray, .questions) { opacity: 0; transform: translateY(16px); }
+.landing section.fade :is(h2, .stage, .steps, .tray, .price-plans, .questions) { opacity: 0; transform: translateY(16px); }
 .landing section.fade.shown { opacity: 1; transition: opacity var(--dur-slow) var(--ease); }
-.landing section.fade.shown :is(h2, .stage, .steps, .tray, .questions) { opacity: 1; transform: none; transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
-.landing section.fade.shown :is(.stage, .steps, .tray, .questions) { transition-delay: 70ms; }
-@media (prefers-reduced-motion: reduce) { .landing section.fade :is(h2, .stage, .steps, .tray, .questions) { transform: none; } }
-.landing .price-list { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
-.landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: 16px 20px; color: var(--fg); font: 400 15px/1.2 var(--font); }
-.landing .price-list li + li { border-top: 1px solid var(--hairline); }
-.landing .price-list .price { color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.landing section.fade.shown :is(h2, .stage, .steps, .tray, .price-plans, .questions) { opacity: 1; transform: none; transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
+.landing section.fade.shown :is(.stage, .steps, .tray, .price-plans, .questions) { transition-delay: 70ms; }
+@media (prefers-reduced-motion: reduce) { .landing section.fade :is(h2, .stage, .steps, .tray, .price-plans, .questions) { transform: none; } }
 .landing :is(.offer a, .price-all) { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .landing :is(.offer a, .price-all):hover { text-decoration-color: currentColor; }
 .landing :is(.offer a, .price-all):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.landing a.price-all { margin: 0 20px; color: var(--muted); }
+.landing a.price-all { margin-top: var(--space-md); color: var(--muted); }
 .landing .questions { margin-top: 40px; }
 .landing .faq details + details { border-top: 1px solid var(--hairline); }
 .landing .faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: var(--space-sm) 0; color: var(--fg); font: 600 17px/1.3 var(--font); cursor: pointer; list-style: none; }

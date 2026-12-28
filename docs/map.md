@@ -26,7 +26,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, reading it once per request with what the password and invite gates need and the photo asked for, counting password attempts, reading a session, reading an event's reveal setting, and the only two queries that check a host owns an event: one event as an `OwnedEvent`, read together with the session, and the host's list of events.
 - `src/core/reveal.ts`: the reveal rule: when guests see each other's photos, and `seesEveryone`, which lets the host see them all along.
 - `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, `eventGate`, `inviteLinkGate` and `paidOnly`, the middleware that applies them to a feature's routes, and `passwordForm` and `refusedOrNotFound`, which answer the password form and any `/e/` path no route answers.
-- `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
+- `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `sessionRenewal`, which gives a session in use another 30 days at most once a day, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages, and the footer of help, pricing, privacy and terms links that ends them, with its styles.
 - `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
@@ -142,8 +142,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_access-demo.ts`: the ways into an event and what a guest and a stranger see with each.
 - `src/features/demo/client/reveal-demo.ts`: makes the landing page's clock hide and show the guest's photos.
 - `src/features/demo/client/_reveal-demo.ts`: what a guest sees at each time before and after the reveal.
-- `src/features/demo/client/price-demo.ts`: makes the landing page's guest slider show the price and the guests at the door.
-- `src/features/demo/client/_price-demo.ts`: the price for a number of guests, and whose photos wait for the host on a free event.
 - `src/features/demo/client/event-fan.ts`: uses a card of the fan on a tap, counts what is left and follows the pack picker beside it.
 - `src/features/demo/client/_event-fan.ts`: how many cards fit in the fan, and what a card says about its use.
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
@@ -248,7 +246,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and the note after an event is deleted.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
-- `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests up to the plan's guest limit, sending an invitation again, each guest's own invite link at `/i/:token`, and emailing it again on request.
+- `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests up to 500, sending an invitation again, each guest's own invite link at `/i/:token`, and emailing it again on request.
 - `src/features/invites/guest-list.ts`: reading a pasted list of guest addresses into the valid ones and the skipped entries, and what the host is told after inviting them.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, the limits on how many invitation emails go out, and the invited guests for the host event page's batch.
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
@@ -277,34 +275,32 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes and each guest's hourly like limit, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
 - `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, its styles for the site's stylesheet, and its host event page part, which places the review, held and reported cards and the review sheets.
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
-- `src/features/photo-review/queries.ts`: the statement for the photos waiting for review, held and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
-- `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
-- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes and tried again every five minutes when one failed, the upgrade card and sheet it adds to the host event page, the guest limits and price list that other features and the landing page show.
-- `src/features/plans/routes.ts`: the page where a host buys a pack of events of any size and count and refunds an unused one within 14 days, starting Stripe Checkout for a pack or a bigger tier, and the Stripe webhook that marks an event paid or adds a pack's credits once its signature checks out, removes a pack's unused credits once its payment is refunded in full, moves an event back to the plan it had before a payment that is refunded in full, and logs and refunds a payment that bought nothing or cost more than the difference due.
-- `src/features/plans/stripe.ts`: opening a Stripe Checkout page that closes after half an hour, refunding all or part of a payment, checking a webhook's signature, reading it as an event upgrade, a pack or a full refund, and asking Stripe which pack an older refunded payment bought.
-- `src/features/plans/packs.ts`: the counts and discounts of event packs, reading a pack's count and size from a form or from Checkout metadata, what each pack costs, and the one pack sold before December 2026.
-- `src/features/plans/packs-page.tsx`: the event packs page: what the host has left of each size, the refund buttons, and the picker.
-- `src/features/plans/pack-picker.tsx`: the form that picks how many events and guests, with every price already in it, on the packs page and the organisers page.
-- `src/features/plans/pack-picker-styles.ts`: the picker's styles, including the rules that show the price of the checked count and size without a script.
+- `src/features/photo-review/queries.ts`: the statement for the photos waiting for review and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
+- `src/features/photo-review/views.tsx`: the cards for photos waiting for review and reported photos with their styles, and the sheets to review or delete one.
+- `src/features/plans/index.ts`: the plans feature: Checkout, refunds and the Stripe webhook, the emails about running out of room that failed and are tried again every five minutes, the plan card and sheets it adds to the host event page, and the limits and prices that other features and the public pages show.
+- `src/features/plans/routes.ts`: paying for an event or refunding it within 14 days, the page where a host buys a pack of events and refunds an unused one, and the Stripe webhook. Once its signature checks out, the webhook marks an event paid or adds a pack's credits, undoes either when its payment is refunded in full, refunds a payment that bought nothing, and ignores payments made on another site.
+- `src/features/plans/stripe.ts`: opening a Stripe Checkout page that closes after half an hour and is marked with this site's hostname, telling our payments from those of other sites on the same Stripe account, refunding a payment, checking a webhook's signature, and reading it as an event, a pack or a full refund.
+- `src/features/plans/packs.ts`: the counts and discounts of event packs, reading a pack's count from a form or from Checkout metadata, and what each pack costs.
+- `src/features/plans/plan.ts`: what each stored plan means, with the old paid sizes all read as the one paid plan; the photo limits; and the plan card's words, marks and place on the page.
+- `src/features/plans/prices.ts`: the price of an event in each currency, which country sees which, and how long an event can be refunded.
+- `src/features/plans/packs-page.tsx`: the event packs page: how many events the host has left, the refund buttons, and the picker.
+- `src/features/plans/pack-picker.tsx`: the form that picks how many events, with every price already in it, on the packs page and the organisers page.
+- `src/features/plans/pack-picker-styles.ts`: the picker's styles, including the rules that show the price of the checked count without a script.
 - `src/features/plans/packs-styles.ts`: that page's styles.
 - `src/features/plans/checkout-form.ts`: what every payment form shares: reading it, its currency and the way to Checkout.
-- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, keeping what a refund of that payment needs and moving the event back when it is refunded in full, keeping the Stripe payment behind each pack and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits, with a count kept for each size.
+- `src/features/plans/queries.ts`: recording a Stripe payment while marking its event paid, keeping what a refund needs and moving the event back to free when its payment is refunded in full, keeping the Stripe payment behind each pack and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
-- `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, so the page can say when it is full, and the host's unused credits above the event's plan for the plan card and upgrade sheet.
-- `src/features/plans/limit-retry/queries.ts`: releasing a guest-limit or photo-limit email that failed to send and marking its event, and taking the marked events for the five-minute job to try again.
+- `src/features/plans/event-refunds/queries.ts`: finding the payment a host can still refund for an event, within 14 days.
+- `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, the host's unused prepaid events, and whether the event's payment can still be refunded.
+- `src/features/plans/limit-retry/queries.ts`: releasing an email about running out of room that failed to send and marking its event, and taking the marked events for the five-minute job to try again.
 - `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos.
-- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan, and the plan line and the plan card's row of marks on the host event page.
-- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit, tried again when they fail; and turning photos away from a full event, with the email to the host when it is nearly full.
-- `src/features/plans/views.tsx`: the plan card and upgrade sheet on the host event page, both offering the host's prepaid events, and the card that leads it while the event is full of photos.
+- `src/features/plans/limits.ts`: what a full event tells a guest and its host, and the email to the host when the event is running out of room, tried again when it fails.
+- `src/features/plans/views.tsx`: the plan card, upgrade sheet and refund sheet on the host event page.
 - `src/features/plans/client/pack-picker.ts`: moves the picker's count with a slider, plus and minus buttons and the discounts, and reads the new price aloud.
 - `src/features/plans/client/_pack-picker.ts`: where a step lands, which discount a count reaches and how the slider reads aloud.
-- `src/features/plans/client/price-sizes.ts`: picks a size on the `/pricing` page by tapping, swiping, dragging or the arrow keys, and keeps the photos, the cards and the price at one position.
-- `src/features/plans/client/_price-sizes.ts`: that position: where a scroll or a drag puts it, which size it settles on, how it glides there and how much of each price shows.
-- `src/features/plans/client/_photo-sheet.ts`: where each guest's photo goes on the `/pricing` page's sheet, at a size and between two.
 - `src/features/plans/client/payment-confirming.ts`: after Checkout, checks every few seconds whether Stripe has confirmed the payment, reloads the host event page or the packs page when it has, and asks the host to reload after two minutes.
 - `src/features/plans/client/_payment-confirming.ts`: what to do after each of those checks: reload, check again or stop and ask.
 - `src/features/plans/client/dom/fetch-page.ts`: fetches the page as the server sends it now, or nothing when it can't.
-- `src/features/plans/client/dom/photo-sheet.ts`: draws that sheet of photos on its canvas.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
@@ -392,6 +388,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_heic-loader.ts`: downloads the HEIC converter, and downloads it again after a failure.
 - `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
 - `src/features/event-page/client/_queue-stop.ts`: which waiting photos stop after a full-event or hourly-limit refusal, instead of being sent.
+- `src/features/event-page/client/_room.ts`: the words when the photos to add don't fit in the event, with what the host can do about it, and how often to ask the server for room.
 - `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
 - `src/features/event-page/client/_exif.ts`: reading when a photo was taken from its EXIF data.
@@ -433,6 +430,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/folder-handle.ts`: opens a folder in Chrome and Edge so it can be read again on a later visit, and asks permission to read it.
 - `src/features/event-page/client/dom/folder-store.ts`: remembers in IndexedDB which folders are still uploading and which photos this browser has sent, never the photos themselves.
 - `src/features/event-page/client/dom/folder-uploads.ts`: adds folders to the queue, and offers to continue one the photographer left unfinished.
+- `src/features/event-page/client/dom/room-card.ts`: the card that says there isn't room for every photo, and sends the waiting ones by itself once the host has paid or made room.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets and new-photo checks.
@@ -507,7 +505,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-pictures-styles.ts`: the styles of that photo and the magnifying glass.
 - `src/pages/landing-reveal-styles.ts`: the styles of the reveal's clock, evening sky, pile of photos and phone.
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
-- `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door, the full price list and a link to `/pricing`.
+- `src/pages/landing-price.ts`: the landing page's prices: the free and paid plans, and a link to `/pricing`.
+- `src/pages/price-plans.ts`: the free and paid plans side by side, on the landing page and `/pricing`.
 - `src/pages/landing-offers.ts`: the landing page's section for people who run several events.
 - `src/pages/offer-styles.ts`: the styles of a section with words on one side and something to play with on the other.
 - `src/pages/organisers.tsx`: the `/organisers` page: event packs, the company version and what an event day looks like.
@@ -517,9 +516,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the landing page and the organisers page.
 - `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
-- `src/pages/pricing.ts`: the `/pricing` page: the four sizes to pick from with their prices in the visitor's currency, what's included, packs and the pricing questions.
-- `src/pages/pricing-copy.ts`: the `/pricing` page's words, and what each size costs, holds and is kept for.
-- `src/pages/pricing-styles.ts`: the `/pricing` page's styles.
+- `src/pages/pricing.ts`: the `/pricing` page: the free and paid plans with the price in the visitor's currency, what's included, packs and the pricing questions.
+- `src/pages/pricing-copy.ts`: the `/pricing` page's words.
+- `src/pages/pricing-styles.ts`: the `/pricing` page's styles, and those of the two plans.
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.
 - `src/pages/landing-big-screen.ts`: the landing page's slideshow section: a venue screen and a small phone that sends photos to it.
 - `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.

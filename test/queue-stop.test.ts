@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { triedOutMessage } from "../src/core/event-start";
-import { heldBack } from "../src/features/event-page/client/_queue-stop";
+import { heldBack, isWaitingForRoom, whyStopped } from "../src/features/event-page/client/_queue-stop";
 import { responseOutcome } from "../src/features/event-page/client/_send-photo";
 import { createUploadStatus } from "../src/features/event-page/client/_upload-status";
 import { refuseOverLimit } from "../src/features/photo-files/upload";
@@ -43,7 +43,7 @@ describe("after a refusal", () => {
 
 describe("what the server's refusal means", () => {
   it("reads the server's full-event message as the event being full", async () => {
-    const message = fullEventMessage("free", 2_000)!;
+    const message = fullEventMessage("free", true);
     expect(responseOutcome(403, message)).toEqual({ kind: "full", message });
     expect(responseOutcome(403, "Enter your name first.").kind).toBe("turned-down");
   });
@@ -67,14 +67,14 @@ describe("what the server's refusal means", () => {
   });
 });
 
-it("shows one line for every photo the full event turned away, saying what happened and what to do", () => {
+it("shows one line for every photo waiting for room in a full event", () => {
   const button = { hidden: false, textContent: "", type: "", addEventListener() {} };
   const status = { hidden: true, textContent: "", replaceChildren() {} };
   const show = createUploadStatus({ status, announcer: { hidden: true, textContent: "" }, makeRetryButton: () => button, retryAll: () => {} });
-  show({ total: 6, finished: 1, failed: 5, blocked: 0, waitingOnLimit: false, isEventFull: true });
-  expect(button.textContent).toBe("This event is full, so 5 photos weren’t added. Once the host makes room, tap to send them");
-  show({ total: 2, finished: 1, failed: 1, blocked: 0, waitingOnLimit: false, isEventFull: true });
-  expect(button.textContent).toBe("This event is full, so 1 photo wasn’t added. Once the host makes room, tap to send it");
+  show({ total: 6, finished: 1, failed: 5, blocked: 0, waitingOnLimit: false, waitingForRoom: 5 });
+  expect(button.textContent).toBe("5 photos waiting for room, tap to try again");
+  show({ total: 2, finished: 1, failed: 1, blocked: 0, waitingOnLimit: false, waitingForRoom: 1 });
+  expect(button.textContent).toBe("1 photo waiting for room, tap to try again");
 });
 
 it("says why photos weren't added to an event that hasn't started", () => {
@@ -86,4 +86,19 @@ it("says why photos weren't added to an event that hasn't started", () => {
   expect(button.textContent).toBe("2 photos weren’t added. This event hasn’t started. Then tap to send them");
   show({ total: 1, finished: 0, failed: 1, blocked: 0, waitingOnLimit: false, whyNotStarted });
   expect(button.textContent).toBe("1 photo wasn’t added. This event hasn’t started. Then tap to send it");
+});
+
+describe("why photos stopped", () => {
+  const full = { state: "failed", full: true };
+
+  it("counts the photos waiting for room, which only the ones the full event turned away do", () => {
+    const unsent = [full, full, { state: "failed", limited: true }, { state: "waiting", full: true }, { state: "uploading" }];
+    expect(unsent.filter(isWaitingForRoom)).toEqual([full, full]);
+    expect(whyStopped(unsent)).toEqual({ waitingOnLimit: true, waitingForRoom: 2, whyNotStarted: undefined });
+  });
+
+  it("gives the reason an event hasn't started, and nothing while nothing has stopped", () => {
+    expect(whyStopped([{ state: "failed", notStarted: true, reason: "Starts on Friday." }])).toMatchObject({ whyNotStarted: "Starts on Friday." });
+    expect(whyStopped([{ state: "waiting", limited: true, reason: "Later" }])).toEqual({ waitingOnLimit: false, waitingForRoom: 0, whyNotStarted: undefined });
+  });
 });

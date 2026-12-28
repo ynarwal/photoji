@@ -10,7 +10,7 @@ import { renderHostEventPage } from "../src/features/host-event-page/routes";
 import { SettingRow } from "../src/features/host-event-page/setting-row";
 import { invites } from "../src/features/invites";
 import { photoReview } from "../src/features/photo-review";
-import { PHOTO_LIMITS, UPGRADE_CSS, plans } from "../src/features/plans";
+import { UPGRADE_CSS, plans } from "../src/features/plans";
 import { reveal } from "../src/features/reveal";
 
 const HOST = "host-parts@example.com";
@@ -112,10 +112,11 @@ describe("host event page parts", () => {
     expect(spots.joinSheetSection!.indexOf("zed@example.com")).toBeLessThan(spots.joinSheetSection!.indexOf("amy@example.com"));
   });
 
-  it("lets reveal add its row and sheet after Who can join, only for an event with paid features", async () => {
+  it("lets reveal add its row and sheet after Who can join, for an event with paid features or one refunded while photos were still hidden", async () => {
     const paid = await makeEvent("guests_50", { revealAt: LATER });
     const beforePricing = await makeEvent("before_pricing");
-    const free = await makeEvent("free", { revealAt: LATER });
+    const free = await makeEvent("free");
+    const refunded = await makeEvent("free", { revealAt: LATER });
     const part = reveal.hostEventPage!;
 
     expect(part.css).toContain("form.reveal fieldset.mode .reveal-time");
@@ -125,6 +126,8 @@ describe("host event page parts", () => {
     expect(String(part.sheetAfterJoin!(beforePricing))).toContain('<form method="post" action="/host/events/');
     expect(part.settingAfterJoin!(free)).toBeNull();
     expect(part.sheetAfterJoin!(free)).toBeNull();
+    expect(rowOf(part.settingAfterJoin!(refunded))).toContain("data-reveal-time");
+    expect(String(part.sheetAfterJoin!(refunded))).toContain('<dialog id="reveal-sheet"');
   });
 
   it("lets faces add its row before the guest uploads row and its sheet before that sheet, whoever adds the photos", async () => {
@@ -144,113 +147,72 @@ describe("host event page parts", () => {
     expect(html.indexOf('<dialog id="faces-sheet"')).toBeGreaterThan(0);
   });
 
-  it("lets plans add the upgrade card and sheet, opening the sheet from the upgrade link and noting a payment back from Checkout", async () => {
+  const planSpots = async (event: OwnedEvent) => {
+    const load = plans.hostEventPage!.load!(env, event)!;
+    const [result] = await env.DB.batch([load.statement]);
+    return load.render(result!);
+  };
+
+  it("lets plans add the plan card after the checklist, and its sheet, opened by the upgrade link", async () => {
     const free = await makeEvent("free");
-    const top = await makeEvent("guests_500");
     const part = plans.hostEventPage!;
+    const spots = [await planSpots(free)];
     const page = new URL(`https://example.com/host/events/${free.id}`);
     const upgradeLink = new URL(`https://example.com/host/events/${free.id}/upgrade`);
-    const fromCheckout = new URL(`https://example.com/host/events/${free.id}?checkout=done`);
 
     expect(part.css).toBe(UPGRADE_CSS);
-    expect(String(part.cardAfterChecklist!(free, page, undefined, 0))).toContain('<button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">');
-    expect(String(part.cardAfterChecklist!(free, page, undefined, 0))).not.toContain('id="payment-confirming"');
-    expect(String(part.cardAfterHeader!(free, fromCheckout, undefined, 0))).toContain('id="payment-confirming"');
-    expect(String(part.sheet!(free, page, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">');
-    expect(String(part.sheet!(free, upgradeLink, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load="">');
-    expect(part.cardAfterChecklist!(free, fromCheckout, undefined, 0)).toBeNull();
-    expect(part.cardAfterHeader!(free, page, undefined, 0)).toBeNull();
-    const topCard = String(part.cardAfterChecklist!(top, page, undefined, 0));
-    expect(topCard).toContain("this is the biggest plan");
-    expect(topCard).not.toContain("<button");
-    expect(part.cardAfterChecklist!(await makeEvent("before_pricing"), page, undefined, 0)).toBeNull();
-    expect(part.cardAfterHeader!(top, page, undefined, 0)).toBeNull();
-    expect(part.cardAfterHeader!(free, page, undefined, 9)).toBeNull();
-    expect(String(part.cardAfterHeader!(free, page, undefined, 10)), "a full event leads with the upgrade").toContain('id="upgrade"');
-    expect(part.cardAfterChecklist!(free, page, undefined, 10)).toBeNull();
-    expect(part.sheet!(top, page, undefined)).toBeNull();
+    expect(String(part.cardAfterChecklist!(free, page, undefined, spots))).toContain('<button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">');
+    expect(part.cardAfterHeader!(free, page, undefined, spots)).toBeNull();
+    expect(String(part.sheet!(free, page, undefined, spots))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">');
+    expect(String(part.sheet!(free, upgradeLink, undefined, spots))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load="">');
   });
 
-  it("lets plans offer a prepaid event above the prices, only below the pack's tier and only with one left", async () => {
+  it("lets plans lead the page with its card when the photographer is back from paying, or the event is filling up", async () => {
     const free = await makeEvent("free");
     const part = plans.hostEventPage!;
     const page = new URL(`https://example.com/host/events/${free.id}`);
-    expect(part.load!(env, await makeEvent("before_pricing"))).toBeNull();
-    const biggest = part.load!(env, await makeEvent("guests_500"))!;
-    const [biggestResult] = await env.DB.batch([biggest.statement]);
-    expect(biggest.render(biggestResult!), "guests_500").toEqual({});
-    const load = part.load!(env, free)!;
-    const [without] = await env.DB.batch([load.statement]);
-    expect(load.render(without!)).toEqual({});
-    await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_parts', 1, ?, 'guests_250', 0)").bind(free.host_email).run();
-    const atPackTier = part.load!(env, await makeEvent("guests_250"))!;
-    const [atPackTierResult] = await env.DB.batch([atPackTier.statement]);
-    expect(atPackTier.render(atPackTierResult!), "guests_250").toEqual({});
-    const [result] = await env.DB.batch([load.statement]);
-    const sheet = String(part.sheet!(free, page, undefined, [load.render(result!)]));
-    expect(sheet).toContain("Use your last prepaid event");
-    expect(sheet.indexOf("Use your last prepaid event")).toBeLessThan(sheet.indexOf('class="tier"'));
-  });
+    const fromCheckout = new URL(`${page}?checkout=done`);
+    const empty = [await planSpots(free)];
+    expect(String(part.cardAfterHeader!(free, fromCheckout, undefined, empty))).toContain('id="payment-confirming"');
+    expect(part.cardAfterChecklist!(free, fromCheckout, undefined, empty)).toBeNull();
 
-  it("lets plans tell the host near the top of the page when the event is full of photos, until there is room again", async () => {
-    const free = await makeEvent("free");
-    const top = await makeEvent("guests_500");
-    const legacy = await makeEvent("before_pricing");
-    const part = plans.hostEventPage!;
-    const fullCard = async (event: OwnedEvent) => {
-      const load = part.load!(env, event)!;
-      const [result] = await env.DB.batch([load.statement]);
-      const card = load.render(result!).cardAfterHeader;
-      return card === undefined ? undefined : String(card);
-    };
-
-    await addPhotos(free.id, PHOTO_LIMITS.free - 1);
-    expect(await fullCard(free), "one photo short of full").toBeUndefined();
+    await addPhotos(free.id, 159);
+    expect(part.cardAfterHeader!(free, page, undefined, [await planSpots(free)])).toBeNull();
     await addPhotos(free.id, 1);
-    const freeCard = await fullCard(free);
-    expect(freeCard).toContain("This event is full, so guests can’t add more photos.");
-    expect(freeCard).toContain("It holds 2,000 photos.");
-    expect(freeCard).toContain('id="photos-full-upgrade" data-sheet="upgrade-sheet"');
-    await env.DB.prepare("DELETE FROM photos WHERE rowid = (SELECT MAX(rowid) FROM photos WHERE event_id = ?)").bind(free.id).run();
-    expect(await fullCard(free), "deleting a photo makes room").toBeUndefined();
-
-    await addPhotos(top.id, PHOTO_LIMITS.guests_500);
-    const topCard = await fullCard(top);
-    expect(topCard).toContain("It holds 50,000 photos.");
-    expect(topCard).toContain("delete photos");
-    expect(topCard).not.toContain("data-sheet");
-
-    expect(part.load!(env, legacy), "events made before pricing have no limit").toBeNull();
+    const filling = [await planSpots(free)];
+    expect(String(part.cardAfterHeader!(free, page, undefined, filling))).toContain('id="upgrade"');
+    expect(part.cardAfterChecklist!(free, page, undefined, filling)).toBeNull();
   });
 
-  it("puts the full-of-photos card after the page header, with an upgrade sheet for its button", async () => {
+  it("lets plans sell nothing on a paid event, and show nothing on one from before pricing", async () => {
+    const part = plans.hostEventPage!;
+    const paid = await makeEvent("paid");
+    const legacy = await makeEvent("before_pricing");
+    const pageOf = ({ id }: OwnedEvent) => new URL(`https://example.com/host/events/${id}`);
+    const card = String(part.cardAfterChecklist!(paid, pageOf(paid), undefined, [await planSpots(paid)]));
+    expect(card).toContain("there’s nothing more to pay");
+    expect(card).not.toContain("<button");
+    expect(part.sheet!(paid, pageOf(paid), undefined, [await planSpots(paid)])).toBeNull();
+    for (const spot of [part.cardAfterHeader!, part.cardAfterChecklist!]) expect(spot(legacy, pageOf(legacy), undefined, [await planSpots(legacy)])).toBeNull();
+  });
+
+  it("shows the full notice near the top of the page, with the sheet that makes room", async () => {
     const event = await makeEvent("free");
-    await addPhotos(event.id, PHOTO_LIMITS.free);
+    await addPhotos(event.id, 200);
     const cookie = await signIn("host-full-token");
     const html = await (await exports.default.fetch(`https://example.com/host/events/${event.id}`, { headers: { cookie } })).text();
-    const header = html.indexOf('class="event-header"');
     const card = html.indexOf('id="photos-full"');
-    expect(header).toBeGreaterThan(0);
-    expect(card).toBeGreaterThan(header);
+    expect(card).toBeGreaterThan(html.indexOf('class="event-header"'));
     expect(card).toBeLessThan(html.indexOf('id="share"'));
+    expect(html.split('id="photos-full"')).toHaveLength(2);
     expect(html).toContain('<dialog id="upgrade-sheet"');
   });
 
-  it("lets plans turn the header's guest count into the plan line", async () => {
-    const free = await makeEvent("free");
-    const legacy = await makeEvent("before_pricing");
-    const part = plans.hostEventPage!;
-
-    expect(part.guestCountInHeader!(free, 3, "4 guests")).toBe("Free · 3 of 10 guests");
-    expect(part.guestCountInHeader!(legacy, 3, "4 guests")).toBe("Made before pricing · 4 guests");
-  });
-
-  it("lets photo review list photos waiting, held and reported, each in order, from one statement in the page's batch", async () => {
+  it("lets photo review list photos waiting and reported, each in order, from one statement in the page's batch", async () => {
     const event = await makeEvent("free");
     const empty = await makeEvent("free");
     await addPhoto(event.id, "waiting-2", "Bea", 20, { approved: 0 });
     await addPhoto(event.id, "waiting-1", "Al", 10, { approved: 0 });
-    await addPhoto(event.id, "held-1", "Cy", 30, { held: 1 });
     await addPhoto(event.id, "reported-1", "Di", 5);
     await addPhoto(event.id, "reported-2", "Ed", 6);
     await report(event.id, "reported-2", 40);
@@ -269,8 +231,6 @@ describe("host event page parts", () => {
     expect(top).not.toContain("Al");
     expect(after).toContain("To review (2)");
     expect(after.indexOf("Al")).toBeLessThan(after.indexOf("Bea"));
-    expect(after.indexOf("To review")).toBeLessThan(after.indexOf("Held for you (1)"));
-    expect(after).toContain("after your plan’s 10 guests");
     expect(sheets).toContain('<dialog id="review-sheet"');
     expect(sheets).toContain('<dialog id="review-delete-sheet"');
     const none = await renderReviewSpots(empty);
@@ -301,9 +261,9 @@ describe("host event page parts", () => {
   });
 });
 
-async function addPhoto(eventId: number, id: string, guest: string, at: number, flags: { approved?: number; held?: number } = {}) {
-  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved, held) VALUES (?, ?, ?, 'image/jpeg', ?, ?, ?)")
-    .bind(`${eventId}-${id}`, eventId, guest, at, flags.approved ?? 1, flags.held ?? 0)
+async function addPhoto(eventId: number, id: string, guest: string, at: number, flags: { approved?: number } = {}) {
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, ?, 'image/jpeg', ?, ?)")
+    .bind(`${eventId}-${id}`, eventId, guest, at, flags.approved ?? 1)
     .run();
 }
 
@@ -341,7 +301,7 @@ describe("the host event page with parts", () => {
     expect(inOrder(settings, [reveal.hostEventPage!.css!, UPGRADE_CSS])).toBe(true);
   });
 
-  it("shows the plain guest count in the header when no part sets it, and the plan line when plans does", async () => {
+  it("shows the plain guest count in the header, whatever the plan", async () => {
     const event = await makeEvent("free");
     const render = async (parts: HostEventPageParts[]) => {
       const response = await renderHostEventPage(new Request(`https://example.com/host/events/${event.id}`), env, event, parts);
@@ -349,7 +309,7 @@ describe("the host event page with parts", () => {
     };
 
     expect(await render(PARTS)).toBe("0 guests");
-    expect(await render([...PARTS, plans.hostEventPage!])).toBe("Free · 0 of 10 guests");
+    expect(await render([...PARTS, plans.hostEventPage!])).toBe("0 guests");
   });
 
   it("loads the page in one batch that carries the parts' statements, plus one for the stats", async () => {

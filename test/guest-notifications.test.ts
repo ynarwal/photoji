@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashPassword } from "../src/core/event";
 import { guestPhotosMessage, notifyEveryone, notifyGuests } from "../src/features/notifications/notify";
 import { approveAll, approvePhoto } from "../src/features/photo-review/queries";
-import { releaseHeld } from "../src/features/photo-files/queries";
 
 const ORIGIN = "https://example.com";
 const MINUTE = 60 * 1000;
@@ -30,9 +29,9 @@ async function change({ id }: Event, changes: Record<string, string | number | n
   for (const [column, value] of Object.entries(changes)) await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(value, id).run();
 }
 
-async function addPhoto({ id }: Event, { guest = ANN as string | null, approved = 1, held = 0, at = Date.now() - 5 * MINUTE } = {}): Promise<string> {
+async function addPhoto({ id }: Event, { guest = ANN as string | null, approved = 1, at = Date.now() - 5 * MINUTE } = {}): Promise<string> {
   const photo = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, approved, held) VALUES (?, ?, 'Ann', 'image/jpeg', ?, ?, ?, ?)").bind(photo, id, at, guest, approved, held).run();
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, approved) VALUES (?, ?, 'Ann', 'image/jpeg', ?, ?, ?)").bind(photo, id, at, guest, approved).run();
   return photo;
 }
 
@@ -117,13 +116,12 @@ describe("what a guest is told", () => {
     expect(guestPhotosMessage({ ...due, photos: 12 }).body).toBe("12 new photos");
   });
 
-  it("covers photos from other guests and the host, but never their own, waiting or held ones", async () => {
+  it("covers photos from other guests and the host, but never their own or waiting ones", async () => {
     const event = await eventWithDevice();
     await addPhoto(event, { guest: ME });
     const shared = await addPhoto(event);
     await env.DB.prepare("INSERT INTO photo_uploaders (photo_id, guest_id) VALUES (?, ?)").bind(shared, ME).run();
     await addPhoto(event, { approved: 0 });
-    await addPhoto(event, { held: 1 });
     await addPhoto(event, { at: Date.now() - 45 * MINUTE });
     expect(await sentNow()).toBe(0);
     await addPhoto(event, { guest: null });
@@ -141,7 +139,7 @@ describe("what a guest is told", () => {
     expect(await sentNow(now + 200 * MINUTE)).toBe(0);
   });
 
-  it("includes a photo approved or released long after it was added", async () => {
+  it("includes a photo approved long after it was added", async () => {
     const event = await eventWithDevice();
     const old = { at: Date.now() - 300 * MINUTE };
     const later = Date.now() + 5 * MINUTE;
@@ -154,10 +152,6 @@ describe("what a guest is told", () => {
     await reset();
     await addPhoto(event, { ...old, approved: 0 });
     await approveAll(env, event.id, "all");
-    expect(await sentNow(later)).toBe(1);
-    await env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(event.id).run();
-    await reset();
-    await releaseHeld(env, await addPhoto(event, { ...old, held: 1 }), event.id);
     expect(await sentNow(later)).toBe(1);
   });
 

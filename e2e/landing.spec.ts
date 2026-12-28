@@ -37,8 +37,8 @@ test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ pa
   await expect(page.getByText("the host can delete any photo")).toBeVisible();
   await page.goto("/pricing");
   await expect(page.getByText("Is there a limit on uploads?")).toBeVisible();
-  await expect(page.getByText("500 photos an hour")).toBeVisible();
-  await expect(page.getByText("An event holds up to 2,000 photos if it’s free")).toBeVisible();
+  await expect(page.getByText("add up to 500 an hour")).toBeVisible();
+  await expect(page.getByText("A free event has room for 200 photos and a paid one for 5,000")).toBeVisible();
 });
 
 test("a question compares the app with a group chat in three plain claims", async ({ page }) => {
@@ -186,7 +186,7 @@ for (const [width, height] of [[360, 740], [1000, 780], [1280, 800]] as const) {
   test(`what it costs shows on the first screen, just under Create an event, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    const price = page.getByText("Free for up to 10 guests. Pay once for more. Guests never pay.");
+    const price = page.getByText("Free for up to 200 photos. Pay once for more. Guests never pay.");
     await expect(price).toBeVisible();
     const button = (await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).boundingBox())!;
     const [first, last] = [(await price.locator("span").first().boundingBox())!, (await price.locator("span").last().boundingBox())!];
@@ -402,7 +402,7 @@ test("the footer opens the terms page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
   await expect(page.getByText("Last updated")).toBeVisible();
   await expect(page.getByText("offered as is")).toBeVisible();
-  await expect(page.getByText("An event is free while up to 10 guests add photos.")).toBeVisible();
+  await expect(page.getByText("An event is free for up to 200 photos.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Refunds" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -463,17 +463,18 @@ test("the FAQ says free photos are kept for 30 days and paid ones for 90, with a
   await expect(line).toContainText("zip");
 });
 
-test("the price list shows every tier with its price and fits the phone", async ({ page }) => {
+test("the free and paid plans show with their price and limits, and fit the phone", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("section.pricing");
   await expect(section.getByRole("heading", { name: "Small events are free. Bigger ones pay once." })).toBeVisible();
-  const rows = section.locator(".price-list li");
-  await expect(rows).toHaveText(["10 guestsFree", "25 guests$2.49", "50 guests$7.49", "Over 50 guests$22.99"]);
+  const plans = section.locator(".price-plans li");
+  await expect(plans.locator(".plan-price")).toHaveText(["Free", "$19 once"]);
+  await expect(plans.locator(".plan-room")).toHaveText(["Up to 200 photos", "Up to 5,000 photos"]);
   await expect(section.getByRole("link", { name: "See what’s included" })).toHaveAttribute("href", "/pricing");
   await expect(section.getByRole("link", { name: "See event packs" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/pricing");
-  await expect(page.locator("section.price-includes")).toContainText("Just looking never counts.");
+  await expect(page.locator("section.price-includes")).toContainText("Any number of people can look, download and add photos, and the price stays the same.");
 });
 
 test("every section follows the kind of event chosen at the top", async ({ page }) => {

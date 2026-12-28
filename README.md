@@ -57,7 +57,9 @@ Without the first two, a host pays and the event never upgrades. Without the thi
 
 `/health` reports `payments_configured` and `email_configured` as true or false, never the values. After each deploy, CI reads them and the run goes red if either is false. That deploy is not rolled back, because the version before has the same secret missing.
 
-Refunds are made in the Stripe dashboard. A full refund of an event's payment moves the event back to the plan it had before that payment. Its photos, settings and expiry date stay as they are. A partial refund changes nothing. A payment that bought nothing (a second payment for the same size, or one for a deleted event) is refunded by the webhook itself, and an upgrade paid at the full price gets back what it paid over the difference. A dispute the host wins with their bank (Stripe says the dispute was lost) counts as a full refund of that payment. A dispute that is opened, or that we win, changes nothing.
+A photographer refunds an event from its page, within 14 days of paying. You can also refund any payment in the Stripe dashboard. Either way a full refund moves the event back to the free plan. Its photos, settings and expiry date stay as they are, and nobody can add photos while it holds 200 or more. A partial refund changes nothing. A payment that bought nothing (a second payment for the same event, or one for a deleted event) is refunded by the webhook itself. A dispute the host wins with their bank (Stripe says the dispute was lost) counts as a full refund of that payment. A dispute that is opened, or that we win, changes nothing.
+
+The Stripe account can be shared with another site. Stripe sends every payment to every webhook, so each payment made here carries the site's hostname, and the webhook answers 204 to one without it and changes nothing. After a move to a new domain, set `REDIRECT_DOMAIN` to the old one: payments started just before the move carry the old hostname, and count only while the site still knows it. Payments already recorded can be refunded whatever hostname they carry.
 
 ## Feature flags and R2 secrets on the live site
 

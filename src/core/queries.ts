@@ -22,7 +22,7 @@ export function requestHostname(request: Request): string {
 }
 const VISITED_PATH = /^\/e\/([0-9a-f]{32})(?:\/photos\/([0-9a-f-]{36})(?:\/(thumb|display)$)?)?(?:\/|$)/;
 
-export type PreloadedPhoto = { approved: number; held: number; guest_id: string | null; content_type: string; awaiting_original: number; is_co_uploader: number };
+export type PreloadedPhoto = { approved: number; guest_id: string | null; content_type: string; awaiting_original: number; is_co_uploader: number };
 
 // The setup script refuses a theme that doesn't parse, so one that fails here was saved before a stricter parser.
 export function siteTheme(siteId: number | null, json: string | null): SiteTheme | null {
@@ -64,7 +64,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
     `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan, face_key_id, ${EVENT_SITE_THEME}, CASE WHEN event_date > ?6 THEN ${photosUpToSql(TRY_OUT_PHOTOS)} END AS photos_so_far,
        (SELECT site_id FROM site_hostnames WHERE hostname = ?2) AS request_site_id, invite_only AS is_invite_only, password_hash, password_salt, password_version,
        invite_only = 1 AND EXISTS (SELECT 1 FROM invites WHERE event_id = events.id AND token = ?3) AS is_invited,
-       (SELECT json_object('approved', approved, 'held', held, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
+       (SELECT json_object('approved', approved, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
           'is_co_uploader', ${isCoUploader}) FROM photos WHERE photos.id = ?5 AND photos.event_id = events.id AND ${IS_PHOTO_SQL}) AS photo,
        (SELECT secret FROM signing_keys WHERE name = 'guest_id') AS guest_id_secret
      FROM events WHERE share_token = ?1`,

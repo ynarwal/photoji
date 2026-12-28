@@ -9,14 +9,13 @@ function toNumber(value: unknown): number {
 // What every page of a host's event shows. The likes, comments and upload times that eventStats adds cost far more reads.
 export function eventCountsStatement(env: Env, eventId: number): D1PreparedStatement {
   return env.DB.prepare(
-    `SELECT COUNT(DISTINCT guest_name) AS guests, COUNT(*) AS photos, (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) AS counted
-    FROM photos WHERE event_id = ?1 AND approved = 1 AND ${IS_PHOTO_SQL}`,
+    `SELECT COUNT(DISTINCT guest_name) AS guests, COUNT(*) AS photos FROM photos WHERE event_id = ?1 AND approved = 1 AND ${IS_PHOTO_SQL}`,
   ).bind(eventId);
 }
 
 export function eventCounts(result: D1Result): EventCounts {
   const row = Object(result.results[0]);
-  return { guests: toNumber(row.guests), counted: toNumber(row.counted), photos: toNumber(row.photos) };
+  return { guests: toNumber(row.guests), photos: toNumber(row.photos) };
 }
 
 export async function eventStats(env: Env, eventId: number): Promise<EventStats> {
@@ -25,8 +24,7 @@ export async function eventStats(env: Env, eventId: number): Promise<EventStats>
       `SELECT COUNT(DISTINCT guest_name) AS guests, COUNT(*) AS photos,
         (SELECT COUNT(*) FROM guest_likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND ${IS_PHOTO_SQL}))
           + (SELECT COUNT(*) FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND ${IS_PHOTO_SQL})) AS likes,
-        (SELECT COUNT(*) FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND ${IS_PHOTO_SQL})) AS comments,
-        (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) AS counted
+        (SELECT COUNT(*) FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND ${IS_PHOTO_SQL})) AS comments
       FROM photos WHERE event_id = ?1 AND approved = 1 AND ${IS_PHOTO_SQL}`,
     ).bind(eventId),
     env.DB.prepare(`SELECT guest_name AS name, COUNT(*) AS photos FROM photos WHERE event_id = ? AND approved = 1 AND ${IS_PHOTO_SQL} GROUP BY guest_name ORDER BY photos DESC, name LIMIT 5`).bind(eventId),
@@ -47,7 +45,6 @@ export async function eventStats(env: Env, eventId: number): Promise<EventStats>
   const median = delays.length % 2 === 1 ? (delays[middle] ?? 0) : ((delays[middle - 1] ?? 0) + (delays[middle] ?? 0)) / 2;
   return {
     guests: toNumber(total.guests),
-    counted: toNumber(total.counted),
     photos: toNumber(total.photos),
     likes: toNumber(total.likes),
     comments: toNumber(total.comments),

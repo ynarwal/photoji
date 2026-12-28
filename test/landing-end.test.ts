@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { homeLink } from "../src/core/html";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
+import { MARKETING_CSS } from "../src/pages/stylesheet";
 
 function rule(selector: string): string {
   const start = LANDING_CSS.indexOf(`${selector} {`);
@@ -30,11 +31,9 @@ describe("landing pricing, questions, closing and footer", () => {
     expect(rule(".landing :is(.closing, .sticky-bar) a.cta:focus-visible")).toContain("outline: 2px solid var(--fg);");
   });
 
-  it("sets the prices in one raised panel with mono figures", () => {
-    expect(rule(".landing .price-list")).toContain("border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1);");
-    expect(rule(".landing .price-list li")).toContain("min-height: 56px; padding: 16px 20px; color: var(--fg); font: 400 15px/1.2 var(--font);");
-    expect(rule(".landing .price-list li + li")).toContain("border-top: 1px solid var(--hairline);");
-    expect(rule(".landing .price-list .price")).toContain("color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums;");
+  it("sets each plan in its own panel, with the price in mono figures", () => {
+    expect(MARKETING_CSS).toContain(".price-plans li { padding: 28px; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }");
+    expect(MARKETING_CSS).toMatch(/\.price-plans \.plan-price \{[^}]*font: 500 clamp\(44px, 5vw, 64px\)\/1 var\(--mono\);[^}]*font-variant-numeric: tabular-nums;/);
     expect(rule(".landing .lede")).toContain("color: var(--muted); font: 400 18px/1.5 var(--font);");
     expect(LANDING_CSS).not.toContain("price-more");
     expect(LANDING_CSS).toContain(".landing .faq p { max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.6 var(--font);");

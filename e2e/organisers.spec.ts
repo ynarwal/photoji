@@ -10,13 +10,12 @@ test("the pack picker changes the fan, and the choice is kept when a visitor goe
   await packs.getByRole("button", { name: "30% off from 3" }).click();
   await expect(left).toHaveText("3 events, ready to use");
   await expect(packs.locator(".event-card:visible")).toHaveCount(3);
-  await expect(packs.getByText("$48.27", { exact: true })).toBeVisible();
+  await expect(packs.getByText("$39.90", { exact: true })).toBeVisible();
   await packs.getByRole("button", { name: "50% off from 20" }).click();
   await expect(left).toHaveText("20 events, ready to use");
-  await packs.getByRole("radio", { name: "Up to 50 guests" }).check();
   await packs.getByRole("button", { name: "Buy 20 events" }).click();
   await expect(page).toHaveURL(/\/login\?next=/);
-  expect(new URL(page.url()).searchParams.get("next")).toBe("/host/packs?events=20&tier=guests_50");
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/host/packs?events=20");
   await expect(page.getByText("keep what you picked")).toBeVisible();
 });
 
@@ -58,6 +57,6 @@ test.describe("without scripts", () => {
     await page.getByRole("radio", { name: "10 events, 45% off" }).check();
     await page.getByRole("button", { name: "Buy 10 events" }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
-    expect(new URL(page.url()).searchParams.get("next")).toBe("/host/packs?events=10&tier=guests_500");
+    expect(new URL(page.url()).searchParams.get("next")).toBe("/host/packs?events=10");
   });
 });

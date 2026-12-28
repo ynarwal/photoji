@@ -38,15 +38,6 @@ describe("the chosen kind of event all the way down the landing page", () => {
   it("gives no kind of event a colour of its own", async () => {
     expect(await open("trip")).not.toContain("--wrapper-cobalt");
   });
-
-  it("has ten different guests at the door for each kind, none of them just looking", () => {
-    for (const kind of SAMPLE_KINDS) {
-      const { firstTen, lookers } = SAMPLES[kind];
-      expect(new Set(firstTen).size).toBe(10);
-      for (const looker of lookers) expect(firstTen).not.toContain(looker);
-    }
-    expect(landingSample("work").words.lookers).toBe("Finance, Reception and the boss are just looking. They don’t count.");
-  });
 });
 
 describe("a place in a sample", () => {

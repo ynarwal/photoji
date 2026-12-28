@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { FREE_LIMIT } from "../src/features/plans";
+import { FREE_PHOTOS } from "../src/features/plans";
 import { PRIVACY_CONTACT } from "../src/pages/privacy";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
@@ -18,10 +18,10 @@ describe("terms page", () => {
   it("says when hosts pay, how refunds work and how to get in touch", async () => {
     const page = await (await exports.default.fetch("https://example.com/terms")).text();
     expect(page).not.toContain("is free and");
-    expect(page).toContain(`An event is free while up to ${FREE_LIMIT} guests add photos.`);
+    expect(page).toContain(`An event is free for up to ${FREE_PHOTOS} photos.`);
     expect(page).toContain("Payments go through Stripe");
-    expect(page).toContain("within 14 days of paying");
-    expect(page).toContain(`no more than ${FREE_LIMIT} guests have added photos`);
+    expect(page).toContain("Within 14 days of paying");
+    expect(page).toContain("None of this limits the rights you have by law.");
     expect(page).toContain(`<a href="mailto:${PRIVACY_CONTACT}">${PRIVACY_CONTACT}</a>`);
   });
 

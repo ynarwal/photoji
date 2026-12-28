@@ -276,7 +276,7 @@ describe("host event header", () => {
     const body = await (await page(id, cookie)).text();
     expect(body).toMatch(/<div id="cover-slot"><button type="button" id="cover-change-hero" class="no-cover" aria-haspopup="dialog" aria-label="Add a cover photo"><svg.*?<\/svg><\/button><\/div><h1>Header<\/h1>/s);
     expect(body).not.toContain("Change the cover photo");
-    expect(body.match(/<span class="guest-count">([^<]*)</)?.[1]).toBe("Made before pricing · 1 guest");
+    expect(body.match(/<span class="guest-count">([^<]*)</)?.[1]).toBe("1 guest");
   });
 
   it("shows no cover button while there are no photos to pick from", async () => {

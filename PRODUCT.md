@@ -23,23 +23,22 @@ The photographer uploads. That is the default for a new event. The photographer 
 
 ## Pricing
 
-The target, not yet built (roadmap item 6):
+One price for each event, by how many photos it holds. Guests are never counted and never pay.
 
 - Free: up to 200 photos, kept for 30 days.
-- Paid: $19 for each event, up to 5,000 photos, kept for 90 days.
-- A paid event is refunded in full within 14 days if the photographer asks.
-- Packs of events at a discount stay, for studios.
+- Paid: $19, £15, €17 or A$29 for each event, up to 5,000 photos, kept for 90 days.
 
-What the code charges today, carried over from the app Photoji started from. It stays until item 6 replaces it:
+Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency.
 
-- Up to 10 guests: free.
-- Up to 25 guests: $2.49, £1.99, €2.29 or A$3.99.
-- Up to 50 guests: $7.49, £5.99, €6.49 or A$11.49.
-- Over 50 guests: $22.99, £17.99, €19.99 or A$34.99.
+The slideshow, approval of guest uploads, the AI check, passwords, invite-only events and the reveal time come with a paid event. Everything else, including finding your photos with a selfie and the button to book the photographer, is on every event.
 
-Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency. Upgrading a paid event charges the difference between the two tiers' prices, in the currency of the new payment.
+An event takes photos until it is full, whoever adds them. The photographer is told before an upload that won't fit. The photos that don't fit wait, and carry on by themselves once the photographer pays. Photos an event already has stay until it expires.
 
-Hosts who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 events of one guest size, paid once. Each event costs that tier's price less a discount, rounded down to the cent: 30% off from 3 events, 43% off from 5, 45% off from 10 and 50% off from 20. A host can hold credits of several sizes. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
+A paid event is refunded in full within 14 days if the photographer asks, with a button on the event's page. It goes back to free and keeps every photo until the date it already had, but takes no new ones until it holds fewer than 200 or is paid for again.
+
+Photographers who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 paid events, paid once. Each event costs the usual price less a discount, rounded down to the cent: 30% off from 3 events, 43% off from 5, 45% off from 10 and 50% off from 20. Prepaid events belong to the photographer's sign-in email and never expire. A pack with none of its events used is refunded in full within 14 days.
+
+Events and packs bought at the old prices, by number of guests, count as paid events. Events from before there were prices have no limit.
 
 Payments go through Stripe's hosted Checkout page, so the app never sees a card number. Stripe charges per payment, with no monthly fee.
 
@@ -50,12 +49,13 @@ Photoji started from a working guest photo-sharing app, so much already exists:
 - Sign-in by email link, events with a link and a printable QR code, table cards and a welcome sign.
 - Uploads that resume and are never lost, thumbnails made in the browser, duplicates stored once.
 - A photo grid, full-size view, download, zip of the whole event, albums, likes and comments.
-- "Photos I'm in": a guest takes a selfie and sees the photos they are in. Today each phone scans every photo itself, which is too slow for a large event (item 2).
+- "Photos I'm in": a guest takes a selfie and sees the photos they are in. The photographer's browser finds the faces as photos are uploaded, and we store them encrypted with a key we never receive. The guest's phone downloads them and compares them with the selfie, so the selfie and the match stay on the phone. It still looks through any photo that has no face data yet, or all of them if the link lost its key, which is slower.
+- A button on the gallery that sends the photographer a guest's name, contact and message, and a list of these requests for each event.
 - A slideshow for a screen at the venue.
 - A reveal time, so the photographer can publish the gallery when the edit is ready.
 - Approval of guest uploads, an AI check for inappropriate photos, passwords and invite-only events.
 - Company sites: a studio runs its events under its own name and address, such as photos.acme.com.
-- Checkout, packs, local currencies, expiry warnings and the morning-after email.
+- One price for each event, packs, refunds from the event's page, local currencies, expiry warnings and the morning-after email.
 
 A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Expired events and their photos are deleted for good.
 
@@ -64,11 +64,11 @@ A free event is kept for 30 days and a paid event for 90, counted from the event
 In this order:
 
 1. Photographer upload as the default. A new event takes photos from the photographer only. The photographer drags in a folder of thousands of photos, closes the laptop, comes back and it carries on. Letting guests add photos is a switch.
-2. Face search that is fast at any size. The photographer's browser finds the faces once, during upload, and saves a short list of numbers for each face with the event. A guest's phone downloads those numbers and compares them with the selfie on the phone. The selfie and the match stay on the phone. Finding your photos in a 2,000-photo event takes under 10 seconds on a mid-range phone.
+2. Face search that is fast at any size. Built, as described above. Still to check: that finding your photos in a 2,000-photo event takes under 10 seconds on a mid-range phone, which has only been timed on a laptop.
 3. Your photos first. After the selfie the guest lands on their own photos, with "download all" and the phone's share sheet. Everyone's photos are one tap away when the photographer allows it.
 4. The photographer's brand. Logo, name and colours on the gallery, the QR cards and the emails, for every photographer and not only company sites.
-5. Book this photographer. A button on the gallery that sends the guest's name, contact and message to the photographer. The photographer sees the leads for each event.
-6. The new pricing, as above, with the pricing page and the refund promise.
+5. Book this photographer. A button on the gallery that sends the guest's name, contact and message to the photographer, who sees the requests for each event. Built.
+6. The new pricing, as above, with the pricing page and the refund promise. Built.
 7. A landing page for photographers that sells it in five seconds: what it does, that the selfie stays on the phone, and the price.
 8. Ten real photographers using it free, in exchange for feedback. What they ask for decides what comes next.
 

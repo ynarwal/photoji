@@ -1,43 +1,41 @@
-import { CHEVRON_ICON } from "../../icons";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { capitalised, formatCount, formatEventDate, photoCount, raw } from "../../core/html";
-import type { PrepaidEvents } from "../../core/feature";
+import { formatCount, formatEventDate } from "../../core/html";
+import type { PlanUse } from "../../core/feature";
 import { SheetHeader } from "../../core/layout";
-import { PAID_KEPT_DAYS } from "../../core/kept-days";
+import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
 import type { OwnedEvent } from "../../core/host-session";
 import { expiryDate } from "../expiry";
-import { guestRange, HELD_PAST,guestRoom, guestTicks, MOST_PHOTOS, namedPhotos, PHOTO_LIMITS, prepaidLine, price, upgradeOffers, type CheckoutReturn, type Currency } from "./tiers";
+import { canUpgrade, FREE_PHOTOS, PAID_PHOTOS, photoLimit, photoTicks, planName, prepaidLine, type CheckoutReturn } from "./plan";
+import { eventPrice, REFUND_DAYS, type Currency } from "./prices";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
-#upgrade-sheet .prepaid { margin: 0 0 var(--space-lg); }
-#upgrade-sheet .prepaid button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; font: 600 17px/1.2 var(--font); }
-#upgrade-sheet .tier { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title price icon" "photos price icon"; align-content: center; align-items: center; column-gap: 16px; row-gap: 2px; width: 100%; min-height: 64px; margin: 0; padding: var(--space-sm) 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
-#upgrade-sheet form:first-of-type .tier { border-top: 0; }
-#upgrade-sheet .tier:active { background: var(--line); transform: none; }
-#upgrade-sheet .tier .title { grid-area: title; }
-#upgrade-sheet .tier .photos { grid-area: photos; color: var(--muted); font: 400 14px/1.3 var(--font); }
-#upgrade-sheet .tier .price { grid-area: price; font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
-#upgrade-sheet .tier .price.use { font: 600 14px/1.3 var(--font); }
-#upgrade-sheet .tier svg { grid-area: icon; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); }
-#upgrade-sheet .tier:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+#upgrade-sheet .prepaid { margin: 0 0 var(--space-lg); padding: 0 0 var(--space-lg); border-bottom: 1px solid var(--hairline); }
+#upgrade-sheet form button { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; font: 600 17px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+#upgrade-sheet ul { margin: 0; padding: 0; list-style: none; }
+#upgrade-sheet li { padding: 12px 0; border-top: 1px solid var(--hairline); color: var(--fg); font: 400 15px/1.4 var(--font); text-wrap: pretty; }
+#upgrade-sheet li:first-child { border-top: 0; }
+#upgrade-sheet .refund-note { margin: var(--space-md) 0 0; }
 .upgrade-card .count { margin: 0; color: var(--faint); font: 400 14px/1.3 var(--font); }
 .upgrade-card .count b { color: var(--fg); font: 500 24px/1 var(--mono); font-variant-numeric: tabular-nums; }
 .upgrade-card .ticks { display: flex; gap: 3px; margin: var(--space-md) 0; }
 .upgrade-card .ticks i { flex: 1; max-width: 6px; height: 16px; border-radius: 1px; background: var(--track); }
 .upgrade-card .ticks i.on { background: var(--fg); }
 .upgrade-card .plan-note { margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
-.upgrade-card #upgrade { display: flex; align-items: center; gap: 12px; width: auto; min-height: 44px; margin: var(--space-md) 0 0 auto; }
+.upgrade-card .plan-note.full { color: var(--fg); font: 600 15px/1.4 var(--font); }
+.upgrade-card > button { display: flex; align-items: center; gap: 12px; width: auto; min-height: 44px; margin: var(--space-md) 0 0 auto; }
 .upgrade-card #upgrade .value { color: var(--muted); font: 500 13px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
 @media (min-width: 600px) { .upgrade-card .count b { font-size: 30px; } }
-.photos-full p { margin: 0; }
-.photos-full .lead { color: var(--fg); font: 600 15px/1.4 var(--font); }
-.photos-full .note { margin: var(--space-xs) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
-.photos-full button { margin: var(--space-md) 0 0; }
 `;
 
+const RETURN_WORDS: Record<Exclude<CheckoutReturn, "confirming">, string> = {
+  prepaid: `You used a prepaid event. This event now has room for ${formatCount(PAID_PHOTOS)} photos.`,
+  upgraded: `Thanks, your payment went through. This event now has room for ${formatCount(PAID_PHOTOS)} photos, and an upload waiting in another tab carries on by itself.`,
+  refunded: "Your refund is on its way. Stripe gives the money back to the card you paid with, which usually takes 5 to 10 days.",
+};
+
 function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
-  if (checkout.kind === "confirming") {
+  if (checkout === "confirming") {
     return (
       <p class="plan-note" role="status" id="payment-confirming">
         Thanks. Stripe is confirming your payment, and your event upgrades as soon as it does.
@@ -45,160 +43,136 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
       </p>
     );
   }
-  const THANKS = {
-    prepaid: "You used a prepaid event.",
-    upgraded: "Thanks, your payment went through.",
-  };
-  const thanks = THANKS[checkout.kind];
   return (
     <p class="plan-note" role="status" id="payment-done">
-      {thanks} Your event now has room for {guestRoom(checkout.guests)}.
+      {RETURN_WORDS[checkout]}
     </p>
   );
 }
 
-type PlanState = { plan: OwnedEvent["plan"]; counted: number; limit: number | null; canUpgrade: boolean };
+const FREE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept for ${FREE_KEPT_DAYS} days after its last day. Upgrade for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days.`;
 
-function planNote({ plan, counted, limit, canUpgrade }: PlanState): string {
-  const isFree = plan === "free";
-  const isPastLimit = limit !== null && counted > limit;
-  if (isPastLimit) return `Photos from guests past the ${limit}th are held for you. ${isFree ? "Upgrade" : "Add more guests"} and everyone sees them.`;
-  if (isFree) return `Upgrade for more guests, every feature and photos kept for ${PAID_KEPT_DAYS} days after the event.`;
-  if (!canUpgrade) return "Every paid feature is included, and this is the biggest plan.";
-  return "Every paid feature is included. There’s nothing more to pay unless you want room for more guests.";
+function PlanNote({ plan, photos, limit }: { plan: OwnedEvent["plan"]; photos: number; limit: number }) {
+  const isFree = canUpgrade(plan);
+  if (photos > limit) {
+    return (
+      <p class="plan-note" id="photos-full">
+        This event holds {formatCount(photos)} photos, and a {isFree ? "free" : "paid"} event has room for {formatCount(limit)}. They all stay until the event expires. To add more, {isFree ? "upgrade or delete" : "delete"} photos.
+      </p>
+    );
+  }
+  if (photos === limit) {
+    return (
+      <>
+        <p class="plan-note full" id="photos-full">
+          This event is full, so nobody can add more photos.
+        </p>
+        <p class="plan-note">{isFree ? `Upgrade for room for ${formatCount(PAID_PHOTOS)}, or open your event and delete photos you don’t need.` : "To make room, open your event and delete photos you don’t need."}</p>
+      </>
+    );
+  }
+  return <p class="plan-note">{isFree ? FREE_NOTE : "Every paid feature is included, and there’s nothing more to pay."}</p>;
 }
 
-function GuestTicks({ counted, limit }: { counted: number; limit: number }) {
+function PhotoTicks({ photos, limit }: { photos: number; limit: number }) {
   return (
     <div class="ticks" aria-hidden="true">
-      {guestTicks(counted, limit).map((isOn) => (
+      {photoTicks(photos, limit).map((isOn) => (
         <i class={isOn ? "on" : undefined} />
       ))}
     </div>
   );
 }
 
-type UpgradeCardProps = { event: OwnedEvent; counted: number; currency: Currency; checkout: CheckoutReturn | null; prepaid: PrepaidEvents[] };
+type PlanCardProps = { event: OwnedEvent; currency: Currency; checkout: CheckoutReturn | null; use: PlanUse };
 
-export function UpgradeCard({ event, counted, currency, checkout, prepaid }: UpgradeCardProps) {
-  if (event.plan === "before_pricing") return null;
-  const limit = HELD_PAST[event.plan];
-  const isFree = event.plan === "free";
-  const nextOffer = upgradeOffers(event.plan)[0];
-  const packsLeft = prepaidLine(prepaid.map(({ guests, packs }) => ({ guests, left: packs })));
+export function PlanCard({ event, currency, checkout, use }: PlanCardProps) {
+  const limit = photoLimit(event.plan);
+  if (limit === null) return null;
+  const packsLeft = canUpgrade(event.plan) ? prepaidLine(use.prepaidLeft) : null;
   return (
     <div class="sharecard upgrade-card">
-      <h2 class="section-label">{isFree ? "Free plan" : "Paid plan"}</h2>
+      <h2 class="section-label">{planName(event.plan)} plan</h2>
       <p class="count">
-        <b>{formatCount(counted)}</b> {limit === null ? (counted === 1 ? "guest" : "guests") : `of ${formatCount(limit)} guests`}
+        <b>{formatCount(use.photos)}</b> of {formatCount(limit)} photos
       </p>
-      {limit === null ? null : <GuestTicks counted={counted} limit={limit} />}
-      {checkout ? <CheckoutNote checkout={checkout} /> : <p class="plan-note">{planNote({ plan: event.plan, counted, limit, canUpgrade: nextOffer !== undefined })}</p>}
+      <PhotoTicks photos={use.photos} limit={limit} />
+      {checkout ? <CheckoutNote checkout={checkout} /> : null}
+      {checkout && use.photos <= limit ? null : <PlanNote plan={event.plan} photos={use.photos} limit={limit} />}
       <p class="plan-note kept">Photos are kept until {formatEventDate(expiryDate(event))}.</p>
       {packsLeft ? <p class="plan-note prepaid-left">You have {packsLeft}.</p> : null}
-      {nextOffer ? (
+      {canUpgrade(event.plan) ? (
         <button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">
-          <span>{isFree ? "Upgrade" : "Add more guests"}</span>
-          <span class="value">From {price(nextOffer.due[currency], currency)}</span>
+          <span>Upgrade</span>
+          <span class="value">{eventPrice(currency)}</span>
         </button>
       ) : null}
+      {use.refundDaysLeft === null ? null : <RefundOffer daysLeft={use.refundDaysLeft} />}
     </div>
   );
 }
 
-// Leads the page while the event has no room for another photo, since guests are turned away until the host makes room.
-export function PhotosFullCard({ limit, canUpgrade }: { limit: number; canUpgrade: boolean }) {
-  const waysToMakeRoom = canUpgrade
-    ? "Upgrade for room for more, or open your event and delete photos you don’t need."
-    : "You’re on the biggest plan, so to make room, open your event and delete photos you don’t need.";
+function RefundOffer({ daysLeft }: { daysLeft: number }) {
   return (
-    <div class="sharecard photos-full" id="photos-full">
-      <h2 class="section-label">Photos</h2>
-      <p class="lead">This event is full, so guests can’t add more photos.</p>
-      <p class="note">
-        It holds {photoCount(limit)}. {waysToMakeRoom}
-      </p>
-      {canUpgrade ? (
-        <button type="button" class="secondary" id="photos-full-upgrade" data-sheet="upgrade-sheet">
-          Upgrade
-        </button>
-      ) : null}
-    </div>
+    <>
+      <p class="plan-note">Changed your mind? You can get a full refund for {daysLeft === 1 ? "1 more day" : `${daysLeft} more days`}.</p>
+      <button type="button" class="secondary" id="refund" data-sheet="refund-sheet">
+        Refund this event
+      </button>
+    </>
   );
 }
 
-function spendLabel({ packs }: PrepaidEvents): string {
-  return packs === 1 ? "Use your last prepaid event" : `Use 1 of your ${packs} prepaid events`;
+export function RefundSheet({ event }: { event: OwnedEvent }) {
+  return (
+    <dialog id="refund-sheet" class="sheet" aria-labelledby="refund-title" aria-describedby="refund-note">
+      <SheetHeader>
+        <h2 id="refund-title">Refund this event?</h2>
+      </SheetHeader>
+      <p class="note" id="refund-note">
+        You get back everything you paid for it, and it goes back to the free plan. No photo is deleted: they all stay until {formatEventDate(expiryDate(event))}. While it holds {FREE_PHOTOS} photos or more, nobody can add another. The slideshow stops, and a password or any other paid setting stays on until you turn it off.
+      </p>
+      <form method="post" action={`/host/events/${event.id}/refund`}>
+        <button type="submit" class="danger">
+          Refund and go back to free
+        </button>
+      </form>
+    </dialog>
+  );
 }
 
-// Credits of one size get a button of their own. With several, the sizes in the list below say which are paid for.
-function PrepaidOffer({ eventId, credits }: { eventId: number; credits: PrepaidEvents[] }) {
-  const [credit] = credits;
-  if (!credit) return null;
-  if (credits.length > 1) return <p class="note">You’ve already paid for some of these sizes. Tap one that says “Use” to give it to this event, with nothing more to pay.</p>;
+function PrepaidOffer({ eventId, left }: { eventId: number; left: number }) {
   return (
     <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
-      <input type="hidden" name="tier" value={credit.plan} />
-      <p class="note">
-        You’ve already paid for this. It gives this event room for {guestRoom(credit.guests)}, every paid feature, and photos kept for {PAID_KEPT_DAYS} days after the event.
-      </p>
-      <button type="submit">{spendLabel(credit)}</button>
+      <p class="note">You’ve already paid for this with a pack, so there’s nothing more to pay.</p>
+      <button type="submit">{left === 1 ? "Use your last prepaid event" : `Use 1 of your ${left} prepaid events`}</button>
     </form>
   );
 }
 
-function TierButton({ guests, cost, photos, isPrepaid = false }: { guests: number; cost: string; photos: string; isPrepaid?: boolean }) {
-  return (
-    <button type="submit" class="tier">
-      <span class="title">{capitalised(guestRange(guests))}</span>
-      <span class={isPrepaid ? "price use" : "price"}>{cost}</span>
-      <span class="photos">{photos}</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
-}
+type UpgradeSheetProps = { event: OwnedEvent; currency: Currency; openOnLoad: boolean; prepaidLeft: number };
 
-function spendCost({ packs }: PrepaidEvents): string {
-  return packs === 1 ? "Use your last" : `Use 1 of ${packs}`;
-}
-
-// A size the host holds spends what they already paid for, so picking it never charges them again.
-function PrepaidTier({ eventId, credit, guests, photos }: { eventId: number; credit: PrepaidEvents; guests: number; photos: string }) {
-  return (
-    <form method="post" action={`/host/events/${eventId}/use-prepaid`}>
-      <input type="hidden" name="tier" value={credit.plan} />
-      <TierButton guests={guests} cost={spendCost(credit)} photos={photos} isPrepaid />
-    </form>
-  );
-}
-
-export function UpgradeSheet({ event, currency, openOnLoad, prepaid }: { event: OwnedEvent; currency: Currency; openOnLoad: boolean; prepaid: PrepaidEvents[] }) {
-  const offers = upgradeOffers(event.plan);
-  if (!offers.length) return null;
-  const theme = event.site_id === null ? "" : "your company’s theme on every page guests see, ";
-  const note =
-    event.plan === "free"
-      ? `Pay once for this event. You also get the slideshow, host controls, ${theme}and photos kept for ${PAID_KEPT_DAYS} days after the event. You pay on Stripe.`
-      : "Make room for more guests and more photos. You pay only the difference from your current plan, on Stripe.";
+export function UpgradeSheet({ event, currency, openOnLoad, prepaidLeft }: UpgradeSheetProps) {
+  if (!canUpgrade(event.plan)) return null;
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>
       <SheetHeader>
-        <h2 id="upgrade-title">{event.plan === "free" ? "Upgrade" : "Add more guests"}</h2>
+        <h2 id="upgrade-title">Upgrade this event</h2>
       </SheetHeader>
-      <PrepaidOffer eventId={event.id} credits={prepaid} />
-      <p class="note">{note}</p>
-      {offers.map((tier) => {
-        const credit = prepaid.find(({ plan }) => plan === tier.plan);
-        const label = { guests: tier.guests, photos: namedPhotos(PHOTO_LIMITS[tier.plan]) ?? MOST_PHOTOS };
-        if (credit) return <PrepaidTier eventId={event.id} credit={credit} {...label} />;
-        return (
-          <form method="post" action={`/host/events/${event.id}/upgrade`}>
-            <input type="hidden" name="tier" value={tier.plan} />
-            <input type="hidden" name="currency" value={currency} />
-            <TierButton cost={price(tier.due[currency], currency)} {...label} />
-          </form>
-        );
-      })}
+      {prepaidLeft > 0 ? <PrepaidOffer eventId={event.id} left={prepaidLeft} /> : null}
+      <ul>
+        <li>Up to {formatCount(PAID_PHOTOS)} photos, and any number of guests</li>
+        <li>Kept for {PAID_KEPT_DAYS} days after the event’s last day</li>
+        <li>Slideshow, approval, password, invite-only and the surprise reveal</li>
+        {event.site_id === null ? null : <li>Your company’s theme on every page guests see</li>}
+      </ul>
+      <form method="post" action={`/host/events/${event.id}/upgrade`}>
+        <input type="hidden" name="currency" value={currency} />
+        <button type="submit" class={prepaidLeft > 0 ? "secondary" : undefined}>
+          Pay {eventPrice(currency)}
+        </button>
+      </form>
+      <p class="note refund-note">You pay once, on Stripe. Changed your mind? Refund it from this event’s page within {REFUND_DAYS} days and get everything back.</p>
     </dialog>
   );
 }

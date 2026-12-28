@@ -19,9 +19,9 @@ function photoId(n: number): string {
   return `${n.toString(16).padStart(8, "0")}-0000-0000-0000-000000000000`;
 }
 
-async function addPhoto(eventId: number, id: string, fields: { approved?: number; held?: number; guestId?: string } = {}) {
-  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved, held, guest_id) VALUES (?, ?, 'Ann', 'image/jpeg', ?, ?, ?, ?)")
-    .bind(id, eventId, Date.now(), fields.approved ?? 1, fields.held ?? 0, fields.guestId ?? OTHER)
+async function addPhoto(eventId: number, id: string, fields: { approved?: number; guestId?: string } = {}) {
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved, guest_id) VALUES (?, ?, 'Ann', 'image/jpeg', ?, ?, ?)")
+    .bind(id, eventId, Date.now(), fields.approved ?? 1, fields.guestId ?? OTHER)
     .run();
   await env.PHOTOS.put(`events/${eventId}/${id}/original`, `orig-${id}`);
 }
@@ -64,15 +64,13 @@ describe("downloading the photos I'm in", () => {
     const otherId = await makeEvent("f3".repeat(16));
     const seen = photoId(0xaa01);
     const unapproved = photoId(0xaa02);
-    const held = photoId(0xaa03);
     const mine = photoId(0xaa04);
     const elsewhere = photoId(0xaa05);
     await addPhoto(id, seen);
     await addPhoto(id, unapproved, { approved: 0 });
-    await addPhoto(id, held, { held: 1 });
-    await addPhoto(id, mine, { held: 1, guestId: ME });
+    await addPhoto(id, mine, { guestId: ME });
     await addPhoto(otherId, elsewhere);
-    const names = zipNames(new Uint8Array(await (await downloadFound(token, [seen, unapproved, held, mine, elsewhere])).arrayBuffer()));
+    const names = zipNames(new Uint8Array(await (await downloadFound(token, [seen, unapproved, mine, elsewhere])).arrayBuffer()));
     expect(names.map((name) => name.slice(-12, -4)).sort()).toEqual([seen.slice(0, 8), mine.slice(0, 8)].sort());
   });
 

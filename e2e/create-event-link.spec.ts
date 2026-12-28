@@ -42,7 +42,7 @@ test("a guest who has added a photo can go on to create their own event", async 
   const invitation = guest.locator("#create-event");
   await invitation.scrollIntoViewIfNeeded();
   await expect(invitation.getByRole("heading", { name: "Planning something too?" })).toBeVisible();
-  await expect(invitation).toContainText("It’s free for up to 10 guests.");
+  await expect(invitation).toContainText("It’s free for up to 200 photos.");
   for (const picture of await invitation.locator(".fan img").all()) await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   for (const width of [320, 390]) {
     await guest.setViewportSize({ width, height: 740 });

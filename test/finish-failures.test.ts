@@ -40,6 +40,17 @@ async function sendPhoto(): Promise<string> {
 const count = (table: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE event_id = ?`).bind(eventId).first<number>("n");
 const storedFiles = async () => (await env.PHOTOS.list({ prefix: `events/${eventId}/` })).objects.map(({ key }) => key.split("/").pop()).sort();
 
+function losing(sql: string): Env {
+  const db = new Proxy(env.DB, {
+    get(target, property) {
+      const value = Reflect.get(target, property);
+      if (property !== "prepare") return typeof value === "function" ? value.bind(target) : value;
+      return (text: string) => target.prepare(text.trimStart().startsWith(sql) ? "SELECT * FROM gone" : text);
+    },
+  });
+  return { ...DIRECT, DB: db };
+}
+
 // The database, losing the first write whose SQL has `sql` in it.
 function failingOnce(sql: string): Env {
   let hasFailed = false;
@@ -67,9 +78,9 @@ function failingOnce(sql: string): Env {
 }
 
 describe("finishing a photo sent straight to storage", () => {
-  it.each(["INSERT OR IGNORE INTO photos ", "INTO event_guests"])("keeps its files and can be tried again when the write of %s fails", async (sql) => {
+  it("keeps its files and can be tried again when the photo can't be recorded", async () => {
     const id = await sendPhoto();
-    const failing = failingOnce(sql);
+    const failing = failingOnce("INSERT OR IGNORE INTO photos ");
     expect((await post(`/photos/direct/${id}`, null, failing)).status).toBe(500);
     expect(await storedFiles()).toEqual(FILES);
     expect(await count("pending_uploads")).toBe(1);
@@ -79,23 +90,26 @@ describe("finishing a photo sent straight to storage", () => {
     expect(await storedFiles()).toEqual(FILES);
     expect(await count("photos")).toBe(1);
   });
-});
 
-describe("a guest who trips the plan's limit", () => {
-  it("still gets the host an email when their photo can't be stored", async () => {
-    const guests = Array.from({ length: 30 }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, `guest-${i}`, i));
-    await env.DB.batch(guests);
+  it("still keeps the photo when its guest can't be counted", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const id = await sendPhoto();
+    expect((await post(`/photos/direct/${id}`, null, losing("INSERT OR IGNORE INTO event_guests"))).status).toBe(201);
+    expect(await count("photos")).toBe(1);
+    expect(await count("event_guests")).toBe(0);
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("guest not counted: "));
+  });
+
+  it("still keeps the photo when the email about running out of room can't be claimed", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(eventId).run();
-    const claimed = () => env.DB.prepare("SELECT * FROM events WHERE id = ?").bind(eventId).first<Record<string, unknown>>();
-    const before = await claimed();
-    const sent = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({ id: "email" }));
-    vi.stubGlobal("fetch", sent);
-    vi.spyOn(env.PHOTOS, "put").mockRejectedValue(new Error("storage is down"));
-    const form = new FormData();
-    form.append("original", new File([imageBytes("image/png", [1, 2, 3])], "a.png", { type: "image/png" }));
-    form.append("thumb", new File([imageBytes("image/jpeg", [4])], "t.jpg", { type: "image/jpeg" }));
-    expect((await post("/photos", form, { ...env, RESEND_API_KEY: "key" } as Env)).status).toBe(500);
-    vi.unstubAllGlobals();
-    expect(await claimed()).not.toEqual(before);
+    await env.DB.prepare(
+      `WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 159)
+        INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT lower(hex(randomblob(16))), ?, 'Zoe', 'image/jpeg', 1 FROM seq`,
+    ).bind(eventId).run();
+    const id = await sendPhoto();
+    expect((await post(`/photos/direct/${id}`, null, losing("UPDATE events SET photo_limit_emailed_plan"))).status).toBe(201);
+    expect(await count("photos")).toBe(160);
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("limit email failed: "));
   });
 });

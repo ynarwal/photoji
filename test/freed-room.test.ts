@@ -6,8 +6,8 @@ import { signedGuestCookie } from "./guest-cookie";
 
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
 const DIRECT: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "https://account.r2.example/bucket", R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
-const FREE_LIMIT = 2000;
-const PAID_LIMIT = 2500;
+const FREE_LIMIT = 200;
+const PAID_LIMIT = 5_000;
 
 let token = "";
 let eventId = 0;
@@ -56,7 +56,7 @@ async function addPhotoDirect(lastByte = 4): Promise<{ finishAgain: () => Promis
 const startDirect = () => call("POST", "/photos/direct", photoDetails(), DIRECT);
 
 describe("room in a nearly full event", () => {
-  beforeEach(() => addEvent("guests_25"));
+  beforeEach(() => addEvent("paid"));
   afterEach(() => vi.restoreAllMocks());
 
   it("is given back when a guest adds a photo the event already has", async () => {

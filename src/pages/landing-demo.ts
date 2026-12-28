@@ -1,20 +1,16 @@
-import { SHARE_ORIGIN, capitalised, escapeHtml, formatEventDate, qrSvg } from "../core/html";
+import { SHARE_ORIGIN, escapeHtml, formatEventDate, qrSvg } from "../core/html";
 import { HERO_LEAD, KIND_PAGES } from "./landing-copy";
 import { LANDING_SPOTS, SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind, type SpotName } from "../features/demo";
 
 const PAID_TAG = `<span class="paid-tag">Paid</span>`;
 const GRID_PHOTO_COUNT = 12;
 
-function andList([first, second, third]: [string, string, string]): string {
-  return `${first}, ${second} and ${third}`;
-}
-
 export function counted(photos: number): string {
   return String(photos).padStart(3, "0");
 }
 
 export function landingSample(kind: SampleKind): LandingSample {
-  const { gap, photos, firstTen, lookers } = SAMPLES[kind];
+  const { gap, photos } = SAMPLES[kind];
   const event = sampleEvent(kind);
   const base = `/e/${event.share_token}`;
   const date = formatEventDate(event.event_date);
@@ -39,9 +35,6 @@ export function landingSample(kind: SampleKind): LandingSample {
       "wall-count": counted(spots.wall.length),
       "close-up-guest": photos[spots.closeUp[0] ?? 0]?.guest ?? "",
       "grid-count": counted(Math.min(photos.length, GRID_PHOTO_COUNT)),
-      lookers: `${capitalised(andList(lookers))} are just looking. They don’t count.`,
-      ...Object.fromEntries(lookers.map((looker, i) => [`looker-${i}`, looker.replace("the ", "").charAt(0).toUpperCase()])),
-      ...Object.fromEntries(firstTen.map((guest, i) => [`guest-${i}`, guest])),
       ...Object.fromEntries(Object.entries(ledes).map(([section, lede]) => [`lede-${section}`, lede])),
       ...Object.fromEntries(questions.flatMap(([question, answer], i) => [[`question-${i}`, question], [`answer-${i}`, answer]])),
     },
