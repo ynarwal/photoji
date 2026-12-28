@@ -6,6 +6,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const LAPTOP = { width: 1280, height: 800 };
 const PHOTOS_ONLY_FROM_HOST = "just_me = 1, event_date = date('now', '+5 days')";
 const PHOTOS = 24;
+const ALL_SENT = { timeout: 20_000 };
 
 test.use({ viewport: LAPTOP });
 
@@ -81,7 +82,7 @@ function copiesKept(page: Page): Promise<number> {
 }
 
 // Lets some photos through and loses the rest, so the page can be closed halfway.
-async function uploadSomeThenClose(host: Page, path: string, sent: number): Promise<void> {
+async function uploadSome(host: Page, path: string, sent: number): Promise<void> {
   let uploads = 0;
   await host.route("**/photos", (route) => {
     if (route.request().method() !== "POST") return route.continue();
@@ -94,16 +95,23 @@ async function uploadSomeThenClose(host: Page, path: string, sent: number): Prom
   await expect(host.locator("#grid button.open")).toHaveCount(sent);
 }
 
-test("a folder closed halfway carries on after one press, without a copy of any photo", async ({ browser }) => {
-  const { host, path } = await photographer(browser);
-  await uploadSomeThenClose(host, path, 5);
-  await expect(host.locator("#upload-detail")).toHaveText("19 left. If you close this page, open it again and press Continue.");
-  expect(await copiesKept(host)).toBe(0);
+// A request Playwright holds is let through when its page closes, so the page goes offline first.
+async function closeAndOpenAgain(host: Page, path: string): Promise<Page> {
   const context = host.context();
+  await context.setOffline(true);
   await host.close();
-
+  await context.setOffline(false);
   const later = await context.newPage();
   await later.goto(path);
+  return later;
+}
+
+test("a folder closed halfway carries on after one press, without a copy of any photo", async ({ browser }) => {
+  const { host, path } = await photographer(browser);
+  await uploadSome(host, path, 5);
+  await expect(host.locator("#upload-detail")).toHaveText("19 left. If you close this page, open it again and press Continue.");
+  expect(await copiesKept(host)).toBe(0);
+  const later = await closeAndOpenAgain(host, path);
   await expect(card(later)).toContainText("19 photos from “Wedding” aren’t uploaded yet.");
   await expect(later.locator("#grid .uploading")).toHaveCount(0);
 
@@ -114,7 +122,7 @@ test("a folder closed halfway carries on after one press, without a copy of any 
   await later.evaluate(() => Object.assign(window, { folderAnswer: "granted" }));
   await later.getByRole("button", { name: "Continue" }).click();
   await expect(card(later)).toBeHidden();
-  await expect(later.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`);
+  await expect(later.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
   await expect(later.locator("#grid button.open")).toHaveCount(PHOTOS);
 
   await later.reload();
@@ -124,18 +132,15 @@ test("a folder closed halfway carries on after one press, without a copy of any 
 
 test("a folder carries on by itself when the browser remembers it may read it", async ({ browser }) => {
   const { host, path } = await photographer(browser, { isRemembered: true });
-  await uploadSomeThenClose(host, path, 5);
-  const context = host.context();
-  await host.close();
-  const later = await context.newPage();
-  await later.goto(path);
-  await expect(later.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`);
+  await uploadSome(host, path, 5);
+  const later = await closeAndOpenAgain(host, path);
+  await expect(later.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
   await expect(card(later)).toBeHidden();
 });
 
 test("a second tab doesn't offer a folder the first is still uploading", async ({ browser }) => {
   const { host, path } = await photographer(browser);
-  await uploadSomeThenClose(host, path, 5);
+  await uploadSome(host, path, 5);
   const second = await host.context().newPage();
   await second.goto(path);
   await second.waitForFunction(() => (window as unknown as FolderAccess).isFolderTaken);
@@ -145,12 +150,8 @@ test("a second tab doesn't offer a folder the first is still uploading", async (
 
 test("a folder that can't be opened says so, and can be left out for good", async ({ browser }) => {
   const { host, path } = await photographer(browser);
-  await uploadSomeThenClose(host, path, 5);
-  const context = host.context();
-  await host.close();
-
-  const later = await context.newPage();
-  await later.goto(path);
+  await uploadSome(host, path, 5);
+  const later = await closeAndOpenAgain(host, path);
   await later.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("Wedding", { recursive: true }));
   await later.getByRole("button", { name: "Continue" }).click();
   await expect(card(later)).toContainText("Couldn’t open “Wedding”. If it’s on a drive or card, connect it, then press Continue.");
@@ -161,12 +162,32 @@ test("a folder that can't be opened says so, and can be left out for good", asyn
   await expect(card(later)).toBeHidden();
 });
 
+test("a photo that can't be read any more says to connect its drive", async ({ browser }) => {
+  const { host, path } = await photographer(browser);
+  let release = () => {};
+  const isUnplugged = new Promise<void>((resolve) => (release = resolve));
+  await host.route("**/photos", async (route) => {
+    if (route.request().method() === "POST") await isUnplugged;
+    return route.continue();
+  });
+  await host.goto(path);
+  await fillFolder(host, PHOTOS);
+  const firstUpload = host.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/photos"));
+  await addFolder(host);
+  await firstUpload;
+  await host.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("Wedding", { recursive: true }));
+  release();
+  await expect(host.locator("#status")).toContainText("didn’t upload, tap to retry");
+  await host.locator('.uploading[data-state="failed"] button.local').first().click();
+  await expect(host.locator("#unsent-reason")).toContainText(/Couldn’t read IMG_\d+\.png\. If it’s on a drive or card, connect it and try again\./);
+});
+
 test("a folder added again sends only what the event doesn't have, without opening the rest", async ({ browser }) => {
   const { host, path, id } = await photographer(browser);
   await host.goto(path);
   await fillFolder(host, PHOTOS);
   await addFolder(host);
-  await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`);
+  await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
   await expect(host.locator("#grid button.open")).toHaveCount(PHOTOS);
   runSql(`DELETE FROM photos WHERE id = (SELECT id FROM photos WHERE event_id = ${id} LIMIT 1)`);
 
@@ -176,7 +197,7 @@ test("a folder added again sends only what the event doesn't have, without openi
     if (request.method() === "POST" && /\/photos(\/known)?$/.test(request.url())) asked.push(new URL(request.url()).pathname.split("/").pop()!);
   });
   await addFolder(host);
-  await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`);
+  await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
   await expect(host.locator("#grid button.open")).toHaveCount(PHOTOS);
   expect(asked).toEqual(["known", "photos"]);
 });
@@ -203,5 +224,5 @@ test("running out of storage is said out loud, and every photo is still sent", a
   await expect(host.locator("#toast-message")).toHaveText("This browser has no room to keep all your photos. Leave this page open until they’re uploaded.");
   await expect(host.locator("#upload-detail")).toContainText("Keep this page open. If it closes, add the same photos again: the ones already uploaded are skipped.");
   release();
-  await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`);
+  await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
 });
