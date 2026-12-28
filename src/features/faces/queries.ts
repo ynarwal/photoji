@@ -1,7 +1,7 @@
 import { IS_PHOTO_SQL } from "../../core/photos";
 import { gridVisibleSql } from "../../core/reveal";
 
-export type GuestFaces = { enabled: boolean; opted: boolean; keyId: string | null };
+export type GuestFaces = { enabled: boolean; opted: boolean; keyId: string | null; hasPhotos: boolean };
 export type FaceViewer = { guestId: string; seesEveryone: boolean };
 export type FaceCursor = { createdAt: number; seq: number };
 export type SealedPhoto = { photoId: string; record: string };
@@ -84,15 +84,18 @@ export async function saveFaceOptin(env: Env, eventId: number, guestId: string, 
   return enabled?.results.length === 1;
 }
 
-export function guestFacesStatement(env: Env, eventId: number, guestId: string): D1PreparedStatement {
+export function guestFacesStatement(env: Env, eventId: number, viewer: FaceViewer): D1PreparedStatement {
   return env.DB.prepare(
-    "SELECT faces_enabled AS enabled, face_key_id AS key_id, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
-  ).bind(guestId, eventId);
+    `SELECT faces_enabled AS enabled, face_key_id AS key_id,
+      EXISTS (SELECT 1 FROM face_optins WHERE event_id = ?1 AND guest_id = ?2) AS opted,
+      EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND ${gridVisibleSql("?3", "?2")}) AS has_photos
+      FROM events WHERE id = ?1`,
+  ).bind(eventId, viewer.guestId, viewer.seesEveryone ? 1 : 0);
 }
 
 export function guestFaces(result: D1Result): GuestFaces {
   const row = result.results[0];
-  const isRow = typeof row === "object" && row !== null && "enabled" in row && "opted" in row && "key_id" in row;
-  if (!isRow) return { enabled: false, opted: false, keyId: null };
-  return { enabled: row.enabled === 1, opted: row.opted === 1, keyId: typeof row.key_id === "string" ? row.key_id : null };
+  const isRow = typeof row === "object" && row !== null && "enabled" in row && "opted" in row && "key_id" in row && "has_photos" in row;
+  if (!isRow) return { enabled: false, opted: false, keyId: null, hasPhotos: false };
+  return { enabled: row.enabled === 1, opted: row.opted === 1, keyId: typeof row.key_id === "string" ? row.key_id : null, hasPhotos: row.has_photos === 1 };
 }

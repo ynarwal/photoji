@@ -18,6 +18,36 @@ export function progressText(checked: number, total: number): string {
   return `Checked ${checked} of ${total}`;
 }
 
+export function foundTitle(found: number, isChecking: boolean): string {
+  if (found === 0) return isChecking ? "Looking for you…" : "No photos of you yet";
+  const photos = found === 1 ? "1 photo" : `${found} photos`;
+  return isChecking ? `You’re in ${photos} so far` : `You’re in ${photos}`;
+}
+
+export function addedSince(visible: readonly string[], checkedBefore: readonly string[]): string[] {
+  const known = new Set(checkedBefore);
+  const newestKnown = visible.findIndex((id) => known.has(id));
+  return newestKnown === -1 ? [] : visible.slice(0, newestKnown);
+}
+
+export function newPhotosText(count: number): string {
+  if (count === 0) return "";
+  return `${count === 1 ? "1 new photo" : `${count} new photos`} of you since last time`;
+}
+
+const FEWEST_WORTH_SAYING = 20;
+
+export function isQuarter(checked: number, total: number): boolean {
+  const isLongCheck = total >= FEWEST_WORTH_SAYING;
+  return isLongCheck && checked < total && checked % Math.ceil(total / 4) === 0;
+}
+
+const LOOK_AGAIN_AFTER_MS = 60_000;
+
+export function shouldLookAgain({ now, lastLooked }: { now: number; lastLooked: number }): boolean {
+  return now - lastLooked >= LOOK_AGAIN_AFTER_MS;
+}
+
 export type SearchMeans = { hasKeyId: boolean; hasKey: boolean; unprepared: number; total: number };
 
 export function slowReason({ hasKeyId, hasKey, unprepared, total }: SearchMeans): string | null {

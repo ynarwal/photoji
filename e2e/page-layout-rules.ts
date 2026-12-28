@@ -38,7 +38,7 @@ export const GUEST_SCREENS: Screen[] = [
   guestPage("full", "guest", "#grid button.open"),
   guestPage("long words", "guest", "#grid button.open"),
   guestPage("hidden", "guest"),
-  guestPage("just me", "guest", "#grid button.open"),
+  guestPage("just me", "guest", "#found-begin"),
   { ...guestPage("password", "stranger", "input[name=password]"), status: 401 },
   guestPage("invite-only", "stranger", "input[name=email]"),
   slideshow("busy"),

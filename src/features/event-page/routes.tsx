@@ -116,6 +116,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     return load.render(result);
   });
   const loadedTabs = spots.flatMap((spot) => spot.tabAfterMine ?? []);
+  const firstTab = spots.find((spot) => spot.firstTab)?.firstTab ?? null;
   const welcome = data.welcome;
   const stage = startStage(event);
   const props: PageProps = {
@@ -146,8 +147,9 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
     logo: companyLogo(event),
+    firstTab,
     tabsAfterMine: [...loadedTabs, ...parts.map((part) => part.tabAfterMine?.(event))],
-    hasTabWithoutPhotos: loadedTabs.length > 0,
+    hasTabWithoutPhotos: firstTab !== null || loadedTabs.length > 0,
     strips: spots.flatMap((spot) => spot.strip ?? []),
     settingsInYourName: [...spots.flatMap((spot) => spot.settingInYourName ?? []), ...parts.map((part) => part.settingInYourName?.(event, isHost))],
     sections: [...parts.map((part) => part.section?.(event)), ...spots.flatMap((spot) => spot.section ?? [])],

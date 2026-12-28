@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
+import { standInFaceWorker } from "./face-stand-in";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql, TODAY, TODAY_IN_WORDS } from "./worker";
 
@@ -117,5 +119,25 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(guest.locator("#comments p")).toHaveCount(1);
     await expect(guest.locator("#viewer")).toBeVisible();
     await shot(guest, "viewer", scheme, DYNAMIC.filter((selector) => selector !== "img"));
+  });
+
+  test(`a photographer's guest page matches its snapshots in ${scheme} mode`, async ({ browser }) => {
+    const settings = "just_me = 1, faces_enabled = 1, booking_name = 'Vera Lind Photography', booking_shown = 1";
+    const { path } = await hostEvent(browser, { name: "Lina and Omar", photos: 7, settings });
+    const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
+    const guest = await context.newPage();
+    await guest.goto(path);
+    await expect(guest.getByRole("heading", { name: "Find your photos" })).toBeVisible();
+    await showPicturedDate(guest);
+    await shot(guest, "photos-first", scheme);
+
+    const ids = await guest.locator("#grid button.open").evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-id") ?? ""));
+    await standInFaceWorker(context, ids.slice(0, 5));
+    const chooser = guest.waitForEvent("filechooser");
+    await guest.locator("#found-begin").click();
+    await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
+    await expect(guest.locator("#found-title")).toHaveText("You’re in 5 photos");
+    await expect(guest.locator("#selfie-sheet")).toBeHidden();
+    await shot(guest, "photos-found", scheme);
   });
 }

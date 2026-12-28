@@ -13,6 +13,7 @@ const INLINE_HANDLER = /\son[a-z]+=(?:"([^"]*)"|'([^']*)')/gi;
 const ORIGIN = "https://example.com";
 const OPEN_TOKEN = "d4".repeat(16);
 const LOCKED_TOKEN = "e5".repeat(16);
+const PHOTOGRAPHER_TOKEN = "c7".repeat(16);
 const PHOTO = "dddddddd-0000-0000-0000-000000000004";
 const HOST_EMAIL = "csp-host@example.com";
 
@@ -139,6 +140,8 @@ describe("content security policy", () => {
     await addPhoto(eventId);
     await env.DB.prepare("UPDATE events SET faces_enabled = 1 WHERE id = ?").bind(eventId).run();
     await addEvent(LOCKED_TOKEN, "not-a-real-hash");
+    const photographersEvent = await addEvent(PHOTOGRAPHER_TOKEN, null);
+    await env.DB.prepare("UPDATE events SET faces_enabled = 1, just_me = 1 WHERE id = ?").bind(photographersEvent).run();
     const cookies = { visitor: "", guest: "guest_name=Ann", host: await hostCookie() };
     const pages: [keyof typeof cookies, string][] = [
       ["visitor", "/"],
@@ -158,6 +161,7 @@ describe("content security policy", () => {
       ["host", `/e/${OPEN_TOKEN}`],
       ["guest", `/e/${OPEN_TOKEN}/slideshow`],
       ["guest", `/e/${LOCKED_TOKEN}`],
+      ["guest", `/e/${PHOTOGRAPHER_TOKEN}`],
       ["visitor", `/i/${OPEN_TOKEN}`],
       ["visitor", `/unsubscribe/${OPEN_TOKEN}`],
       ["host", "/host"],

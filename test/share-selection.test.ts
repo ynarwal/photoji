@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterShareFailed, heldFor, shareLabel } from "../src/features/event-page/client/_share-selection";
+import { afterShareFailed, heldFor, shareLabel } from "../src/client/_share-selection";
 
 const named = (name: string) => Object.assign(new Error("refused"), { name });
 

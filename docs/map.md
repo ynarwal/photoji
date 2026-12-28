@@ -115,7 +115,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_sample-event.ts`: the visitor's photos, likes, comments and name while the sample is open, and where their photos go among the sample's.
 - `src/features/demo/client/_sample-request.ts`: what each request from the sample's page asks for, and which may reach the server.
 - `src/features/demo/client/_sample-answers.ts`: answers those requests in the page, the way the server answers a real event's.
-- `src/features/demo/client/_sample-zip.ts`: makes a zip in the browser, and names the sample's photos in it.
+- `src/features/demo/client/_sample-zip.ts`: which photos a link to the sample's zip asks for, and the names of the photos in it.
 - `src/features/demo/client/dom/sample-network.ts`: puts the page's own answers in place of its requests, and pretends to upload a photo.
 - `src/features/demo/client/dom/sample-storage.ts`: stops the sample's page from saving anything in the browser.
 - `src/features/demo/client/dom/sample-tiles.ts`: builds tiles for the visitor's photos and adds them, with likes and comments, to the server's.
@@ -163,31 +163,35 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/drawings/door.tsx`: the door in the landing page's demo of who gets in, with a guest and a stranger.
 - `src/features/demo/drawings/scenes.tsx`: the table, party and confetti backgrounds on the landing page.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
-- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, the "Photos I'm in" tab for a guest who has just given their name, and which events ask for a name first.
+- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, the "Photos I'm in" tab for a guest who has just given their name, which events ask for a name first, and which open on the guest's own photos.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
-- `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, and the "Photos I'm in" tab with its selfie sheet.
+- `src/features/faces/views.tsx`: the host's faces row and sheet, and the guest's opt-in switch and its styles.
+- `src/features/faces/found-section.tsx`: the "Photos I'm in" tab with its selfie sheet, and the script that opens the page on it where the guest's own photos come first.
 - `src/features/faces/sealed-photos.ts`: reads the encrypted face records a photographer's browser sends, and the place in the list a guest's phone asks for next.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
-- `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: the selfie sheet, adding a second selfie, the check on the phone and the photos it finds, downloading them, picking up where it stopped, and turning it off.
+- `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: a first or second selfie, the check on the phone, picking up where it stopped, looking again when the guest comes back, and turning it off.
 - `src/features/faces/client/found-after-name.ts`: brings the "Photos I'm in" tab onto the open page once a new guest gives their name.
 - `src/features/faces/client/face-worker.ts`: a worker that loads the face models, reads a selfie and scores photos against the closest of the guest's selfies.
 - `src/features/faces/client/_face-files.ts`: where the face models and their runtime are served from.
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
 - `src/features/faces/client/_share-work.ts`: sharing the photos between face workers that run at the same time.
-- `src/features/faces/client/_photos-im-in.ts`: what the "Photos I'm in" tab decides: whether a selfie will do, when a second one can be added and what it leaves to check again, what counts as found, where a found photo goes, what the download button says, and what a saved check has left to check.
+- `src/features/faces/client/_photos-im-in.ts`: what the "Photos I'm in" tab decides: whether a selfie will do, when a second one can be added and what it leaves to check again, what counts as found, where a found photo goes, what the title and download button say, which photos are new since last time, when to look again, and what a saved check has left to check.
 - `src/features/faces/client/_face-records.ts`: encrypts one photo's faces into a record, opens it again, and scores records against the guest's selfies.
 - `src/features/faces/client/_prepare-queue.ts`: works through the photos with no face record and saves them in tens, and what the photographer is told meanwhile.
 - `src/features/faces/client/prepare-faces.ts`: finds the faces in the event's photos in the photographer's browser, after each upload and for photos missed before.
 - `src/features/faces/client/dom/face-records-api.ts`: the requests that fetch and save encrypted face records. It never sees the key.
-- `src/features/faces/client/dom/photo-list.ts`: the event's photos for the guest's check, with their face records when this phone has the key.
+- `src/features/faces/client/dom/photo-list.ts`: the event's photos for the guest's check, with their face records when this phone has the key, and the pages of tiles the found ones come from.
 - `src/features/faces/client/dom/scan-on-phone.ts`: checks photos with no usable record on the phone, with two workers.
 - `src/features/faces/client/dom/found-grid.ts`: the tiles of the photos found.
 - `src/features/faces/client/dom/optin.ts`: saving whether the guest uses "Photos I'm in".
 - `src/features/faces/client/dom/check-store.ts`: keeps one event's face check on the phone in IndexedDB: the face numbers of the guest's one or two selfies, the photos checked and the ones found.
-- `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for another tab or a new upload.
-- `src/features/faces/client/dom/found-download.ts`: the "Photos I'm in" tab's download button: the found photos' ids it posts for one zip, and what it says.
+- `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for the gallery, another tab or a new upload.
+- `src/features/faces/client/dom/found-view.ts`: what the "Photos I'm in" tab shows: the start, the count of photos found, progress, what a screen reader hears, and what to do when there are none.
+- `src/features/faces/client/dom/selfie-sheet.ts`: the selfie sheet: the camera, a picture instead, and what it says when neither gives one.
+- `src/features/faces/client/dom/keep-found.ts`: the buttons that download or share the photos found, fetching each photo on its own and making the zip on the phone.
+- `src/features/faces/client/_keep-found.ts`: which way of keeping photos comes first on this device, which photos go in the next share, what the buttons say, and when a zip is too big to make on the phone.
 - `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.
-- `src/features/faces/client/dom/event-photos.ts`: the photo ids in the guest's own grid, and the grid's tile for a found photo.
+- `src/features/faces/client/dom/event-photos.ts`: reads the guest's own grid page by page, for the photo ids in it and the tiles of the ones found. It never asks for found photos by id.
 - `src/features/feedback/index.ts`: the feedback feature: its routes, the job that emails new notes and the nightly clean-up of its limit.
 - `src/features/feedback/routes.ts`: the feedback page, sending a note and answering its follow-up question.
 - `src/features/feedback/note.ts`: the three kinds of note with their words, and the parsing of a note and an answer.
@@ -403,7 +407,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
 - `src/features/event-page/client/_thumb-retry.ts`: what to do after a grid thumbnail fails: retry soon, later or once back online, or give up; a guest's own upload never gives up.
 - `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again, failed, or sent and waiting for its real tile.
-- `src/features/event-page/client/_share-selection.ts`: keeps the files fetched for sharing several photos when the browser wants a new tap, and what the Share button says then.
 - `src/features/event-page/client/_server-words.ts`: the server's own words about what went wrong, or none when it answered with a web page.
 - `src/features/event-page/client/_turns.ts`: running only so many jobs at a time, which keeps uploads through the Worker to three.
 - `src/features/event-page/client/_upload-slots.ts`: which photos are sending and which only wait for the server, and whether another can start.
@@ -419,7 +422,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/send-direct.ts`: sending one photo's files straight to R2 when that is switched on.
 - `src/features/event-page/client/dom/photo-details.ts`: what is sent about a photo besides its files, and what comes back once it is saved.
 - `src/features/event-page/client/dom/watched-request.ts`: a request that reports its progress and gives up when nothing moves, and the errors a failed upload ends in.
-- `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
 - `src/features/event-page/client/_direct-rest.ts`: how long photos go through the server after sending straight to R2 failed.
 - `src/features/event-page/client/dom/live-check.ts`: asks for the photos newer than one, and shows or hides the Add photos and camera buttons as the event fills its try-out photos and starts.
 - `src/features/event-page/client/dom/given-up.ts`: telling the server which uploads straight to R2 this page gave up on.
@@ -443,7 +445,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading, when to say the list did not load, and which words to show when a comment is refused.
 - `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
 - `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
-- `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
 - `src/features/event-page/client/_gather.ts`: puts requests for single tiles together, so a big upload asks for them in batches.
 - `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
 - `src/features/event-page/client/_after-upload.ts`: which offers show after an upload: the digest, the home screen sheet and the first-upload message, and why a digest address wasn't saved.
@@ -574,6 +575,12 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
 - `src/client/_toast.ts`: how long a short message stays, when a failure goes away, and which open sheet it sits in.
 - `src/client/dom/toast.ts`: shows a short message on the page or in the sheet that is open, and puts it away when it is dismissed.
+- `src/client/_share-selection.ts`: keeps the files fetched for sharing several photos, ten at most, when the browser wants a new tap, and what the Share button says then.
+- `src/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
+- `src/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
+- `src/client/_zip-blob.ts`: makes a zip in the browser.
+- `src/client/dom/save-file.ts`: saves a file made in the browser as a download.
+- `src/client/dom/can-share-files.ts`: whether this browser's share sheet takes photos.
 
 ## bench/
 

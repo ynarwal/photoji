@@ -1,3 +1,5 @@
+export const MOST_SHARED = 10;
+
 export type HeldFiles<F> = { ids: string[]; files: F[] };
 
 // Files fetched for a share the browser refused are kept only while the same photos stay selected.

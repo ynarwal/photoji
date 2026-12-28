@@ -1,33 +1,42 @@
 import { byId } from "../../../../client/dom/find";
 import { placeBefore } from "../_photos-im-in";
-import { tilesFor } from "./event-photos";
+
+export type FoundPhoto = { id: string; saveName: string; takenAt: number };
 
 const grid = byId("found-grid");
 
 const tileOf = (id: string) => grid.querySelector(`button.open[data-id="${id}"]`)?.closest("figure") ?? null;
 
-export function shownIds(): string[] {
-  return [...grid.querySelectorAll<HTMLElement>("button.open")].map((button) => button.dataset.id ?? "");
+export function shownPhotos(): FoundPhoto[] {
+  return [...grid.querySelectorAll<HTMLElement>("button.open")].map(({ dataset: { id = "", saveName, taken, at } }) => ({
+    id,
+    saveName: saveName ?? `${id.slice(0, 8)}.jpg`,
+    takenAt: Number(taken ?? at),
+  }));
+}
+
+function shownIds(): string[] {
+  return shownPhotos().map(({ id }) => id);
 }
 
 export function isGridEmpty(): boolean {
   return grid.childElementCount === 0;
 }
 
-export function showOnly(tiles: readonly HTMLElement[]): void {
-  grid.replaceChildren(...tiles);
+export function emptyGrid(): void {
+  grid.replaceChildren();
 }
 
 export function keepOnly(ids: ReadonlySet<string>): void {
   for (const id of shownIds()) if (!ids.has(id)) tileOf(id)?.remove();
 }
 
-export async function addTiles(token: string, ids: readonly string[], order: readonly string[], isCurrent: () => boolean): Promise<void> {
-  const tiles = await tilesFor(token, ids);
-  if (!isCurrent()) return;
+export function addTiles(tiles: readonly HTMLElement[], order: readonly string[]): void {
   for (const tile of tiles) {
     const id = tile.querySelector<HTMLElement>("button.open")?.dataset.id;
-    if (!id) continue;
+    if (!id || tileOf(id)) continue;
+    const image = tile.querySelector("img");
+    image?.addEventListener("load", () => image.classList.add("loaded"), { once: true });
     const before = placeBefore(order, shownIds(), id);
     grid.insertBefore(tile, before === null ? null : tileOf(before));
   }

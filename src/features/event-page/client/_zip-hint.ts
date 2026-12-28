@@ -1,4 +1,4 @@
-export const MOST_SHARED = 10;
+import { MOST_SHARED } from "../../../client/_share-selection";
 
 // Empty anywhere but an iPhone that can share files: elsewhere a zip is easy to find and open.
 export function zipHint({ userAgent, canShareFiles }: { userAgent: string; canShareFiles: boolean }): string {

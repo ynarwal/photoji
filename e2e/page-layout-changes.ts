@@ -1,3 +1,4 @@
+import { standInFaceWorker } from "./face-stand-in";
 import type { EventKind, Visitor } from "./page-layout-rules";
 import { expect, type Page } from "./test";
 
@@ -32,6 +33,17 @@ const pressTab = (name: string, shows: string) => async (page: Page) => {
   await expect(page.locator(shows).first()).toBeVisible();
 };
 
+const findMyself = (isInPhotos: boolean) => async (page: Page) => {
+  const ids = await page.locator("#grid button.open").evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-id") ?? ""));
+  await standInFaceWorker(page.context(), isInPhotos ? ids : []);
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator("#found-begin").click();
+  await (await chooser).setFiles(PHOTO);
+  await expect(page.locator(isInPhotos ? "#found-download-button" : "#found-none")).toBeVisible();
+  await expect(page.locator("#found-progress")).toHaveText(`Checked ${ids.length} of ${ids.length}`);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+};
+
 async function openBookingForm(page: Page): Promise<void> {
   await page.locator("#book-open").click();
   await expect(page.locator("#book-sheet")).toBeVisible();
@@ -53,6 +65,9 @@ async function startEditing(page: Page): Promise<void> {
 }
 
 export const CHANGES: Change[] = [
+  { name: "a guest's own photos in a photographer's event", event: "just me", as: "guest", make: findMyself(true) },
+  { name: "a guest in none of a photographer's photos", event: "just me", as: "guest", make: findMyself(false) },
+  { name: "the gallery of a photographer's event", event: "just me", as: "guest", press: pressTab("All photos", "#grid button.open") },
   {
     name: "the guest page after the first upload",
     event: "new",

@@ -29,7 +29,7 @@ export function openZipsOutsideApp(token: string): void {
   });
   document.addEventListener("submit", (event) => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement)) return;
+    if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
     const zip = askedZip(form.action, token, String(new FormData(form).get("ids") ?? ""));
     if (!zip) return;
     event.preventDefault();
