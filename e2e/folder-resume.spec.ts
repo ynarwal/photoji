@@ -83,8 +83,8 @@ function countStored(page: Page, database: "photoji-unsent" | "photoji-folders",
 const copiesKept = (page: Page) => countStored(page, "photoji-unsent", "unsent");
 const rememberedAsSent = (page: Page) => countStored(page, "photoji-folders", "sent");
 
-// Refused inside the page: a request that Playwright is holding goes out to the server when its page closes.
-function dropUploadsAfter(sent: number): void {
+// Inside the page, because a request that Playwright is holding goes out to the server when its page closes.
+function loseConnectionAfter({ sent, unanswered }: { sent: number; unanswered: number }): void {
   let uploads = 0;
   const open = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL) {
@@ -93,6 +93,10 @@ function dropUploadsAfter(sent: number): void {
     if (!isUpload) return;
     uploads += 1;
     if (uploads <= sent) return;
+    if (uploads <= sent + unanswered) {
+      for (const answer of ["load", "loadend"]) this.addEventListener(answer, (event) => event.stopImmediatePropagation());
+      return;
+    }
     this.send = () => {
       setTimeout(() => {
         this.dispatchEvent(new ProgressEvent("error"));
@@ -103,7 +107,7 @@ function dropUploadsAfter(sent: number): void {
 }
 
 async function uploadSome(host: Page, path: string, sent: number, { unanswered = 0 } = {}): Promise<void> {
-  await host.addInitScript(dropUploadsAfter, sent + unanswered);
+  await host.addInitScript(loseConnectionAfter, { sent, unanswered });
   await host.goto(path);
   await fillFolder(host, PHOTOS);
   await addFolder(host);
@@ -150,13 +154,6 @@ test("a folder closed halfway carries on after one press, without a copy of any 
 
 test("a photo that arrived just before the page closed isn't added twice", async ({ browser }) => {
   const { host, path, id } = await photographer(browser);
-  let uploads = 0;
-  await host.route("**/photos", async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    uploads += 1;
-    if (uploads <= 5) return route.continue();
-    await route.fetch();
-  });
   await uploadSome(host, path, 5, { unanswered: 1 });
   await expect.poll(() => photosInEvent(id)).toBe(6);
 
