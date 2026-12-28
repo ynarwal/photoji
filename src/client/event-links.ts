@@ -43,6 +43,8 @@ function putOnPage(key: LinkKey): void {
     element.dataset.link = key.addTo(element.dataset.link ?? "");
     if (element.title) element.title = element.dataset.link;
   }
+  const photoLinkButton = document.getElementById("copy-link");
+  if (photoLinkButton) photoLinkButton.dataset.link = key.addTo(`${location.origin}/e/${token}`);
   for (const element of eventLinksIn("qrLink")) {
     const markup = qrMarkup(key.addTo(element.dataset.qrLink ?? ""));
     find(element, QR_IMAGE, SVGElement).replaceWith(new DOMParser().parseFromString(markup, "image/svg+xml").documentElement);
@@ -79,10 +81,10 @@ function setUpPaste(): void {
   });
 }
 
-const waitForQr = [...document.querySelectorAll<HTMLButtonElement>("button.print, #download-qr-png")];
-for (const button of waitForQr) button.disabled = true;
+const handOutLink = document.querySelectorAll<HTMLElement>("button[data-link], #copy-link, button.print, #download-qr, #download-qr-png");
+for (const control of handOutLink) control.inert = true;
 setUpPaste();
 document.addEventListener("link-key-kept", () => void showKey());
 void showKey().finally(() => {
-  for (const button of waitForQr) button.disabled = false;
+  for (const control of handOutLink) control.inert = false;
 });

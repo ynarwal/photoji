@@ -281,6 +281,7 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
+  await expect(card.locator(".copy")).toHaveAttribute("data-link", /#k=/);
   const oldLink = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const sheet = host.locator("#revoke-sheet");

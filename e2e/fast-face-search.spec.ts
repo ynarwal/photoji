@@ -67,6 +67,8 @@ async function takeSelfie(page: Page, buffer: Buffer): Promise<void> {
   await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer });
 }
 
+const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
 async function newPhone(browser: Browser): Promise<{ context: BrowserContext; phone: Page }> {
   const context = await browser.newContext({ viewport: PHONE });
   return { context, phone: await context.newPage() };
@@ -91,6 +93,13 @@ test("the photographer's browser stores faces only it and the guests can read, a
   await host.goto(`/host/events/${id}`);
   const link = await fullLink(host);
   expect(link).toMatch(new RegExp(`^${BASE_URL}${path}#k=[A-Za-z0-9_-]{43}$`));
+  await host.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await host.getByRole("button", { name: "Copy link" }).click();
+  await expect.poll(() => copied(host)).toBe(link);
+  await host.getByRole("button", { name: "Show QR code" }).click();
+  const png = host.waitForEvent("download");
+  await host.locator("#download-qr-png").click();
+  await png;
   await host.goto(path);
   await expect.poll(() => waiting(id), { timeout: 90_000 }).toBe(0);
   await host.locator("#pick").setInputFiles({ name: "ana.png", mimeType: "image/png", buffer: anaPhoto });
@@ -109,6 +118,20 @@ test("the photographer's browser stores faces only it and the guests can read, a
   await expect(phone.locator("#found-grid button.open")).toHaveCount(1);
   await expect(phone.locator("#found-grid button.open")).toHaveAttribute("data-id", anaId);
   await expect(phone.locator("#found-slow")).toBeHidden();
+
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await phone.locator("#found-grid button.open").click();
+  await phone.getByRole("button", { name: "Copy link to photo" }).click();
+  const photoLink = link.replace("#k=", `#photo-${anaId}&k=`);
+  await expect.poll(() => copied(phone)).toBe(photoLink);
+  await phone.goto("about:blank");
+  await phone.goto(photoLink);
+  await expect(phone.locator("#viewer")).toBeVisible();
+  expect(phone.url()).not.toContain("k=");
+  await phone.goto(path);
+  await phone.getByRole("button", { name: /^Change your name/ }).click();
+  await phone.getByRole("button", { name: "Invite someone" }).click();
+  await expect.poll(() => copied(phone)).toBe(link);
 
   const guestSent = await fromGuest.all();
   expect(guestSent.filter(({ url }) => url.includes("/face-records"))).toHaveLength(1);
@@ -185,6 +208,22 @@ test("the QR codes, the copied link and the download all open the fast search, a
   await expect(laptop.locator("#event-links")).toHaveAttribute("data-ready", "1");
   await expect(note).toBeHidden();
   await laptop.context().close();
+});
+
+test("a host's new event hands out no link until the key is on it", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "First visit", settings: "faces_enabled = 1" });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await host.route(`**/host/events/${id}/face-key`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await host.goto(`/host/events/${id}`);
+  const controls = ["section.event .copy", "#download-qr", "#download-qr-png", ".print"].map((selector) => host.locator(selector).first());
+  for (const control of controls) await expect(control).toHaveJSProperty("inert", true);
+  release();
+  for (const control of controls) await expect(control).toHaveJSProperty("inert", false);
+  await expect(host.locator("section.event .copy")).toHaveAttribute("data-link", /#k=[A-Za-z0-9_-]{43}$/);
 });
 
 test("a guest who has to give the event's password first keeps the key from the link", async ({ browser }) => {

@@ -19,6 +19,17 @@ const HOLDS_THE_KEY = [
   "src/features/faces/client/prepare-faces.ts",
 ];
 
+// These read a link once the key is on it, to copy it, share it or show it.
+const READS_THE_FULL_LINK = [
+  "src/features/event-page/client/dom/host-share.ts",
+  "src/features/event-page/client/dom/photo-link.ts",
+  "src/features/host-event-page/client/dom/link-toggle.ts",
+  "src/features/host-event-page/client/host-share.ts",
+];
+// This one also sends requests, so only the e2e spec that records them all watches it.
+const READS_IT_AND_SENDS = ["src/features/event-page/client/guest.ts"];
+const FULL_LINK = /\bdataset\s*\.\s*(?:link|qrLink)\b|\{[^{}]*\blink\b[^{}]*\}\s*=\s*[^;]*\.\s*dataset\b|\[data-(?:qr-)?link\]/;
+
 const TOUCHES_THE_KEY = /\b(?:LinkKey|linkKeyStore|KEY_IN_HASH|KEY_FROM_LINK_PREFIX)\b/;
 const NAMES_THE_KEY = /face-key-(?!parts\b)|[#&?]k=/;
 const WAYS_OUT = /\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|cookie|postMessage|requestSubmit|submit|console\s*\.\s*(?:log|info|debug)|location\s*\.\s*(?:assign|replace)|open)\s*\(|\bdocument\s*\.\s*cookie\b|\blocation(?:\s*\.\s*href)?\s*=(?!=)|(?<!dataset)\.\s*(?:src|action)\s*=(?!=)/;
@@ -40,6 +51,12 @@ describe("the face key stays in the browser", () => {
   it("is touched only by the files listed here, and none of them can send anything", () => {
     expect(keyProblems(SOURCE)).toEqual([]);
     expect(HOLDS_THE_KEY.filter((path) => !(path in SOURCE))).toEqual([]);
+  });
+
+  it("is on the links that five other files read, four of which can't send anything", () => {
+    const readers = Object.keys(SOURCE).filter((path) => !HOLDS_THE_KEY.includes(path) && path.includes("client/") && FULL_LINK.test(codeOnly(SOURCE[path] ?? "")));
+    expect(readers.sort()).toEqual([...READS_IT_AND_SENDS, ...READS_THE_FULL_LINK].sort());
+    expect(READS_THE_FULL_LINK.filter((path) => WAYS_OUT.test(codeOnly(SOURCE[path] ?? "")))).toEqual([]);
   });
 
   it.each([
