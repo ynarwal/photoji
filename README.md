@@ -36,12 +36,12 @@ Keep `REDIRECT_DOMAIN` set after that. A deploy without it detaches the old addr
 
 ## Going live
 
-Payments and email need three secrets on the live Worker. Set each one with Wrangler and paste the value when asked:
+Payments and email need three secrets. Add `RESEND_API_KEY` and `STRIPE_SECRET_KEY` as repository secrets on GitHub. Each deploy copies them to the live Worker, so to change one, update it on GitHub and deploy again. Deleting one on GitHub leaves the live copy in place.
+
+Set the third with Wrangler and paste the value when asked:
 
 ```
-npx wrangler secret put STRIPE_SECRET_KEY
 npx wrangler secret put STRIPE_WEBHOOK_SECRET
-npx wrangler secret put RESEND_API_KEY
 ```
 
 `STRIPE_SECRET_KEY` is the live secret key from the Stripe dashboard. `RESEND_API_KEY` is the Resend key for the domain `EMAIL_FROM` is on.
