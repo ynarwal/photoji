@@ -99,3 +99,5 @@ With thirteen shards, two runs that still waited for `changes` took 178 and 171 
 Three ideas were measured and dropped. Installing the browsers on the runner took 62 to 74 seconds to reach the first test, against 38 with the image. Starting the test servers outside the container gained about 6 seconds and lost 7 stopping them. Turning traces off made the tests 10 to 23% quicker, and pull requests throw the traces away. But the Firefox test that goes back after the link changed then failed every time, with a `NetworkError` that nothing in the app handles. The cause isn't known yet. Find it, then turn traces off for the shards.
 
 The new split also shows up a weak spot in `e2e/phone-iphone-scrolling.spec.ts`. The first iPhone page a runner opens takes 3 to 4 seconds to load its photos ahead, and the first test there allows 5. It used to run after another Safari spec. Now it comes first on its runner, and it failed its first try in two of four runs, then passed on the retry.
+
+Temporary line to test a docs-only pull request.
