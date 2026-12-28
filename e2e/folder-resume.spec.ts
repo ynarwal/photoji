@@ -63,44 +63,65 @@ async function fillFolder(page: Page, count: number): Promise<void> {
 const addFolder = (page: Page) => page.getByRole("button", { name: "Add a folder" }).click();
 const card = (page: Page) => page.getByRole("region", { name: "Unfinished upload" });
 
-function copiesKept(page: Page): Promise<number> {
-  return page.evaluate(async () => {
+function countStored(page: Page, database: "photoji-unsent" | "photoji-folders", name: "unsent" | "sent"): Promise<number> {
+  return page.evaluate(async ({ database, name }) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("photoji-unsent");
+      const request = indexedDB.open(database);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
     const count = await new Promise<number>((resolve, reject) => {
-      const request = db.transaction("unsent").objectStore("unsent").count();
+      const request = db.transaction(name).objectStore(name).count();
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
     db.close();
     return count;
-  });
+  }, { database, name });
 }
 
-async function uploadSome(host: Page, path: string, sent: number): Promise<void> {
+const copiesKept = (page: Page) => countStored(page, "photoji-unsent", "unsent");
+const rememberedAsSent = (page: Page) => countStored(page, "photoji-folders", "sent");
+
+// Refused inside the page: a request that Playwright is holding goes out to the server when its page closes.
+function dropUploadsAfter(sent: number): void {
   let uploads = 0;
-  await host.route("**/photos", (route) => {
-    if (route.request().method() !== "POST") return route.continue();
+  const open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL) {
+    open.call(this, method, url, true);
+    const isUpload = method === "POST" && String(url).endsWith("/photos");
+    if (!isUpload) return;
     uploads += 1;
-    return uploads <= sent ? route.continue() : route.abort();
-  });
+    if (uploads <= sent) return;
+    this.send = () => {
+      setTimeout(() => {
+        this.dispatchEvent(new ProgressEvent("error"));
+        this.dispatchEvent(new ProgressEvent("loadend"));
+      });
+    };
+  };
+}
+
+async function uploadSome(host: Page, path: string, sent: number, { unanswered = 0 } = {}): Promise<void> {
+  await host.addInitScript(dropUploadsAfter, sent + unanswered);
   await host.goto(path);
   await fillFolder(host, PHOTOS);
   await addFolder(host);
   await expect(host.locator("#grid button.open")).toHaveCount(sent);
+  await expect.poll(() => rememberedAsSent(host)).toBe(sent);
 }
 
 async function closeAndOpenAgain(host: Page, path: string): Promise<Page> {
   const context = host.context();
-  await context.setOffline(true);
   await host.close();
-  await context.setOffline(false);
   const later = await context.newPage();
   await later.goto(path);
   return later;
+}
+
+function photosInEvent(id: number): number {
+  const [counted] = JSON.parse(runSql(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ${id}`)) as { results: { n: number }[] }[];
+  return counted!.results[0]!.n;
 }
 
 test("a folder closed halfway carries on after one press, without a copy of any photo", async ({ browser }) => {
@@ -125,6 +146,30 @@ test("a folder closed halfway carries on after one press, without a copy of any 
   await later.reload();
   await expect(later.locator("#grid button.open")).toHaveCount(PHOTOS);
   await expect(card(later)).toBeHidden();
+});
+
+test("a photo that arrived just before the page closed isn't added twice", async ({ browser }) => {
+  const { host, path, id } = await photographer(browser);
+  let uploads = 0;
+  await host.route("**/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    uploads += 1;
+    if (uploads <= 5) return route.continue();
+    await route.fetch();
+  });
+  await uploadSome(host, path, 5, { unanswered: 1 });
+  await expect.poll(() => photosInEvent(id)).toBe(6);
+
+  const later = await closeAndOpenAgain(host, path);
+  await expect(later.locator("#grid button.open")).toHaveCount(6);
+  await expect(card(later)).toContainText("19 photos from “Wedding” aren’t uploaded yet.");
+  await later.getByRole("button", { name: "Continue" }).click();
+  await expect(later.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
+  await expect(later.locator("#grid button.open")).toHaveCount(PHOTOS);
+  await expect(later.locator("#grid .uploading")).toHaveCount(0);
+  await later.reload();
+  await expect(later.locator("#grid button.open")).toHaveCount(PHOTOS);
+  expect(photosInEvent(id)).toBe(PHOTOS);
 });
 
 test("a folder carries on by itself when the browser remembers it may read it", async ({ browser }) => {
