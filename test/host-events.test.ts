@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENT_NAME_MAX } from "../src/features/host-home/new-event";
+import { HOST_HOME_STYLESHEET_CSS } from "../src/features/host-home/views";
 import { openSignInLink } from "./open-sign-in-link";
 
 const ORIGIN = "https://example.com";
@@ -257,4 +258,9 @@ it("refuses a name that is too long, keeping what was typed and creating nothing
   expect(html).toContain(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   expect(html).toContain("n".repeat(EVENT_NAME_MAX + 1));
   expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE host_email = 'long-name@example.com'").first("n")).toBe(0);
+});
+
+it("sets the guest uploads switch above its note, which is small and grey like the other notes", () => {
+  expect(HOST_HOME_STYLESHEET_CSS).toMatch(/\.guest-uploads \.switch-row \{[^}]*min-height: 44px;[^}]*font: 600 15px/);
+  expect(HOST_HOME_STYLESHEET_CSS).toMatch(/\.guest-uploads \.note \{[^}]*color: var\(--faint\); font: 400 13px/);
 });
