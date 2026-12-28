@@ -3,6 +3,7 @@ import { NOINDEX_TAG, SheetHeader } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
+import { EventLinks, KeepLinkKey, type KeyedEvent } from "../../core/face-key-parts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
 import { ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, escapeHtml, html, qrSvg } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -166,23 +167,25 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 // The venue screen's tab title, and the colour of a company's line across its top.
 export type ScreenLook = { title: string; fill: string | null; icon: string | null; css: string };
 
-export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: null, icon: null, css: "" }): Response {
+export function revealWaitingPage(event: EventRow & KeyedEvent, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: null, icon: null, css: "" }): Response {
   const base = `/e/${event.share_token}`;
+  const joinUrl = `${originFor(event)}${base}`;
   const when = reveal.mode === "at" ? `Everyone’s photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone’s photos";
   const brandLine = look.fill ? `:root { --wrapper: ${look.fill}; }\nbody { border-top: 6px solid var(--wrapper); }\n` : "";
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
 <head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(look.title)}</title>${iconLinks(look.icon)}${ALBERT_FONT_PRELOAD}
-<style>${brandLine}${WAITING_STYLES}${look.css ? `\n${look.css}` : ""}</style></head>
+<style>${brandLine}${WAITING_STYLES}${look.css ? `\n${look.css}` : ""}</style>${String(KeepLinkKey())}</head>
 <body>
 <main>
 <h1 class="name">${escapeHtml(event.name)}</h1>
 <p class="when" id="waiting">${when}</p>
-<div class="qr">${qrSvg(`${originFor(event)}${base}`)}</div>
+<div class="qr" data-qr-link="${escapeHtml(joinUrl)}">${qrSvg(joinUrl)}</div>
 <p class="hint">${hint}</p>
 </main>
 <a id="exit" href="${base}">Exit</a>
+${String(EventLinks({ event }))}
 <script type="module" src="${clientScriptUrl("reveal")}"></script>
 </body>
 </html>`);

@@ -85,12 +85,19 @@ export type EventsRow = {
   warning_failures: number;
   limit_email_failed_at: number | null;
   end_date: string | null;
+  face_key_id: string | null;
 };
 
 export type FaceOptinsRow = {
   event_id: number;
   guest_id: string;
   created_at: number;
+};
+
+export type FaceRecordsRow = {
+  photo_id: string;
+  event_id: number;
+  record: string;
 };
 
 export type FeedbackAttemptsRow = {

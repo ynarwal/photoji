@@ -73,6 +73,9 @@ const COVERED_ROUTES = [
   "POST /host/events/:id{[0-9]+}/kit-line",
   "GET /host/events/:id{[0-9]+}/qr.svg",
   "POST /host/events/:id{[0-9]+}/revoke",
+  "POST /host/events/:id{[0-9]+}/face-key",
+  "GET /host/events/:id{[0-9]+}/face-records",
+  "POST /host/events/:id{[0-9]+}/face-records",
   "POST /host/events/:id{[0-9]+}/faces",
   "POST /host/events/:id{[0-9]+}/approval",
   "POST /host/events/:id{[0-9]+}/flag-photos",
@@ -106,6 +109,7 @@ const COVERED_ROUTES = [
   "POST /host/events/:id{[0-9]+}/reports/:photoId{[0-9a-f-]{36}}/:action{keep|delete}",
   "GET /e/:token{[0-9a-f]{32}}/manifest.webmanifest",
   "ALL /e/:token/password",
+  "GET /e/:token{[0-9a-f]{32}}/face-records",
   "GET /e/:token{[0-9a-f]{32}}/faces",
   "POST /e/:token{[0-9a-f]{32}}/faces",
   "POST /e/:token{[0-9a-f]{32}}/notifications",
@@ -300,6 +304,7 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["POST", `/e/${token}/photos/direct`],
     ["POST", `/e/${token}/photos/direct/${photo}`],
     ["POST", `/e/${token}/digest`],
+    ["GET", `/e/${token}/face-records`],
     ["GET", `/e/${token}/faces`],
     ["POST", `/e/${token}/faces`],
     ["POST", `/e/${token}/upload-failed`],
@@ -466,6 +471,9 @@ function hostEventRoutes(id: number): [string, string][] {
     ["GET", `/host/events/${id}/cover-photos`],
     ["GET", `/host/events/${id}/edit`],
     ["POST", `/host/events/${id}/revoke`],
+    ["POST", `/host/events/${id}/face-key`],
+    ["GET", `/host/events/${id}/face-records`],
+    ["POST", `/host/events/${id}/face-records`],
     ["POST", `/host/events/${id}/faces`],
     ["POST", `/host/events/${id}/approval`],
     ["POST", `/host/events/${id}/flag-photos`],
@@ -748,6 +756,8 @@ describe("a visitor with no session", () => {
       ["POST", "/host/packs"],
       ["POST", "/host/packs/refund"],
       ["POST", `/host/events/${aId}/revoke`],
+      ["POST", `/host/events/${aId}/face-key`],
+      ["POST", `/host/events/${aId}/face-records`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/approval`],
       ["POST", `/host/events/${aId}/flag-photos`],
@@ -783,6 +793,7 @@ describe("a visitor with no session", () => {
       expect(res.location).toBe(`${ORIGIN}/login`);
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
+    expect((await call("GET", `/host/events/${aId}/face-records`)).status).toBe(404);
     const newEvent = await call("GET", "/host/new");
     expect(newEvent.status).toBe(302);
     expect(newEvent.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/new")}`);

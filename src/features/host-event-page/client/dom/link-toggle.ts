@@ -3,9 +3,9 @@ export function setUpLinkToggle(): void {
   const host = linkText?.querySelector(".link-host");
   const path = linkText?.querySelector(".link-path");
   if (!linkText || !host || !path) return;
-  const { link = "", short = "" } = linkText.dataset;
 
   const toggle = () => {
+    const { link = "", short = "" } = linkText.dataset;
     const isOpen = linkText.classList.toggle("open");
     const shown = isOpen ? link : short;
     const pathAt = shown.indexOf("/e/");

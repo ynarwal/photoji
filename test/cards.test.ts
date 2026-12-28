@@ -29,6 +29,8 @@ async function cards(layout?: string) {
   return { status: res.status, text: await textWithCss(res) };
 }
 
+const printed = (page: string) => page.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]*>/g, "");
+
 describe("print cards", () => {
   it("shows name, date, QR, instruction and link in each layout", async () => {
     for (const [layout, faces, size] of [["a6", 1, "A6"], ["tent", 2, "A4 landscape"], ["a4", 1, "A4"]] as const) {
@@ -40,7 +42,7 @@ describe("print cards", () => {
       expect(text).toContain("Scan to add your photos, no app needed");
       if (layout === "a6") {
         expect(text).toContain(`/e/${TOKEN.slice(0, 6)}…`);
-        expect(text).not.toContain(TOKEN);
+        expect(printed(text)).not.toContain(TOKEN);
       } else {
         expect(text).toContain(`<span class="origin">localhost:8787</span>/e/<wbr/>${TOKEN}`);
       }

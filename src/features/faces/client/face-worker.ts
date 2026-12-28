@@ -125,6 +125,17 @@ async function checkPhoto(photoUrl: string): Promise<PhotoResult> {
   return bigger;
 }
 
+async function findFaces(photo: Blob): Promise<Float32Array[]> {
+  const bitmap = await createImageBitmap(photo, { imageOrientation: "from-image" });
+  try {
+    const described: Float32Array[] = [];
+    for (const face of usableFaces(await facesIn(bitmap, BIGGER_COPY_LONG_SIDE))) described.push(await describeFace(bitmap, face));
+    return described;
+  } finally {
+    bitmap.close();
+  }
+}
+
 async function answer(request: CheckRequest): Promise<CheckReply> {
   const { id } = request;
   try {
@@ -134,6 +145,7 @@ async function answer(request: CheckRequest): Promise<CheckReply> {
       myFaces = request.faces;
       return { id, job: "faces" };
     }
+    if (request.job === "find") return { id, job: "find", faces: await findFaces(request.photo) };
     return { id, job: "photo", result: await checkPhoto(request.photoUrl) };
   } catch (error) {
     return { id, job: "failed", message: error instanceof Error ? error.message : "failed" };

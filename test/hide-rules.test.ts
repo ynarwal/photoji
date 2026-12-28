@@ -17,6 +17,9 @@ const ALWAYS_ALLOWED: Record<string, string> = {
   found: "Photos I'm in shows only while its own view is open",
   "grid-end": "an empty marker that loads more of the grid",
   "create-event": "the invitation to make your own event closes the page under every view",
+  "event-links": "a script, which shows nothing",
+  "photo-prep": "how many photos are ready matters to the host whichever view is open, since the page must stay open until it is done",
+  "missing-key": "the host has to fix a missing key whichever view is open",
 };
 
 const VIEWS: View[] = [

@@ -23,7 +23,7 @@ const REVEALS = [
 
 type Visitor = (typeof VISITORS)[number];
 type Photo = { number: number; approved: boolean; held: boolean; owner: (typeof OWNERS)[number] };
-type Seen = { grid: number[]; arrived: number[]; slideshow: number[]; zip: number[]; chosenZip: number[]; files: number[]; likers: number[]; comments: number[]; canLike: number[]; canComment: number[]; canReport: number[] };
+type Seen = { grid: number[]; faceRecords: number[]; arrived: number[]; slideshow: number[]; zip: number[]; chosenZip: number[]; files: number[]; likers: number[]; comments: number[]; canLike: number[]; canComment: number[]; canReport: number[] };
 
 const PHOTOS: Photo[] = [true, false]
   .flatMap((approved) => [true, false].flatMap((held) => OWNERS.map((owner) => ({ approved, held, owner }))))
@@ -42,7 +42,7 @@ function expected(visitor: Visitor, revealed: boolean): Seen {
   const screen = pick((photo) => photo.approved && (isOwn(photo) || (seesEveryone && !photo.held)));
   // The host reviews waiting and held photos, so their files open for the host even though the grid leaves them out.
   const files = isHost ? pick(() => true) : grid;
-  return { grid, arrived: grid, slideshow: screen, zip: screen, chosenZip: screen, files, likers: files, comments: files, canLike: files, canComment: files, canReport: files };
+  return { grid, faceRecords: grid, arrived: grid, slideshow: screen, zip: screen, chosenZip: screen, files, likers: files, comments: files, canLike: files, canComment: files, canReport: files };
 }
 
 async function seen(reveal: number, visitor: Visitor): Promise<Seen> {
@@ -70,6 +70,7 @@ async function seen(reveal: number, visitor: Visitor): Promise<Seen> {
   const ids = PHOTOS.map((photo) => idOf(reveal, photo.number)).join(",");
   return {
     grid: await listed("?fragment=1"),
+    faceRecords: await listed("/face-records"),
     arrived: await listed(`?fragment=1&ids=${ids}`),
     slideshow: await listed("/slideshow/photos"),
     zip: await listed("/photos.zip"),
@@ -88,7 +89,7 @@ beforeAll(async () => {
   await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(hash, HOST_EMAIL, Date.now() + HOUR_MS).run();
   for (const [index, reveal] of REVEALS.entries()) {
     const event = await env.DB.prepare(
-      "INSERT INTO events (host_email, name, event_date, share_token, created_at, reveal_mode, reveal_at) VALUES (?, 'States', '2026-06-01', ?, ?, ?, ?) RETURNING id",
+      "INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, reveal_mode, reveal_at) VALUES (?, 'States', '2026-06-01', ?, ?, 1, ?, ?) RETURNING id",
     )
       .bind(HOST_EMAIL, tokenOf(index), Date.now(), reveal.mode, reveal.at)
       .first<{ id: number }>();
