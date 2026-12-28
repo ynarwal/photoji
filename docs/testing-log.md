@@ -72,3 +72,11 @@ On a busy laptop, setup went from about 118 to 50 milliseconds a file, and from 
 
 
 - The scheduled run still splits by Playwright's own `--shard`, which gave its slowest runner up to 386 seconds of tests.
+
+### 28 December 2026: split the `test` job and measure coverage only where it is read
+
+The `test` job took 82 seconds on a push to `main` with nothing changed, and 210 on a pull request that changed 134 files. Two parts took nearly all of it. The unit tests took 62 to 119 seconds depending on the runner, because every file in `src/` was instrumented for coverage although `untested-changes` reads only the changed ones. `unpinned-changes` took 89 seconds on a pull request with 17 changed files, about five for each.
+
+`scripts/unit-tests.ts` now measures only the changed files. Run in turn on one CI runner with that pull request's files, the unit tests took 38 and 39 seconds, against 57 and 57 with all of `src/`. The report on each file came out the same, and so did the verdicts, including two that should fail. `unpinned-changes` and `new-tests-fail-on-main` moved to a job of their own beside the unit tests. This uses one more runner. No test, assertion or check was dropped.
+
+`unpinned-changes` still grows with the number of changed files. A file that no changed test notices costs the most, because every other test that imports it runs too: 22 seconds on a laptop, against 3 for the rest. The end-to-end shards now finish last, so they set the length of a full run.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkUntestedChanges, describeLines, isBrowserWiring, parseDiff, unrunLines, type Coverage, type FileCoverage, type Git } from "../scripts/untested-changes";
+import { checkUntestedChanges, describeLines, filesToCover, isBrowserWiring, parseDiff, unrunLines, type Coverage, type FileCoverage, type Git } from "../scripts/untested-changes";
 
 const BASE = "abc123";
 
@@ -152,5 +152,43 @@ describe("checking that changed source has a test", () => {
     expect(withServer.message).toContain("no coverage report");
     const withWiring = checkUntestedChanges(fakeGit(fileDiff("src/client/dom/toast.ts", 3, ["show();"])), null);
     expect(withWiring.exitCode).toBe(1);
+  });
+});
+
+describe("choosing the files to measure", () => {
+  const EVERY_KIND = [
+    fileDiff("src/core/email.ts", 41, EMAIL_LINES),
+    fileDiff("src/features/event-page/views.tsx", 3, ["<p>Hi</p>"]),
+    fileDiff("src/features/event-page/client/_picked-files.ts", 3, ["pick();"]),
+    fileDiff("src/client/dom/toast.ts", 3, ["show();"]),
+    fileDiff("src/pages/styles.ts", 1, [".a { color: red; }"]),
+    fileDiff("src/core/db-rows.generated.ts", 1, ["export type A = {};"]),
+    fileDiff("src/core/dates.ts", 1, ["// clearer words"]),
+    fileDiff("test/a.test.ts", 1, ["x();"]),
+    fileDiff("e2e/a.spec.ts", 1, ["x();"]),
+  ].join("\n");
+  const MEASURED = ["src/core/email.ts", "src/features/event-page/views.tsx", "src/features/event-page/client/_picked-files.ts"];
+
+  it("measures exactly the files whose coverage the check reads", () => {
+    const read: string[] = [];
+    const coverage = new Proxy<Coverage>({}, {
+      get: (_target, path) => {
+        read.push(String(path));
+        return undefined;
+      },
+    });
+    checkUntestedChanges(fakeGit(EVERY_KIND), coverage);
+    expect(read).toEqual(MEASURED);
+    expect(filesToCover(fakeGit(EVERY_KIND))).toEqual(MEASURED);
+  });
+
+  it("measures nothing when the branch changes no such file or origin/main isn't available", () => {
+    expect(filesToCover(fakeGit(fileDiff("docs/map.md", 1, ["words"])))).toEqual([]);
+    expect(filesToCover(fakeGit(EVERY_KIND, { base: null }))).toEqual([]);
+  });
+
+  it("doesn't warn about a missing coverage report when nothing needed one", () => {
+    const verdict = checkUntestedChanges(fakeGit(fileDiff("docs/map.md", 1, ["words"])), null);
+    expect(verdict).toEqual({ exitCode: 0, message: "untested-changes: ok, 0 changed source files checked." });
   });
 });

@@ -12,8 +12,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  test-unit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,7 +42,38 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:unit
+
+  test-against-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check that unit tests run here, because unpinned-changes takes any failed run as a noticed change
+        run: npx vitest run test/unpinned-changes.test.ts
+      - run: npm run test:against-main
+
+  test:
+    needs: [test-unit, test-against-main]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          all_passed=$(jq 'length == 2 and all(.[]; .result == "success")' <<<"$NEEDS")
+          if [ "$all_passed" != true ]; then
+            echo "::error::A test job failed, was cancelled or was skipped."; exit 1
+          fi
 
   # Every e2e job needs this one, so a draft skips them all.
   changes:

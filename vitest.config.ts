@@ -19,7 +19,7 @@ export async function testConfig() {
       isolate: false,
       include: ["test/**/*.test.ts"],
       setupFiles: ["./test/apply-migrations.ts"],
-      // Read by scripts/untested-changes.ts when `npm test` passes --coverage.
+      // Read by scripts/untested-changes.ts. `npm test` measures only the changed files, which scripts/unit-tests.ts passes in place of `include`.
       coverage: { provider: "istanbul" as const, include: ["src/**/*.ts", "src/**/*.tsx"], reporter: ["json" as const], reportsDirectory: "coverage" },
     },
   };
