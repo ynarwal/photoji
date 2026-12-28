@@ -13,13 +13,13 @@ Each feature lives in `src/features/<name>/`:
 - `queries.ts` is the only file in the feature that uses `env.DB` or `env.PHOTOS`. With the `FEATURE_FLAG_PRESIGNED_URLS` flag on, browsers also read and write photo files in R2 themselves: see `docs/presigned-urls.md`.
 - `views.tsx` is JSX only, with no `env`, no `Request` and no queries.
 
-`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. Its lines are sorted by name, except where a feature's parts on a page need another place: registry order decides where parts appear within a spot, and also the order the scheduled jobs run in. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`), along with `emit`, which passes an announcement to every feature that reacts to it.
+`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. Its lines are sorted by name, except where a feature's parts on a page need another place: registry order decides where parts appear within a spot, and also the order the scheduled jobs run in. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`).
 
 Before any route, `siteGate()` in `src/core/site.ts` finds the request's site from its hostname, read once by `requestHostname` without a trailing dot: the main site, or a company with a row in `site_hostnames`, whose hostnames a CHECK keeps lowercase with no trailing dot. A company's address answers only a guest's paths (`/e/`, `/i/`, `/download/`, `/unsubscribe/` and the files a guest page loads), and every other path there is not found. A path with an event token answers only on the event's own site: elsewhere it is not found, except that on the main site the event's host still reaches it and a guest's page visit is redirected to the company's address. On `/e/` the gate runs the event preload, which looks up the hostname in the same query, so it adds no round trip for a guest. A not-found page on a company's address, from the gate or any route, names the company's app and wears its live theme instead of ours, at the cost of one query on that 404.
 
 Event routes under `/e/:token` share middleware that loads the event and applies the link, password, invite-only and reveal rules. Host routes under `/host` share host-session middleware that checks the host owns the event. A route that needs the paid plan puts the one paid-plan check, `paidOnly`, in front of its handler.
 
-Features talk to each other through hooks, of two kinds. Contributions are things the core builds from every feature, such as cards on the host event page and nightly jobs. Announcements are events in the Datasette sense: a feature calls `c.var.emit("guestContributed", …)` and other features react, so a feature never imports another just to tell it something happened. Add a hook only when a move needs it, and don't design hooks that nothing calls yet.
+Features talk to each other through hooks: things the core builds from every feature, such as cards on the host event page and nightly jobs. Add a hook only when a move needs it, and don't design hooks that nothing calls yet.
 
 ## A feature to copy: reveal
 
@@ -72,7 +72,7 @@ hostEventPage: {
 
 `src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's routes. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. That is why plans sits after reveal in the registry, out of name order: its styles come last. When a move needs a spot the page doesn't offer yet, add a field for it, named for where it lands. The stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
 
-A host part that needs data sets `load`, like a guest page part (see below). The page reads its own data, the time of the last photo and the photos waiting for review, held or reported, in one `env.DB.batch`. `load` gets the env and the `OwnedEvent`, and adds one statement to the end of that batch, or returns null when the part has nothing to show. When the batch is back, the page calls `render` with that statement's result, and it returns the spots to fill, such as `joinSheetSection`, inside the "Who can join" sheet after the invite-only switch. Invites fills `joinSheetSection` with the invited guests, and returns null unless the event is invite-only; the "Who can join" sheet shows only on a paid plan, so the list does too. Reveal's setting and sheet need no data, so it sets `settingAfterJoin` and `sheetAfterJoin` directly. `renderHostEventPage` in the page's `routes.ts` takes the parts as an argument, so `test/host-event-page-parts.test.ts` can count its D1 round trips.
+A host part that needs data sets `load`, like a guest page part (see below). The page reads its own data, the time of the last photo and the photos waiting for review or reported, in one `env.DB.batch`. `load` gets the env and the `OwnedEvent`, and adds one statement to the end of that batch, or returns null when the part has nothing to show. When the batch is back, the page calls `render` with that statement's result, and it returns the spots to fill, such as `joinSheetSection`, inside the "Who can join" sheet after the invite-only switch. Invites fills `joinSheetSection` with the invited guests, and returns null unless the event is invite-only; the "Who can join" sheet shows only on a paid plan, so the list does too. Reveal's setting and sheet need no data, so it sets `settingAfterJoin` and `sheetAfterJoin` directly. `renderHostEventPage` in the page's `routes.ts` takes the parts as an argument, so `test/host-event-page-parts.test.ts` can count its D1 round trips.
 
 The guest event page takes parts the same way, from `eventPage`. `cssAfterStylesheet` goes in the `<style>` after the stylesheet, so it wins a tie with a shared rule. `tabAfterMine` is a tab between Mine and Highlights, for a view of the whole event. `section` is placed below the photos and before the digest form. It takes the `OpenEvent`, and returns nothing when the feature has nothing to show there. `settingInYourName` is a setting inside the "Your name" sheet, for one that needs nothing from the database. It takes the `OpenEvent` and whether the viewer is the host. Notifications fills it for guests. `sheetAfterYourName` is a sheet placed after the "Your name" sheet. It takes the `OpenEvent`. Expiry fills it with the sheet that warns guests the photos will be deleted, and leaves it empty more than 14 days before expiry.
 
@@ -98,20 +98,6 @@ The page still counts other guests' photos for its own empty state, so reveal re
 
 `src/index.ts` collects the parts into `EVENT_PAGE_PARTS`, and middleware puts that list on `c.var.eventPageParts`. The page's route calls each part and hands the results to `EventBody` as `tabsAfterMine`, `strips`, `settingsInYourName` and `sections`, because `views.tsx` may not import `OpenEvent` from `src/core/queries.ts`. `guestEvent` in the page's `routes.tsx`, which `test/event-page-round-trips.test.ts` calls outside the gates to count D1 round trips, can't reach `c.var`, so it takes the parts as an argument, and the test passes the parts of albums, faces and reveal. The sample event at `/demo` has no `OpenEvent`, so it renders only the parts' styles.
 
-### How an announcement is declared and reacted to
-
-An announcement is a name and a payload, listed in `Announcements` in `src/core/feature.ts`. There is one so far: `guestContributed: { eventId: number }`, for a guest adding a photo the event already has. A route handler hands `c.var.emit` to the plain function that needs it, which awaits `emit("guestContributed", { eventId: event.id })`. `claimKnownPhoto` in photo-files does this.
-
-A feature reacts by setting `on`, with a function for each announcement it cares about. The function gets the env and the payload. The plans feature emails the host when the event nears or passes its guest limit:
-
-```ts
-on: {
-  guestContributed: (env, { eventId }) => emailHostAtLimits(env, eventId),
-},
-```
-
-`src/index.ts` collects every feature's `on` into `REACTIONS`, and the `emit` that middleware puts on `c.var` hands each reaction to `c.executionCtx.waitUntil` and returns at once, so reactions run after the response goes back, and one that throws is logged and never fails the request. A test that checks what a reaction did calls the app with `createExecutionContext` and waits with `waitOnExecutionContext` from `cloudflare:test`, as `test/plans.test.ts` does. An announcement returns nothing, so when the caller needs an answer it calls the other feature directly: a new photo still calls `countUploader` from plans, because the upload needs to know whether the photo is shown or held. When it says a limit email may be due, the upload hands `emailHostAtLimits` to `waitUntil` the same way. Add a name to `Announcements` only when a feature has something to announce and another reacts to it.
-
 ## Browser code
 
 Code that runs in the browser lives in two kinds of folder. A feature's own browser code is in `src/features/<name>/client/`, and code that several features share stays in `src/client/`. The one page script left in `src/client/` is `offline.ts`, which every page loads. A page script and the helpers only it uses live together in its feature's folder; when a second feature needs one of those helpers, move the helper to `src/client/`. A feature's browser code never imports another feature's, so `feature-client-imports-feature-client` below fails until the helper moves. Both kinds of folder have the same layout:
@@ -134,16 +120,14 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `css`: rules added to the site's shared stylesheet, after the shared rules.
 - `hostEventPage`: parts the feature adds to the host event page.
 - `eventPage`: parts the feature adds to the guest event page.
-- `on`: functions that react to announcements.
 - `scheduled`: a function the nightly job runs.
 - `everyFiveMinutes`: a function that runs every five minutes, for work that can't wait for the night.
 
 ### HostEventPageParts
 
 - `css`: rules for the host event page.
-- `guestCountInHeader`: the guest count in the event header, given the guests who count toward the plan and the plain "12 guests" line. The first part that sets it wins; without one the plain line shows.
 - `cardAfterChecklist`: a card under the checklist, given the same things as `cardAfterHeader`.
-- `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL, the visitor's country and the number of guests counted too. Every filled spot comes last, for a card that shows loaded data.
+- `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL and the visitor's country too. Every filled spot comes last, for a card that shows loaded data.
 - `guestPageNote`: a line at the top of the Look group that isn't a setting, such as the company theme's.
 - `settingAfterJoin`: a setting in the Settings group, after "Who can join".
 - `sheetAfterJoin`: a sheet after the "Who can join" sheet.
@@ -158,7 +142,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `cardAfterShare`: a card after the "Share with guests" group.
 - `sheetAtEnd`: a sheet at the end of the page, before the parts' sheets.
 - `joinSheetSection`: a section of the "Who can join" sheet, after the invite-only switch.
-- `prepaidEvents`: the host's unused packs that would make this event bigger, one entry per size. Plans fills it, and reads it back in its own plan card and upgrade sheet.
+- `plan`: how many photos the event holds, how many prepaid events the host has left, and for how many more days its payment can be refunded. Plans fills it, and reads it back in its own plan card and sheets.
 
 ### EventPageParts
 
@@ -175,10 +159,6 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `section`: a section after the parts' own sections, for one that depends on the part's loaded data.
 - `strip`: a strip below the band and cover.
 - `settingInYourName`: a setting in the "Your name" sheet, after the invite button, shown only to a viewer with a name.
-
-### Announcements
-
-- `guestContributed`: a guest added something to an event.
 
 ## Rules
 
