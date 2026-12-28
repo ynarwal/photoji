@@ -1,17 +1,17 @@
 import { hideToast, showError } from "../../../../client/dom/toast";
 import { addsPastedPhotos, dragAction } from "../_drop-photos";
-import { filesUnder, keepPhotos } from "./folder-files";
+import { CANT_READ_FOLDER, filesUnder, keepPhotos } from "./folder-files";
+import { droppedHandles, isFolderHandle } from "./folder-handle";
 
 type DropHost = {
   shutter: HTMLElement;
   hint: HTMLElement;
   addPhotos(files: File[]): void;
+  addFolder(handle: FileSystemDirectoryHandle): void;
 };
 
-const CANT_READ_FOLDER = "Couldn’t read that folder. Open it and drop the photos inside instead.";
-
 // Dropping or pasting photos anywhere on the page adds them, wherever the Add photos button would.
-export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
+export function setUpDropPhotos({ shutter, hint, addPhotos, addFolder }: DropHost): void {
   let startedHere = false;
 
   function canAdd(): boolean {
@@ -22,7 +22,16 @@ export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
     return dragAction({ types: e.dataTransfer?.types ?? [], startedHere, canAdd: canAdd() });
   }
 
-  async function addFolders(entries: FileSystemEntry[]): Promise<void> {
+  // A folder the browser gives a handle for carries on after the page is closed. Elsewhere its files are read out one by one.
+  async function addDropped(entries: FileSystemEntry[], dropped: Promise<FileSystemHandle | null>[]): Promise<void> {
+    const folders = (await Promise.all(dropped)).filter(isFolderHandle);
+    const hasEveryFolder = folders.length === entries.filter((entry) => entry.isDirectory).length;
+    if (hasEveryFolder) for (const folder of folders) addFolder(folder);
+    const rest = hasEveryFolder ? entries.filter((entry) => !entry.isDirectory) : entries;
+    if (rest.length > 0) await addFiles(rest);
+  }
+
+  async function addFiles(entries: FileSystemEntry[]): Promise<void> {
     let files: File[];
     try {
       files = await filesUnder(entries);
@@ -62,7 +71,7 @@ export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
     const files = [...e.dataTransfer.files];
     const entries = [...e.dataTransfer.items].map((item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
     const hasFolder = entries.some((entry) => entry.isDirectory);
-    if (hasFolder) void addFolders(entries);
+    if (hasFolder) void addDropped(entries, droppedHandles(e.dataTransfer.items));
     else if (files.length > 0) addPhotos(files);
   });
   document.addEventListener("paste", (e) => {

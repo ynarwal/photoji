@@ -20,7 +20,8 @@ function readImageSize(file: Blob): Promise<{ width: number; height: number } | 
 
 const loadHeic = createHeicLoader((url) => import(/* @vite-ignore */ url));
 
-export function createPreparer(prepareWorkerUrl: string, heicUrl: string): (file: File) => Promise<Prepared> {
+// Uses up to `workers` workers side by side. A worker starts on first use.
+export function createPreparer(prepareWorkerUrl: string, heicUrl: string, workers: number): (file: File) => Promise<Prepared> {
   const browserTools: Tools = {
     createBitmap: (source, resize) =>
       createImageBitmap(source as ImageBitmapSource, {
@@ -33,15 +34,18 @@ export function createPreparer(prepareWorkerUrl: string, heicUrl: string): (file
     decodeHeic: async (file) => (await loadHeic(heicUrl)).decodeHeic(file),
   };
 
-  const prepareInWorker = canPrepareInWorker() ? createWorkerPreparer(prepareWorkerUrl, heicUrl) : null;
+  const free = canPrepareInWorker() ? Array.from({ length: workers }, () => createWorkerPreparer(prepareWorkerUrl, heicUrl)) : [];
 
   async function prepare(file: File): Promise<Prepared> {
+    const prepareInWorker = free.shift();
     if (prepareInWorker) {
-      const size = isHeic(file) ? null : await readImageSize(file);
       try {
+        const size = isHeic(file) ? null : await readImageSize(file);
         return await prepareInWorker(file, size);
       } catch {
         // Fall through to the main thread.
+      } finally {
+        free.unshift(prepareInWorker);
       }
     }
     return prepareFile(browserTools, file);

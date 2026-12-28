@@ -44,7 +44,8 @@ export async function startStandIn(target: URL, photos: Photos, tile: Tile): Pro
     }
     const json = (status: number, body: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
     if (isUpload) {
-      received += await drain(req);
+      const bytes = await drain(req);
+      received += bytes;
       json(201, { id: randomUUID(), pending: false, saveName: "photo.jpg" });
       uploadMs.push(performance.now() - startedAt);
       return;

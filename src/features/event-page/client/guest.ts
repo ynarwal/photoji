@@ -519,7 +519,7 @@ function showCount(): void {
 
 // Tiles
 function isShown(id: string): boolean {
-  return [...grid.querySelectorAll<HTMLElement>("button.open")].some((b) => b.dataset.id === id);
+  return grid.querySelector(`button.open[data-id="${CSS.escape(id)}"]`) !== null;
 }
 // Fits a server-built tile to what this page shows right now: the open tab, the name filter and select mode.
 function fitArrivedTile(figure: HTMLElement): void {
@@ -541,10 +541,20 @@ async function addUploadedPhoto(id: string, tile: HTMLElement, preview: string):
   fitArrivedTile(figure);
   keepPhoneCopy(figure, preview);
   tile.replaceWith(figure);
-  renderDays();
   readyCount++;
   if (!figure.hidden) shownCount++;
-  showCount();
+  refreshOnce();
+}
+let isRefreshDue = false;
+// Tiles arrive in batches, and one refresh does for all of them.
+function refreshOnce(): void {
+  if (isRefreshDue) return;
+  isRefreshDue = true;
+  setTimeout(() => {
+    isRefreshDue = false;
+    renderDays();
+    showCount();
+  });
 }
 function addWaitingTiles(figures: HTMLElement[]): void {
   for (const figure of figures) fitArrivedTile(figure);

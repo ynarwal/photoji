@@ -4,6 +4,10 @@ export function cantOpenMessage(file: File): string {
   return "This browser can’t open " + file.name + ". Try again from your phone’s camera roll.";
 }
 
+export function fileGoneMessage(file: File): string {
+  return "Couldn’t read " + file.name + ". If it’s on a drive or card, connect it and try again.";
+}
+
 // Why a picked file can't be shared, or null when it can be tried.
 export function refusalMessage(file: File, maxBytes: number): string | null {
   const isOtherFile = file.type !== "" && !file.type.startsWith("image/");

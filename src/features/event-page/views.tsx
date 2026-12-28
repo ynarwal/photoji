@@ -194,6 +194,16 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <p id="page-announce" role="status"></p>
       <div id="bar">
         <div id="progress">
+          <div id="carry-on" role="region" aria-label="Unfinished upload" hidden>
+            <p id="carry-on-words"></p>
+            <button type="button" id="carry-on-go">
+              Continue
+            </button>
+            <button type="button" id="carry-on-drop" class="secondary">
+              Leave them out
+            </button>
+          </div>
+          <p id="upload-detail" hidden></p>
           <p id="status" hidden></p>
           <p id="upload-announce" role="status"></p>
         </div>
