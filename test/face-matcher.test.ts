@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROP_SIZE, cropTransform, detectorInput, needsBiggerCopy, readFaces, recognizerInput, scaleFace, similarity, toUnitLength, usableFaces, type Face, type Point } from "../src/features/faces/client/_matcher";
+import { addMissedFaces, CROP_SIZE, cropTransform, detectorInput, needsBiggerCopy, readFaces, recognizerInput, scaleFace, similarity, toUnitLength, usableFaces, type Face, type Point } from "../src/features/faces/client/_matcher";
 
 const CROP_LANDMARKS: Point[] = [
   { x: 38.2946, y: 51.6963 },
@@ -114,5 +114,17 @@ describe("comparing faces", () => {
     expect(needsBiggerCopy([faceOf(50)])).toBe(false);
     expect(needsBiggerCopy([faceOf(120), faceOf(49)])).toBe(true);
     expect(usableFaces([faceOf(19), faceOf(20)]).map((face) => face.width)).toEqual([20]);
+  });
+
+  it("adds the faces only a second look found, and never the same face twice", () => {
+    const at = (x: number, width: number): Face => ({ ...faceOf(width), x });
+    const first = [at(100, 40), at(300, 40)];
+    const sameAsFirst = at(90, 60);
+    const partOfSecond = at(312, 12);
+    const beside = at(145, 40);
+    const closeUp = at(600, 500);
+    expect(addMissedFaces(first, [sameAsFirst, partOfSecond, beside, closeUp])).toEqual([...first, beside, closeUp]);
+    expect(addMissedFaces([], [closeUp])).toEqual([closeUp]);
+    expect(addMissedFaces(first, [{ ...at(100, 40), y: 400 }])).toHaveLength(3);
   });
 });

@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "28 Dec 2026";
+export const PRIVACY_UPDATED = "29 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
@@ -21,6 +21,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
           <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>
           <li>The photos guests upload, and the thumbnails we make from them.</li>
+          <li>Face data for the photos, locked so that we cannot read it, while the host lets guests find the photos they’re in. “Finding photos you’re in” below says how.</li>
           <li>Likes and comments.</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
           <li>
@@ -50,10 +51,23 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
 
         <h2>Finding photos you’re in</h2>
         <p>
-          Guests can find the photos they’re in. It is on for new events unless the host turns it off, and a guest uses it only by taking a selfie. Their own phone then looks at every face in the event’s
-          photos they can already open, keeps the ones that look like them and forgets the rest. The selfie and the face data stay on that phone: we never receive them. So a long check can carry on
-          later, the phone keeps the numbers that describe the guest’s own face and which photos it has checked and found, for that event only. It never keeps the selfie or anyone else’s face. We only
-          store that the guest turned it on. Turning it off deletes that and everything the phone kept, and if the host turns it off, the phone deletes it on the next visit.
+          Guests can find the photos they’re in. It is on for new events unless the host turns it off, and a guest uses it only by taking a selfie. The selfie never leaves your phone, and the matching
+          happens there.
+        </p>
+        <p>
+          To make the search fast, we store face data we cannot read. While it is on, the host’s browser looks for faces in every photo in the event, including those of people who never use the search.
+          It turns each face into a list of numbers and locks the lists with a key before sending them to us. The key is part of the event’s full link, after the #, and browsers never send that part to
+          us. Anyone with the full link has the key, and still needs access to the event to get the locked lists. This protects the face data if someone reads our database, logs or backups. It would not
+          protect it if we changed this site’s own code to send us the key, which we don’t do. We can see which photos have face data and roughly how many faces are in each, but not whose.
+        </p>
+        <p>
+          A guest’s phone downloads the locked lists, unlocks them with the key from the link, keeps the photos that look like them and forgets the rest. If the link came without the key, or a photo has
+          no face data yet, the phone looks for faces in the photos themselves, which takes longer. So a long check can carry on later, the phone keeps the numbers that describe the guest’s own face and
+          which photos it has checked and found, for that event only. It never keeps the selfie. The browser may keep a copy of the locked lists, and the key, so it doesn’t have to fetch them again.
+        </p>
+        <p>
+          About a guest who uses the search, we only store that they turned it on. Turning it off deletes that, and the numbers and results on the phone. If the host turns it off, we delete the event’s
+          face data straight away, and the phone deletes what it kept on the next visit. A photo’s face data is also deleted with the photo, and all of it with the event.
         </p>
 
         <h2>Analytics and ads</h2>

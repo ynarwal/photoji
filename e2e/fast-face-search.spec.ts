@@ -1,0 +1,199 @@
+import { type Browser, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { qrMarkup } from "../src/core/qr";
+import { expect, test } from "./test";
+import { ANA, BEN, drawFace } from "./drawn-faces";
+import { standInFaceWorker } from "./face-stand-in";
+import { hostEvent, signedInPage } from "./host-event";
+import { joinAs } from "./join";
+import { BASE_URL, distinct, runSql } from "./worker";
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const PHONE = { width: 390, height: 800 };
+
+test.use({ viewport: PHONE });
+
+type Sent = { url: string; headers: string; body: string };
+
+function recordRequests(context: BrowserContext): { all(): Promise<Sent[]> } {
+  const requests: Request[] = [];
+  context.on("request", (request) => requests.push(request));
+  return {
+    all: () =>
+      Promise.all(
+        requests.map(async (request) => ({
+          url: request.url(),
+          headers: JSON.stringify(await request.allHeaders().catch(() => request.headers())),
+          body: request.postDataBuffer()?.toString("latin1") ?? "",
+        })),
+      ),
+  };
+}
+
+function waysToWrite(key: string): string[] {
+  const bytes = Buffer.from(key, "base64url");
+  return [key, encodeURIComponent(key), bytes.toString("base64"), encodeURIComponent(bytes.toString("base64")), bytes.toString("hex"), bytes.toString("latin1")];
+}
+
+function waiting(eventId: number): number {
+  return JSON.parse(runSql(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ${eventId} AND id NOT IN (SELECT photo_id FROM face_records)`))[0].results[0].n;
+}
+
+function records(eventId: number): string[] {
+  const [{ results }] = JSON.parse(runSql(`SELECT record FROM face_records WHERE event_id = ${eventId}`)) as [{ results: { record: string }[] }];
+  return results.map(({ record }) => record);
+}
+
+async function addPhoto(page: Page, buffer: Buffer): Promise<string> {
+  const before = await page.locator("#grid button.open").count();
+  await page.locator("#pick").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer });
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(before + 1);
+  return (await page.locator("#grid button.open").first().getAttribute("data-id")) ?? "";
+}
+
+async function fullLink(host: Page): Promise<string> {
+  await expect(host.locator("#event-links")).toHaveAttribute("data-ready", "1");
+  return (await host.locator("section.event .copy").getAttribute("data-link")) ?? "";
+}
+
+async function takeSelfie(page: Page, buffer: Buffer): Promise<void> {
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator("#selfie-sheet").getByRole("button", { name: "Take a selfie" }).click();
+  await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer });
+}
+
+async function newPhone(browser: Browser): Promise<{ context: BrowserContext; phone: Page }> {
+  const context = await browser.newContext({ viewport: PHONE });
+  return { context, phone: await context.newPage() };
+}
+
+const checkedOnPhone = (sent: Sent[]) => sent.filter(({ url }) => /\/photos\/[0-9a-f-]+\/display$/.test(url));
+
+test("the photographer's browser stores faces only it and the guests can read, and a guest with the link finds their photo without their phone looking through any", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const anaPhoto = await drawFace(browser, ANA, { size: 480, background: "#506070", shiftX: 0 });
+  const benPhoto = await drawFace(browser, BEN, { size: 480, background: "#c0b080", shiftX: 0 });
+  const anaSelfie = await drawFace(browser, ANA, { size: 360, background: "#e0d0b0", shiftX: -30 });
+  const { host, id, path } = await hostEvent(browser, { name: "Fast faces", settings: "faces_enabled = 1" });
+
+  const early = await newPhone(browser);
+  await early.phone.goto(path);
+  await joinAs(early.phone, "Ben");
+  await addPhoto(early.phone, benPhoto);
+  await early.context.close();
+
+  const fromHost = recordRequests(host.context());
+  await host.goto(`/host/events/${id}`);
+  const link = await fullLink(host);
+  expect(link).toMatch(new RegExp(`^${BASE_URL}${path}#k=[A-Za-z0-9_-]{43}$`));
+  await host.goto(path);
+  await expect.poll(() => waiting(id), { timeout: 90_000 }).toBe(0);
+  await host.locator("#pick").setInputFiles({ name: "ana.png", mimeType: "image/png", buffer: anaPhoto });
+  await expect(host.locator("#grid figure:not(.uploading) button.open")).toHaveCount(2);
+  const anaId = (await host.locator("#grid button.open").first().getAttribute("data-id")) ?? "";
+  await expect.poll(() => records(id).length, { timeout: 60_000 }).toBe(2);
+  await expect(host.locator("#photo-prep")).toBeHidden();
+
+  const { context, phone } = await newPhone(browser);
+  const fromGuest = recordRequests(context);
+  await phone.goto(link);
+  expect(phone.url()).toBe(`${BASE_URL}${path}`);
+  await joinAs(phone, "Ana");
+  await takeSelfie(phone, anaSelfie);
+  await expect(phone.locator("#found-progress")).toHaveText("Checked 2 of 2", { timeout: 90_000 });
+  await expect(phone.locator("#found-grid button.open")).toHaveCount(1);
+  await expect(phone.locator("#found-grid button.open")).toHaveAttribute("data-id", anaId);
+  await expect(phone.locator("#found-slow")).toBeHidden();
+
+  const guestSent = await fromGuest.all();
+  expect(guestSent.filter(({ url }) => url.includes("/face-records"))).toHaveLength(1);
+  expect(checkedOnPhone(guestSent)).toEqual([]);
+  expect(guestSent.filter(({ body }) => body !== "").map(({ url, body }) => `${new URL(url).pathname} ${body}`)).toEqual([`${path}/name name=Ana`, `${path}/faces {"optin":true}`]);
+
+  const key = link.slice(link.indexOf("#k=") + 3);
+  const sent = [...(await fromHost.all()), ...guestSent];
+  expect(sent.length).toBeGreaterThan(20);
+  const stored = [...records(id), runSql(`SELECT * FROM events WHERE id = ${id}`)];
+  for (const written of waysToWrite(key)) {
+    expect(sent.filter(({ url, headers, body }) => [url, headers, body].some((part) => part.includes(written)))).toEqual([]);
+    expect(stored.filter((text) => text.includes(written))).toEqual([]);
+  }
+  await context.close();
+});
+
+test("a guest whose link lost its last part still finds their photos, and is told why it is slow", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "No key", settings: "faces_enabled = 1" });
+  await host.goto(`/host/events/${id}`);
+  await fullLink(host);
+
+  const { context, phone } = await newPhone(browser);
+  await phone.goto(path);
+  await joinAs(phone, "Cleo");
+  await addPhoto(phone, distinct(PNG));
+  const mine = await addPhoto(phone, distinct(PNG));
+  await standInFaceWorker(context, [mine]);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await context.route(/\/photos\/[0-9a-f-]+\/thumb$/, async (route) => {
+    if (route.request().resourceType() === "fetch") await held;
+    await route.fallback();
+  });
+  await phone.reload();
+  await takeSelfie(phone, PNG);
+  await expect(phone.locator("#found-slow")).toHaveText("This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Scan the event’s QR code to make it fast.");
+  release();
+  await expect(phone.locator("#found-progress")).toHaveText("Checked 2 of 2");
+  await expect(phone.locator("#found-grid button.open")).toHaveAttribute("data-id", mine);
+  await expect(phone.locator("#found-slow")).toBeHidden();
+  await context.close();
+});
+
+test("the QR codes, the copied link and the download all open the fast search, and a second browser says it has no key until the link is pasted there", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Two browsers", settings: "faces_enabled = 1" });
+  await host.goto(`/host/events/${id}`);
+  const link = await fullLink(host);
+  await expect(host.locator("#missing-key")).toBeHidden();
+  const markup = qrMarkup(link);
+  const drawn = (selector: string, page: Page) => page.locator(selector).first().getAttribute("d");
+  const expected = / d="([^"]+)"/.exec(markup)?.[1] ?? "no path";
+  expect(await drawn("#qr-sheet .tile svg path", host)).toBe(expected);
+  const downloaded = await host.locator("#download-qr").evaluate(async (a) => (await fetch((a as HTMLAnchorElement).href)).text());
+  expect(downloaded).toBe(markup);
+  await host.goto(`/host/events/${id}/cards`);
+  await expect(host.locator("#event-links")).toHaveAttribute("data-ready", "1");
+  expect(await drawn(".face .qr svg path", host)).toBe(expected);
+
+  const [email] = JSON.parse(runSql(`SELECT host_email FROM events WHERE id = ${id}`))[0].results as { host_email: string }[];
+  const laptop = await signedInPage(browser, email!.host_email, PHONE);
+  await laptop.goto(`/host/events/${id}`);
+  const note = laptop.locator("#missing-key");
+  await expect(note).toBeVisible();
+  await expect(note).toContainText("This browser doesn’t have this event’s face search key.");
+  expect(await laptop.locator("section.event .copy").getAttribute("data-link")).toBe(`${BASE_URL}${path}`);
+  const field = laptop.getByLabel("The event’s full link");
+  await field.fill(`${BASE_URL}${path}`);
+  await expect(note.getByRole("status")).toHaveText("That isn’t this event’s full link. It ends in # and a long code.");
+  await field.fill(link);
+  await expect(note).toBeHidden();
+  expect(await laptop.locator("section.event .copy").getAttribute("data-link")).toBe(link);
+  await laptop.reload();
+  await expect(laptop.locator("#event-links")).toHaveAttribute("data-ready", "1");
+  await expect(note).toBeHidden();
+  await laptop.context().close();
+});
+
+test("a guest who has to give the event's password first keeps the key from the link", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Behind a password", settings: "faces_enabled = 1" });
+  await host.goto(`/host/events/${id}`);
+  const link = await fullLink(host);
+  const set = await host.request.post(`/host/events/${id}/password`, { form: { protect: "1", password: "confetti" }, headers: { origin: BASE_URL } });
+  expect(set.status()).toBeLessThan(400);
+
+  const { context, phone } = await newPhone(browser);
+  await phone.goto(link);
+  expect(phone.url()).toBe(`${BASE_URL}${path}`);
+  await phone.locator("input[type=password]").fill("confetti");
+  await phone.locator("input[type=password]").press("Enter");
+  await expect(phone.locator("#event-links")).toHaveAttribute("data-ready", "1");
+  await context.close();
+});
