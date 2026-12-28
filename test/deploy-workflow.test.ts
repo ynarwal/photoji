@@ -46,6 +46,18 @@ describe("the deploy job in ci.yml", () => {
     expect(deployStep).toContain("REDIRECT_DOMAIN: ${{ secrets.REDIRECT_DOMAIN }}");
   });
 
+  it("uploads the email and payment keys with the deploy, leaving out unset ones, and deletes the file", () => {
+    const deployStep = steps.find((step) => step.includes("wrangler deploy"));
+    expect(deployStep).toContain('secrets_file=$(mktemp)');
+    expect(deployStep).toContain(`trap 'rm -f "$secrets_file"' EXIT`);
+    expect(deployStep).toContain(`jq -n '{RESEND_API_KEY: env.RESEND_API_KEY, STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY} | with_entries(select(.value != ""))' > "$secrets_file"`);
+    expect(deployStep).toContain('--secrets-file "$secrets_file"');
+    expect(deployStep).toContain("RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}");
+    expect(deployStep).toContain("STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}");
+    const otherSteps = steps.filter((step) => step !== deployStep).join("");
+    expect(otherSteps).not.toMatch(/secrets\.(RESEND_API_KEY|STRIPE_SECRET_KEY)/);
+  });
+
   it("reads the Cloudflare secrets from the repository, not a production environment", () => {
     const header = CI_SOURCE.slice(CI_SOURCE.indexOf("\n  deploy:"), CI_SOURCE.indexOf("\n    steps:", CI_SOURCE.indexOf("\n  deploy:")));
     const secretsStep = steps.find((step) => step.includes("id: site-secrets"));
