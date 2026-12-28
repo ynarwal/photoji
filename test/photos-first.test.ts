@@ -60,6 +60,13 @@ describe("a guest's page where only the photographer adds photos", () => {
     expect(html.match(/<button[^>]*class="open"/g)).toHaveLength(3);
   });
 
+  it("has a skip link that goes to whichever heading or photo shows", async () => {
+    const html = await pageOf(await makeEvent({}));
+    const handler = /id="skip-link"[^>]*onclick="([^"]*)"/.exec(html)?.[1];
+    expect(handler).toContain("#found h2,#grid button.open");
+    expect(html).toMatch(/<div id="found-start" class="first">[\s\S]*?<h2 tabindex="-1">Find your photos<\/h2>/);
+  });
+
   it("opens on the gallery while there are no photos to find", async () => {
     for (const setup of [{ photos: 0 }, { photos: 1, revealAt: Date.now() + 3600_000 }]) {
       const html = await pageOf(await makeEvent(setup));

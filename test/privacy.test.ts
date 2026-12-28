@@ -24,6 +24,11 @@ describe("privacy page", () => {
     expect(words).toContain("If the host changes an event’s date, the day it is deleted moves with it, earlier or later.");
   });
 
+  it("says we could work out which photos a guest's phone found", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page.replace(/\s+/g, " ")).toContain("Showing, downloading or sharing the photos it found means asking us for them, so we could work out which ones it found.");
+  });
+
   it("says face search is on for new events, and that a guest still has to take a selfie to use it", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page.replace(/\s+/g, " ")).toContain("It is on for new events unless the host turns it off, and a guest uses it only by taking a selfie.");
