@@ -75,7 +75,6 @@ jobs:
             echo "::error::A test job failed, was cancelled or was skipped."; exit 1
           fi
 
-  # Every e2e job needs this one, so a draft skips them all.
   changes:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
@@ -88,7 +87,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - id: diff
+      - &diff
+        id: diff
         if: github.event_name == 'pull_request'
         env:
           BASE: origin/${{ github.base_ref }}
@@ -104,8 +104,7 @@ jobs:
           echo "specs-changed=$specs_changed" >> "$GITHUB_OUTPUT"
 
   e2e-shard:
-    needs: changes
-    if: needs.changes.outputs.full-suite == 'true'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -115,21 +114,28 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - *diff
       - id: image
+        if: steps.diff.outputs.full-suite != 'false'
         run: |
           sudo systemctl stop docker.socket docker containerd
           sudo mount -t tmpfs tmpfs /var/lib/containerd
           sudo systemctl start docker
           docker pull --quiet "$IMAGE"
         background: true
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - if: steps.diff.outputs.full-suite != 'false'
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - if: steps.diff.outputs.full-suite != 'false'
+        run: npm ci
       - wait: image
-      - run: |
+      - if: steps.diff.outputs.full-suite != 'false'
+        run: |
           node_folder=$(dirname "$(which node)")
           docker run --rm --init --user 1001 \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" --workdir "$GITHUB_WORKSPACE" \
@@ -203,7 +209,7 @@ jobs:
           fi
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
           all_passed_or_skipped=$(jq 'all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS")
-          suite_ran=$(jq '.["e2e-shard"].result == "success" or .["e2e-privacy"].result == "success"' <<<"$NEEDS")
+          suite_ran=$(jq 'if .changes.outputs["full-suite"] == "true" then .["e2e-shard"] else .["e2e-privacy"] end | .result == "success"' <<<"$NEEDS")
           if [ "$all_passed_or_skipped" != true ] || [ "$suite_ran" != true ]; then
             echo "::error::An e2e job failed or was cancelled, or no e2e suite ran."; exit 1
           fi
