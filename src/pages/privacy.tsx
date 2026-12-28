@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "28 Dec 2026";
+export const PRIVACY_UPDATED = "29 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
@@ -16,10 +16,11 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
       <>
         <h2>What we store</h2>
         <ul>
-          <li>For each event: its name and date.</li>
+          <li>For each event: its name and date, and the photographer’s business name if they add one.</li>
           <li>For each host: their email address.</li>
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
           <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>
+          <li>A guest’s request to book the photographer, if they send one.</li>
           <li>The photos guests upload, and the thumbnails we make from them.</li>
           <li>Likes and comments.</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
@@ -63,6 +64,13 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
         <p>
           When a host pays for a bigger event, they pay on Stripe’s own page. We send Stripe the host’s email address, the size of the event and the price. Stripe collects the card details and handles
           them under its own privacy policy. Guests never pay, so nothing about them goes to Stripe.
+        </p>
+
+        <h2 id="booking">Booking the photographer</h2>
+        <p>
+          A photographer can put a Book button on their gallery. If you use it, we store your name, your email address or phone number, and your message, and we email them to the photographer. On a
+          company’s event, the company’s current members can read them too. Other guests never see them. The photographer can delete your request at any time, and we delete our copy with the event. An
+          email that was already sent stays in their inbox. To stop floods of messages, we also keep the internet address each request came from, for two days at most.
         </p>
 
         <h2>Email</h2>

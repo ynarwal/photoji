@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { keepOutOfCache } from "../../core/html";
 import { sessionEmail, sessionHash } from "../../core/host-session";
-import { findHostEvents } from "../../core/queries";
+import { findHostEvents, type HostEventListing } from "../../core/queries";
+import { type Booking, bookingOf } from "../leads";
 import { findPackCredits, prepaidLine } from "../plans";
 import { findMemberSites, insertEvent, type MemberSite } from "./queries";
 import { parseEventDates } from "./event-dates";
@@ -51,8 +52,15 @@ function chosenSite(posted: unknown, sites: MemberSite[]): MemberSite | null | "
   return sites.find((site) => String(site.id) === posted) ?? "refused";
 }
 
+function lastBooking(events: HostEventListing[], site: MemberSite | null): Booking {
+  const last = events.find((event) => event.site_id === (site?.id ?? null));
+  return last ? bookingOf(last) : { kind: "hidden", name: null };
+}
+
 async function createEvent(request: Request, env: Env): Promise<Response> {
-  const host = await signedInMember(request, env);
+  const tokenHash = await sessionHash(request);
+  if (tokenHash === null) return toLogin(request);
+  const [host, events] = await Promise.all([signedInMember(request, env), findHostEvents(env, tokenHash)]);
   if (!host) return toLogin(request);
   const { email, sites } = host;
   const form = await request.formData();
@@ -69,7 +77,7 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
   if ("error" in dates) return refuse(dates.error, dates.field);
   if (site === "refused") return refuse("You’re not a member of that company, so the event can only be personal.", "site");
 
-  const id = await insertEvent(env, email, name, dates, form.get("mode") === "everyone", site);
+  const id = await insertEvent(env, email, name, dates, form.get("mode") === "everyone", site, lastBooking(events, site));
   const flash = `event_created=1; Path=/host/events/${id}; Max-Age=60; Secure; SameSite=Lax`;
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}`, "set-cookie": flash } });
 }

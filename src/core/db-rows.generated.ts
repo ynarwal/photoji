@@ -85,6 +85,8 @@ export type EventsRow = {
   warning_failures: number;
   limit_email_failed_at: number | null;
   end_date: string | null;
+  booking_name: string | null;
+  booking_shown: number;
 };
 
 export type FaceOptinsRow = {
@@ -161,6 +163,23 @@ export type InvitesRow = {
 export type JobRunsRow = {
   name: string;
   finished_at: number | null;
+};
+
+export type LeadAttemptsRow = {
+  event_id: number;
+  ip: string;
+  attempted_at: number;
+};
+
+export type LeadsRow = {
+  id: number;
+  event_id: number;
+  name: string;
+  contact_kind: string;
+  contact: string;
+  message: string | null;
+  created_at: number;
+  emailed_at: number | null;
 };
 
 export type LikeAttemptsRow = {
