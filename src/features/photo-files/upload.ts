@@ -5,11 +5,10 @@ import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
 import { downloadName, IMAGE_TYPES } from "../../core/photos";
-import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
-import { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, PHOTO_LIMITS } from "../plans";
+import { canUpgrade, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, photoLimit } from "../plans";
 import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
-import { addUploader, findCopy, freeRoom, releaseHeld, storeNewPhoto, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
+import { addUploader, countGuest, findCopy, freeRoom, roomTaken, storeNewPhoto, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -30,7 +29,7 @@ function logFlagEmailFailure(error: unknown): void {
 }
 
 function logLimitEmailFailure(error: unknown): void {
-  console.error(`limit emails failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  console.error(`limit email failed: ${error instanceof Error ? error.message : "unknown error"}`);
 }
 
 const NO_GUEST_ID_MESSAGE = "Reload the page to send your photos.";
@@ -61,27 +60,36 @@ export function refuseOverLimit(checks: UploadChecks): Response | null {
   return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
 }
 
-function noRoomMessage(event: OpenEvent, { isHost }: Sender, photoCount: number): string | null {
-  if (hasStarted(event)) return fullEventMessage(event.plan, photoCount);
-  return photoCount < TRY_OUT_PHOTOS ? null : triedOutMessage(event, isHost);
+function refuseForRoom(event: OpenEvent, { isHost }: Sender): Response {
+  return badRequest(hasStarted(event) ? fullEventMessage(event.plan, isHost) : triedOutMessage(event, isHost), 403);
 }
 
 // A photo the event already has takes no more room, so it still goes in.
 export function refuseFullEvent(checks: UploadChecks, event: OpenEvent, sender: Sender): Response | null {
-  if (checks.copy) return null;
-  const message = noRoomMessage(event, sender, checks.recent.eventPhotos);
-  return message === null ? null : badRequest(message, 403);
+  const { limit } = roomFor(event);
+  const fits = checks.copy !== undefined || limit === null || checks.recent.eventPhotos < limit;
+  return fits ? null : refuseForRoom(event, sender);
 }
 
 // For a photo that passed the check above, but found the last room taken when it was saved.
 export function refuseLateArrival(event: OpenEvent, sender: Sender): Response {
-  return badRequest(noRoomMessage(event, sender, Infinity) ?? "This event is full.", 403);
+  return refuseForRoom(event, sender);
 }
 
 // The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early.
 export function roomFor(event: OpenEvent): Room {
-  const limit = hasStarted(event) ? PHOTO_LIMITS[event.plan] : TRY_OUT_PHOTOS;
+  const limit = hasStarted(event) ? photoLimit(event.plan) : TRY_OUT_PHOTOS;
   return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS };
+}
+
+// Lets the page say what won't fit before it sends anything, and carry on once the host makes room.
+// An event that hasn't started names no limit, because it takes only a few photos whatever its plan.
+export async function tellRoom(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+  const isHost = (await eventHost(request, env, event)) !== null;
+  if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
+  const { limit, since } = roomFor(event);
+  const left = limit === null || !hasStarted(event) ? null : Math.max(0, limit - (await roomTaken(env, event.id, since)));
+  return Response.json({ left, canUpgrade: canUpgrade(event.plan) }, { headers: { "cache-control": "private, no-store" } });
 }
 
 export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {
@@ -126,8 +134,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (refusal) return refusal;
 
   const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, readCopies: async () => [thumb, display ?? original] };
-  const guest = countSender(env, event, sender);
-  return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
+  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
 
 // Whether each file opens like the image type it was sent as. A missing file passes.
@@ -141,24 +148,12 @@ export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "co
   readCopies: () => Promise<Blob[]>;
 };
 
-type CountedGuest = { id: string; counted: Promise<Awaited<ReturnType<typeof countUploader>> | null> };
-
-// The sender's guest id, new when they have none yet, and where it stands against the plan's guest limit, which a host doesn't count towards.
-// The files can be stored meanwhile, so only the photo's row waits for the answer.
-export function countSender(env: Env, event: OpenEvent, { isHost, existingGuestId }: Sender): CountedGuest {
-  const id = existingGuestId ?? crypto.randomUUID();
-  const counted = isHost ? Promise.resolve(null) : countUploader(env, event.id, id);
-  counted.catch(() => {});
-  return { id, counted };
-}
-
 // Every photo goes through here, however its files reached R2: plan limits, the host's approval, the AI check and duplicates.
 export async function recordPhoto(
   env: Env,
   ctx: Pick<ExecutionContext, "waitUntil">,
   event: OpenEvent,
   sender: Sender,
-  guest: CountedGuest,
   upload: Upload,
   checks: UploadChecks,
   store: (photo: NewPhoto) => Promise<PhotoCopy | "full" | null>,
@@ -169,9 +164,7 @@ export async function recordPhoto(
   const albumId = checks.album?.id ?? null;
 
   const pending = event.approval_required === 1 && !isHost;
-  const { id: gid } = guest;
-  // Only a guest's first photo can trip the limit, so the email goes out even when storing that photo fails.
-  ctx.waitUntil(guest.counted.then((counted) => (counted?.canTripLimitEmail ? emailHostAtLimits(env, event.id) : undefined)).catch(logLimitEmailFailure));
+  const gid = existingGuestId ?? crypto.randomUUID();
   const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
   const aiCheck = needsAiCheck ? readCopies().then((copies) => checkPhoto(env, event.id, copies)) : Promise.resolve(null);
   const stored =
@@ -183,21 +176,14 @@ export async function recordPhoto(
       guestId: gid,
       albumId,
       pending,
-      held: guest.counted.then((counted) => counted?.visibility === "held"),
       flag: aiCheck,
     }));
-  const counted = await guest.counted;
-  const visibility = counted?.visibility ?? "shown";
   if (stored === "full") return refuseLateArrival(event, sender);
   if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
-  const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
+  const [filedIn] = await Promise.all([stored ? addUploader(env, stored.id, event.id, gid, albumId) : albumId, isHost ? null : countGuest(env, event.id, gid)]);
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
   const id = stored?.id ?? upload.id;
-  // A held photo is checked again, because the host may have paid while its files were being stored.
-  const isShown = visibility === "shown" || (await countUploader(env, event.id, gid)).visibility === "shown";
-  const mayBeHeld = stored !== null || visibility === "held";
-  if (isShown && mayBeHeld) await releaseHeld(env, id, event.id);
   const isPending = stored ? stored.approved === 0 : pending || flag !== null;
   const contentType = stored?.content_type ?? upload.contentType;
   const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType), ...inAlbum(filedIn) }, { status: 201 });
@@ -210,7 +196,7 @@ function inAlbum(albumId: number | null): { album?: string } {
 }
 
 // Lets the page skip sending a file the event already has: the guest becomes an uploader of the stored copy.
-export async function claimKnownPhoto(request: Request, env: Env, event: OpenEvent, emit: Emit): Promise<Response> {
+export async function claimKnownPhoto(request: Request, env: Env, event: OpenEvent): Promise<Response> {
   const sender = await parseSender(request, env, event);
   if (sender instanceof Response) return sender;
   const { isHost, existingGuestId } = sender;
@@ -225,10 +211,7 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   if (!copy) return Response.json({ known: false });
 
   const gid = existingGuestId ?? crypto.randomUUID();
-  const filedIn = await addUploader(env, copy.id, event.id, gid, albumId);
-  const isShown = isHost || (await countUploader(env, event.id, gid)).visibility === "shown";
-  if (isShown) await releaseHeld(env, copy.id, event.id);
-  if (!isHost) emit("guestContributed", { eventId: event.id });
+  const [filedIn] = await Promise.all([addUploader(env, copy.id, event.id, gid, albumId), isHost ? null : countGuest(env, event.id, gid)]);
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type), ...inAlbum(filedIn) });
   if (!existingGuestId) found.headers.append("set-cookie", await guestIdSetCookie(env, event, gid));
   return found;

@@ -4,7 +4,7 @@ import { Layout, renderPage } from "../../core/layout";
 import { NearbyScripts } from "../../pages/nearby-scripts";
 import { TABLE_SIGN_CSS } from "../../pages/table-sign";
 import { EVENT_NAME_MAX } from "../host-home";
-import { FREE_LIMIT } from "../plans";
+import { FREE_PHOTOS } from "../plans";
 import { LONG_NAME_CHARS } from "../print-kit";
 
 export const NEW_EVENT = "/host/new";
@@ -46,7 +46,7 @@ export function createEventPage(emailToCorrect: string, refusal: SignInRefusal |
             </p>
           ) : null}
           <button type="submit">Email me a sign-in link</button>
-          <p class="small">Free for up to {FREE_LIMIT} guests. There’s no password to make up.</p>
+          <p class="small">Free for up to {FREE_PHOTOS} photos. There’s no password to make up.</p>
         </form>
         <div class="table" aria-hidden="true">
           <img class="scene" src="/e/demo/scenes/table.svg" alt="" />

@@ -35,7 +35,7 @@ async function hostHome(request: Request, env: Env): Promise<Response> {
   const [host, events, credits] = await Promise.all([signedInMember(request, env), findHostEvents(env, tokenHash), findPackCredits(env, tokenHash)]);
   if (!host) return toLogin(request);
   const { email, sites } = host;
-  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.sizes.map(({ tier, left }) => ({ guests: tier.guests, left }))), sites });
+  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.left), sites });
   keepOutOfCache(page);
   return page;
 }

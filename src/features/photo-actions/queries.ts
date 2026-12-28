@@ -2,7 +2,6 @@ import type { AlbumsRow, CommentsRow, LikesRow, PhotosRow } from "../../core/db-
 import { PHOTO_TABLES } from "../../core/photos";
 import { SHARED_SQL } from "../../core/reveal";
 import type { ViewablePhoto } from "../photo-files";
-import { HELD_PAST } from "../plans";
 
 export async function saveAlbum(env: Env, eventId: number, name: string): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
@@ -146,7 +145,7 @@ export type LeftPhoto = { kind: "deleted"; clearFiles: ClearFiles } | { kind: "l
 
 // A guest's own photo goes to another guest who added the same file, or is deleted when nobody else did. It is all one
 // batch, and every step needs the guest to still own the photo, so a second tap can't delete the next guest's photo.
-// The next guest is the one counted earliest, and the plan's limit decides whether their photo is held.
+// The next guest is the one counted earliest.
 // Claims don't record a name, so it comes from that guest's latest other photo, if they have one.
 // A co-uploader only drops their own claim; the first uploader's photo stays.
 export async function leavePhoto(env: Env, eventId: number, photoId: string, guestId: string): Promise<LeftPhoto> {
@@ -155,15 +154,13 @@ export async function leavePhoto(env: Env, eventId: number, photoId: string, gue
     `UPDATE photos SET guest_id = next.guest_id,
         guest_name = COALESCE(
           (SELECT other.guest_name FROM photos AS other WHERE other.event_id = ?2 AND other.guest_id = next.guest_id ORDER BY other.created_at DESC LIMIT 1),
-          'A guest'),
-        held = COALESCE(next.ahead >= (SELECT json_extract(?4, '$.' || plan) FROM events WHERE id = ?2), 0)
+          'A guest')
       FROM (
-        SELECT claim.guest_id, (SELECT COUNT(*) FROM event_guests WHERE event_id = ?2 AND rowid < counted.rowid) AS ahead
-        FROM photo_uploaders AS claim LEFT JOIN event_guests AS counted ON counted.event_id = ?2 AND counted.guest_id = claim.guest_id
+        SELECT claim.guest_id FROM photo_uploaders AS claim LEFT JOIN event_guests AS counted ON counted.event_id = ?2 AND counted.guest_id = claim.guest_id
         WHERE claim.photo_id = ?1 ORDER BY counted.rowid LIMIT 1
       ) AS next
       WHERE photos.id = ?1 AND photos.event_id = ?2 AND photos.guest_id = ?3`,
-  ).bind(photoId, eventId, guestId, JSON.stringify(HELD_PAST));
+  ).bind(photoId, eventId, guestId);
   const dropClaim = env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id = ?1 AND guest_id = (SELECT guest_id FROM photos WHERE id = ?1 AND event_id = ?2)").bind(photoId, eventId);
   const dropOwnClaim = env.DB.prepare("DELETE FROM photo_uploaders WHERE guest_id = ?1 AND photo_id IN (SELECT id FROM photos WHERE id = ?2 AND event_id = ?3)").bind(guestId, photoId, eventId);
   const results = await env.DB.batch([own, dropOwnClaim, handOver, dropClaim, ...deleteStatements(env, eventId, photoId, guestId)]);

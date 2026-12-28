@@ -1,19 +1,23 @@
 import { clientScriptUrl } from "../../core/client-scripts";
 import { PAID_KEPT_DAYS } from "../../core/kept-days";
+import { formatCount } from "../../core/html";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
 import { Layout, renderPage } from "../../core/layout";
 import { PackPicker } from "./pack-picker";
-import type { Pack } from "./packs";
+import type { RefundablePack } from "./pack-refunds/queries";
+import type { PackCount } from "./packs";
 import { PACKS_CSS } from "./packs-styles";
-import { guestRange, type Currency, type PackCredit, type RefundablePack } from "./tiers";
+import { PAID_PHOTOS } from "./plan";
+import { REFUND_DAYS, type Currency } from "./prices";
+import type { PackCredits } from "./queries";
 
 type PacksPageProps = {
   email: string;
   currency: Currency;
-  start: Pack;
-  credits: PackCredit[];
+  start: PackCount;
+  credits: PackCredits;
   refundable: RefundablePack[];
-  returning: { arrived: number } | null;
+  isReturning: boolean;
   isRefunded: boolean;
 };
 
@@ -41,16 +45,12 @@ function daysLeft({ daysLeft: days }: RefundablePack): string {
   return days === 1 ? "1 more day" : `${days} more days`;
 }
 
-function contents({ events, tier }: RefundablePack): string {
-  return `${events} events for ${guestRange(tier.guests)}`;
-}
-
 function RefundOnlyPack({ pack }: { pack: RefundablePack }) {
   return (
     <form method="post" action="/host/packs/refund" class="refund">
       <input type="hidden" name="pack" value={pack.sessionId} />
       <p class="small">
-        Changed your mind? You haven’t used any events from your pack, so you can get a full refund for {daysLeft(pack)}. Refunding it takes away its {contents(pack)}.
+        Changed your mind? You haven’t used any events from your pack, so you can get a full refund for {daysLeft(pack)}. Refunding it takes away its {pack.events} events.
       </p>
       <button type="submit" class="secondary">
         Refund your pack
@@ -70,9 +70,9 @@ function RefundPacks({ packs }: { packs: RefundablePack[] }) {
         <form method="post" action="/host/packs/refund" class="refund-row">
           <input type="hidden" name="pack" value={pack.sessionId} />
           <span>
-            {contents(pack)} <small>{daysLeft(pack)}</small>
+            {pack.events} events <small>{daysLeft(pack)}</small>
           </span>
-          <button type="submit" class="secondary" aria-label={`Refund ${contents(pack)}`}>
+          <button type="submit" class="secondary" aria-label={`Refund ${pack.events} events`}>
             Refund
           </button>
         </form>
@@ -81,50 +81,45 @@ function RefundPacks({ packs }: { packs: RefundablePack[] }) {
   );
 }
 
-function PrepaidEventsCard({ credits, refundable }: { credits: PackCredit[]; refundable: RefundablePack[] }) {
-  const hasSomeLeft = credits.some(({ left }) => left > 0);
+function PrepaidEventsCard({ credits, refundable }: { credits: PackCredits; refundable: RefundablePack[] }) {
   return (
     <section class="card" aria-label="Your prepaid events">
-      <ul id="pack-left">
-        {credits.map(({ tier, left, total }) => (
-          <li>
-            <b>{left}</b> of {total} prepaid events left <span>for {guestRange(tier.guests)}</span>
-          </li>
-        ))}
-      </ul>
-      {hasSomeLeft ? <p class="small">To use one, open an event and choose Upgrade.</p> : null}
+      <p id="pack-left">
+        <b>{credits.left}</b> of {credits.total} prepaid events left
+      </p>
+      {credits.left > 0 ? <p class="small">To use one, open an event and choose Upgrade.</p> : null}
       <RefundPacks packs={refundable} />
     </section>
   );
 }
 
-function BuyPack({ email, currency, start }: { email: string; currency: Currency; start: Pack }) {
+function BuyPack({ email, currency, start }: { email: string; currency: Currency; start: PackCount }) {
   return (
     <section class="card" aria-labelledby="pack-title">
       <h2 id="pack-title">Buy events ahead, pay less for each</h2>
-      <p>For planners, venues and companies. Each event has every paid feature and is kept for {PAID_KEPT_DAYS} days after its last day.</p>
+      <p>For photographers who shoot often. Each event holds up to {formatCount(PAID_PHOTOS)} photos, has every paid feature and is kept for {PAID_KEPT_DAYS} days after its last day.</p>
       <PackPicker currency={currency} start={start} isSignedIn />
       <p class="small">
-        Pay once, on Stripe. Unused events never expire, and they belong to {email}. Changed your mind? Get a full refund within 14 days if you haven’t used any.
+        Pay once, on Stripe. Unused events never expire, and they belong to {email}. Changed your mind? Get a full refund within {REFUND_DAYS} days if you haven’t used any.
       </p>
       <script type="module" src={clientScriptUrl("pack-picker")} />
     </section>
   );
 }
 
-function PacksPage({ email, currency, start, credits, refundable, returning, isRefunded }: PacksPageProps) {
+function PacksPage({ email, currency, start, credits, refundable, isReturning, isRefunded }: PacksPageProps) {
   return (
     <Layout title="Event packs" css={PACKS_CSS} bodyClass="host">
       <AppBar title="Event packs" back={BACK_TO_EVENTS} />
       <HostMain>
         <div class="packs">
-          {returning ? <ReturnNote arrived={returning.arrived} /> : null}
+          {isReturning ? <ReturnNote arrived={credits.arrived} /> : null}
           {isRefunded ? (
             <p role="status" id="pack-refunded">
               Your refund is on its way. Stripe gives the money back to the card you paid with, which usually takes 5 to 10 days.
             </p>
           ) : null}
-          {credits.length ? <PrepaidEventsCard credits={credits} refundable={refundable} /> : null}
+          {credits.total > 0 ? <PrepaidEventsCard credits={credits} refundable={refundable} /> : null}
           <BuyPack email={email} currency={currency} start={start} />
         </div>
       </HostMain>

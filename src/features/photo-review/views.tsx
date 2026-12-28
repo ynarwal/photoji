@@ -4,9 +4,9 @@ import type { OwnedEvent } from "../../core/host-session";
 import type { PhotosRow } from "../../core/db-rows.generated";
 import { FLAG_LABELS, type Flag } from "../ai-check";
 
-export type HeldPhoto = Pick<PhotosRow, "id" | "guest_name">;
-export type PendingPhoto = HeldPhoto & { flag: Flag | null };
-export type ReportedPhoto = HeldPhoto & { reports: number };
+type ListedPhoto = Pick<PhotosRow, "id" | "guest_name">;
+export type PendingPhoto = ListedPhoto & { flag: Flag | null };
+export type ReportedPhoto = ListedPhoto & { reports: number };
 
 export const PHOTO_REVIEW_CSS = `
 #review-link { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 48px; margin: 0 0 var(--space-md); padding: 8px 20px; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: none; }
@@ -27,8 +27,6 @@ export const PHOTO_REVIEW_CSS = `
 }
 [data-settling] button:not(.view-pending) { animation: settle var(--settle) linear; }
 @keyframes settle { from { opacity: 0.38; } }
-.held-photo .held-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); }
-.held-photo span { flex: 1 1 0; }
 `;
 
 export function ReviewLink({ count }: { count: number }) {
@@ -83,25 +81,6 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
           >
             Delete
           </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Photos from guests past the plan's guest limit: only the host and the guest who added each one see them.
-export function HeldCard({ event, held, limit }: { event: OwnedEvent; held: HeldPhoto[]; limit: number }) {
-  return (
-    <div class="card review held">
-      <h2>Held for you ({formatCount(held.length)})</h2>
-      <p class="note">
-        These came from guests who joined after your plan’s {formatCount(limit)} guests. Only you and the guest who added each photo can see it.
-      </p>
-      {held.map((p) => (
-        <div class="pending-photo held-photo">
-          <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
-          <span>{p.guest_name}</span>
-          <strong class="held-stamp">Held</strong>
         </div>
       ))}
     </div>

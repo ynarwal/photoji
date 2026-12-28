@@ -1,44 +1,22 @@
-import { clientScriptUrl } from "../core/client-scripts";
 import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, previewTags } from "../core/html";
-import { demoPath, photoAt } from "../features/demo";
-import { guestCount, type Currency } from "../features/plans";
+import { demoPath } from "../features/demo";
+import type { Currency } from "../features/plans";
 import { siteFooter } from "./landing";
 import { CLOSING_TITLE, FAQ_TITLE, PRICING_TITLE, questions } from "./landing-copy";
-import { landingSample } from "./landing-demo";
 import { NearbyScripts } from "./nearby-scripts";
 import { packsHref } from "./landing-price";
-import { PRICING_EVERY_EVENT, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PACK, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, type PriceSize } from "./pricing-copy";
+import { pricePlans } from "./price-plans";
+import { PRICING_EVERY_EVENT, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PACK, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTIONS, PRICING_START, pricingDescription } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar } from "./site-menu";
 import { marketingStylesheetLinks } from "./stylesheet";
 
-function samplePhotos(): string {
-  const sample = landingSample("wedding");
-  return sample.photos.map((_, i) => photoAt(sample, `${i}/thumb`)).join(" ");
-}
-
-function readout({ guests, label, isFree, facts: [who, room] }: PriceSize): string {
-  return `<div class="read" data-size="${guests}"><p class="size-price">${label}${isFree ? "" : " <span>once</span>"}</p><p class="size-facts"><span>${who}</span> <span>${room}</span></p></div>`;
-}
-
-function sizeCard({ guests, label, isFree }: PriceSize, place: number): string {
-  const count = guestCount(guests).replace(/\d+/, "<b>$&</b>");
-  return `<label class="size" style="--place:${place}"><input type="radio" name="size" value="${guests}"${isFree ? " checked" : ""}><span class="size-card"><span class="who">${count} guests</span> <span class="cost">${label}</span></span></label>`;
-}
-
-function sizesSection(currency: Currency, createHref: string): string {
-  const sizes = priceSizes(currency);
-  return `<section class="price-sizes" aria-labelledby="pricing-title" data-nearby-script="${clientScriptUrl("price-sizes")}">
-<div class="say"><h1 id="pricing-title">${PRICING_TITLE}</h1>
-<p class="lede">${PRICING_PAGE_TEXT}</p></div>
-<div class="photo-sheet" data-needs-script hidden><canvas aria-hidden="true" data-photos="${samplePhotos()}"></canvas></div>
-<div class="answer">
-<div class="readout">${sizes.map(readout).join("")}</div>
-<p class="settled-size" role="status"></p>
+function topSection(currency: Currency, createHref: string): string {
+  return `<section class="price-top" aria-labelledby="pricing-title">
+<h1 id="pricing-title">${PRICING_TITLE}</h1>
+<p class="lede">${PRICING_PAGE_TEXT}</p>
 <div class="start"><a class="cta" href="${createHref}">Create an event</a><p>${PRICING_START.map((sentence) => `<span>${sentence}</span>`).join(" ")}</p></div>
-</div>
-<fieldset class="sizes"><legend>${PRICING_QUESTION}</legend>
-<div class="size-row" style="--last:${sizes.length - 1}">${sizes.map(sizeCard).join("")}</div></fieldset>
+${pricePlans(currency)}
 </section>`;
 }
 
@@ -84,7 +62,7 @@ ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 <body class="landing">
 <header class="band">${siteBar({ isHost, current: "/pricing" })}</header>
 <main>
-${sizesSection(currency, createHref)}
+${topSection(currency, createHref)}
 ${includesSection()}
 ${offersSection(isHost)}
 <section class="faq" aria-labelledby="faq-title">

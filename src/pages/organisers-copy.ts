@@ -1,6 +1,6 @@
-import { APP_NAME } from "../core/html";
+import { APP_NAME, formatCount } from "../core/html";
 import { PAID_KEPT_DAYS } from "../core/kept-days";
-import { PACK_RANGE, PACK_REFUND_DAYS } from "../features/plans";
+import { PACK_RANGE, PAID_PHOTOS, REFUND_DAYS } from "../features/plans";
 
 export const ORGANISERS_PAGE_TITLE = `For planners, venues and companies: ${APP_NAME}`;
 export const ORGANISERS_DESCRIPTION = `Event photo sharing for planners, venues and companies. Buy ${PACK_RANGE.fewest} or more events at once and save ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}%. Guests add photos with no app to install.`;
@@ -10,8 +10,8 @@ export const ORGANISERS_LEDE = "For planners, venues and companies. Guests scan 
 
 export const BUY_PACK = {
   title: "Buy more events,\npay less for each",
-  text: `Pay once and use them whenever you like. Each has every paid feature and is kept for ${PAID_KEPT_DAYS} days after its last day.`,
-  terms: `Pay once, on Stripe. Unused events never expire. Changed your mind? Get a full refund within ${PACK_REFUND_DAYS} days if you haven’t used any.`,
+  text: `Pay once and use them whenever you like. Each has room for ${formatCount(PAID_PHOTOS)} photos and every paid feature, and is kept for ${PAID_KEPT_DAYS} days after its last day.`,
+  terms: `Pay once, on Stripe. Unused events never expire. Changed your mind? Get a full refund within ${REFUND_DAYS} days if you haven’t used any.`,
 };
 
 export const COMPANY = {

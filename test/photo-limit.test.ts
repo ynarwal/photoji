@@ -3,7 +3,6 @@ import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
 import { plans } from "../src/features/plans";
-import { questions } from "../src/pages/landing-copy";
 import { signedGuestCookie } from "./guest-cookie";
 import { imageBytes, imageOfSize } from "./fake-images";
 
@@ -11,7 +10,9 @@ const ORIGIN = "https://example.com";
 const HOST_EMAIL = "photo-limit@example.com";
 const GUEST_ID = "11111111-1111-1111-1111-111111111111";
 const DIRECT_ENV: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "https://account.r2.example/bucket", R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
-const FREE_FULL = "This event is full, with 2,000 photos. The host can upgrade it or delete photos to make room.";
+const FREE_FULL = "This event is full. The host can make room for more photos.";
+const HOST_FREE_FULL = "This event is full. A free event has room for 200 photos. Upgrade it for room for 5,000, or delete photos you don’t need.";
+const HOST_PAID_FULL = "This event is full. A paid event has room for 5,000 photos. To add more, delete photos you don’t need.";
 
 let token = "";
 let eventId = 0;
@@ -78,76 +79,140 @@ const roomEmails = () =>
     .map((call): { subject: string; text: string } => JSON.parse(String((call[1] as RequestInit).body)))
     .filter((mail) => mail.subject === "Running out of room for photos: Party");
 
+const room = async (cookie = guestCookie()) => (await exports.default.fetch(`${ORIGIN}/e/${token}/photos/room`, { headers: { cookie } })).json();
+const statusesOf = async (uploads: Promise<Response>[]) => (await Promise.all(uploads)).map(({ status }) => status).sort();
+const times = <T>(count: number, make: () => T) => Array.from({ length: count }, make);
+
+async function sendFiles(id: string) {
+  for (const [kind, type] of [["original", "image/png"], ["thumb", "image/jpeg"], ["display", "image/jpeg"]] as const) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, imageBytes(type, [++size]));
+}
+
+const finishDirect = (id: string) => send(`/photos/direct/${id}`, null, guestCookie(), DIRECT_ENV);
+
 describe("how many photos an event can hold", () => {
   it.each([
-    ["free", 2_000, "2,000", "upgrade it or delete photos"],
-    ["guests_25", 2_500, "2,500", "upgrade it or delete photos"],
-    ["guests_50", 5_000, "5,000", "upgrade it or delete photos"],
-    ["guests_100", 50_000, "50,000", "delete photos"],
-    ["guests_250", 50_000, "50,000", "delete photos"],
-    ["guests_500", 50_000, "50,000", "delete photos"],
-  ])("takes the last photo that fits on %s and turns the next one away", async (plan, limit, shown, ways) => {
+    ["free", 200, HOST_FREE_FULL],
+    ["paid", 5_000, HOST_PAID_FULL],
+    ["guests_25", 5_000, HOST_PAID_FULL],
+    ["guests_500", 5_000, HOST_PAID_FULL],
+  ])("takes the last photo that fits on %s and turns the next one away", async (plan, limit, words) => {
     await addEvent(plan, limit - 1);
+    const host = await hostCookie();
+    expect(await room(host)).toMatchObject({ left: 1 });
     expect((await upload()).status).toBe(201);
+    expect(await countRows("photos")).toBe(limit);
+    expect(await room(host)).toMatchObject({ left: 0 });
     const refused = await upload();
     expect(refused.status).toBe(403);
-    expect(await refused.text()).toBe(`This event is full, with ${shown} photos. The host can ${ways} to make room.`);
+    expect(await refused.text()).toBe(FREE_FULL);
+    const refusedHost = await upload(undefined, host);
+    expect(refusedHost.status).toBe(403);
+    expect(await refusedHost.text()).toBe(words);
+    expect((await startDirect()).status).toBe(403);
     expect(await countRows("photos")).toBe(limit);
   });
 
+  it("holds to the limit when photos arrive together", async () => {
+    await addEvent("free", 195);
+    expect(await statusesOf(times(12, () => upload()))).toEqual([...times(5, () => 201), ...times(7, () => 403)]);
+    expect(await countRows("photos")).toBe(200);
+  });
+
+  it("holds to the limit when photos go straight to storage together", async () => {
+    await addEvent("paid", 4_997);
+    const started = await Promise.all(times(8, startDirect));
+    const taken = started.filter(({ status }) => status === 201);
+    expect(taken).toHaveLength(3);
+    expect(started.filter(({ status }) => status === 403)).toHaveLength(5);
+    expect(await room()).toMatchObject({ left: 0 });
+    expect((await upload()).status).toBe(403);
+    const ids = await Promise.all(taken.map(async (response) => ((await response.json()) as { id: string }).id));
+    for (const id of ids) await sendFiles(id);
+    expect(await statusesOf(ids.map(finishDirect))).toEqual([201, 201, 201]);
+    expect(await countRows("photos")).toBe(5_000);
+  });
+
+  it("holds to the limit when both kinds of upload arrive together", async () => {
+    await addEvent("free", 196);
+    const statuses = await statusesOf([...times(5, () => upload()), ...times(5, startDirect)]);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(4);
+    expect(((await countRows("photos")) ?? 0) + ((await countRows("pending_uploads")) ?? 0)).toBe(200);
+  });
+
   it("never fills an event made before pricing", async () => {
-    await addEvent("before_pricing", 2_000);
+    await addEvent("before_pricing", 5_000);
+    expect(await room()).toEqual({ left: null, canUpgrade: false });
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(0);
   });
 
-  it("turns the host's photos away too, and doesn't count a guest it turned away", async () => {
-    await addEvent("free", 2_000);
-    expect((await upload(undefined, await hostCookie())).status).toBe(403);
+  it("doesn't count a guest it turned away", async () => {
+    await addEvent("free", 200);
     expect((await upload()).status).toBe(403);
     expect(await countRows("event_guests")).toBe(0);
   });
 
   it("still takes a photo the event already has", async () => {
-    await addEvent("free", 1_999);
+    await addEvent("free", 199);
     const bytes = imageBytes("image/jpeg", [9, 9, 9]);
     expect((await upload(bytes)).status).toBe(201);
     expect((await upload(bytes)).status).toBe(201);
-    expect(await countRows("photos")).toBe(2_000);
+    expect(await countRows("photos")).toBe(200);
   });
 
-  it("has room again after an upgrade or a deleted photo", async () => {
-    await addEvent("free", 2_000);
-    await env.DB.prepare("DELETE FROM photos WHERE id = (SELECT id FROM photos WHERE event_id = ? LIMIT 1)").bind(eventId).run();
+  it("carries on with the photo it refused once the host upgrades", async () => {
+    await addEvent("free", 200);
+    const bytes = imageBytes("image/jpeg", [7, 7, 7]);
+    expect((await upload(bytes)).status).toBe(403);
+    expect(await room()).toEqual({ left: 0, canUpgrade: true });
+    await setPlan("paid");
+    expect(await room()).toEqual({ left: 4_800, canUpgrade: false });
+    expect((await upload(bytes)).status).toBe(201);
+    expect(await countRows("photos")).toBe(201);
+  });
+
+  it("keeps every photo of an event that went back to free, and takes a new one only once it is under 200", async () => {
+    await addEvent("free", 230);
+    expect(await room()).toEqual({ left: 0, canUpgrade: true });
+    expect((await upload()).status).toBe(403);
+    expect(await countRows("photos")).toBe(230);
+    await env.DB.prepare("DELETE FROM photos WHERE id IN (SELECT id FROM photos WHERE event_id = ? LIMIT 31)").bind(eventId).run();
     expect((await upload()).status).toBe(201);
     expect((await upload()).status).toBe(403);
-    await setPlan("guests_25");
-    expect((await upload()).status).toBe(201);
+    expect(await countRows("photos")).toBe(200);
   });
 
   it("counts photos on their way straight to storage, and lets one that started finish", async () => {
-    await addEvent("free", 1_999);
+    await addEvent("free", 199);
     const started = await startDirect();
     expect(started.status).toBe(201);
     const { id } = (await started.json()) as { id: string };
+    expect(await room()).toMatchObject({ left: 0 });
     const refused = await startDirect();
     expect(refused.status).toBe(403);
     expect(await refused.text()).toBe(FREE_FULL);
-    for (const [kind, type] of [["original", "image/png"], ["thumb", "image/jpeg"], ["display", "image/jpeg"]] as const) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, imageBytes(type));
-    expect((await send(`/photos/direct/${id}`, null, guestCookie(), DIRECT_ENV)).status).toBe(201);
-    expect(await countRows("photos")).toBe(2_000);
+    await sendFiles(id);
+    expect((await finishDirect(id)).status).toBe(201);
+    expect(await countRows("photos")).toBe(200);
   });
 
   it("forgets a direct upload that never finished within the hour", async () => {
-    await addEvent("free", 1_999);
+    await addEvent("free", 199);
     expect((await startDirect()).status).toBe(201);
     await env.DB.prepare("UPDATE pending_uploads SET created_at = ? WHERE event_id = ?").bind(Date.now() - 61 * 60_000, eventId).run();
+    expect(await room()).toMatchObject({ left: 1 });
     expect((await upload()).status).toBe(201);
+  });
+
+  it("names no limit before the event starts, when only a few photos fit whatever the plan", async () => {
+    await addEvent("free", 0);
+    await env.DB.prepare("UPDATE events SET event_date = '2099-06-01', just_me = 0 WHERE id = ?").bind(eventId).run();
+    expect(await room(await hostCookie())).toEqual({ left: null, canUpgrade: true });
   });
 });
 
 it("tells the host the event is full only when the last of the room is taken", async () => {
-  await addEvent("guests_25", 2_499);
+  await addEvent("free", 199);
   const cookie = await hostCookie();
   const hostPage = async () => (await exports.default.fetch(new Request(`https://example.com/host/events/${eventId}`, { headers: { cookie } }))).text();
   expect(await hostPage()).not.toContain('id="photos-full"');
@@ -157,33 +222,33 @@ it("tells the host the event is full only when the last of the room is taken", a
 
 describe("the email about running out of room", () => {
   it("goes to the host once per plan, at 80% of the limit", async () => {
-    await addEvent("free", 1_598);
+    await addEvent("free", 158);
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(0);
     expect((await upload()).status).toBe(201);
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(1);
-    expect(roomEmails()[0]!.text).toContain('"Party" has reached 1,600 photos, and your plan holds 2,000.');
+    expect(roomEmails()[0]!.text).toContain('"Party" has reached 160 photos, and a free event has room for 200.');
     expect(roomEmails()[0]!.text).toContain(`/host/events/${eventId}/upgrade`);
 
-    await setPlan("guests_25");
-    await addPhotos(400);
+    await setPlan("paid");
+    await addPhotos(3_900);
     expect((await upload()).status).toBe(201);
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(2);
-    expect(roomEmails()[1]!.text).toContain("your plan holds 2,500");
+    expect(roomEmails()[1]!.text).toContain("has reached 4,000 photos, and a paid event has room for 5,000.");
   });
 
-  it("offers no upgrade on the biggest plan", async () => {
-    await addEvent("guests_500", 40_000);
+  it("offers no upgrade on a paid event", async () => {
+    await addEvent("paid", 4_000);
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(1);
-    expect(roomEmails()[0]!.text).toContain("You’re on the biggest plan");
+    expect(roomEmails()[0]!.text).toContain("To make room, delete photos you don’t need.");
     expect(roomEmails()[0]!.text).not.toContain("/upgrade");
   });
 
   it("keeps the photo when the email fails, and tries again with the next one", async () => {
-    await addEvent("free", 1_600);
+    await addEvent("free", 160);
     vi.spyOn(console, "error").mockImplementation(() => {});
     sent.mockImplementation(async () => new Response("no", { status: 500 }));
     expect((await upload()).status).toBe(201);
@@ -194,7 +259,7 @@ describe("the email about running out of room", () => {
   });
 
   async function failFirstSend() {
-    await addEvent("free", 1_700);
+    await addEvent("free", 170);
     vi.spyOn(console, "error").mockImplementation(() => {});
     sent.mockImplementation(async () => new Response("no", { status: 500 }));
     expect((await upload()).status).toBe(201);
@@ -206,7 +271,7 @@ describe("the email about running out of room", () => {
     await failFirstSend();
     await plans.everyFiveMinutes!(env);
     expect(roomEmails()).toHaveLength(1);
-    expect(roomEmails()[0]!.text).toContain("your plan holds 2,000");
+    expect(roomEmails()[0]!.text).toContain("a free event has room for 200");
     await plans.everyFiveMinutes!(env);
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(1);
@@ -230,17 +295,10 @@ describe("the email about running out of room", () => {
     expect(roomEmails()).toHaveLength(1);
   });
 
-  it("isn't sent about the old plan when the event moved to a bigger one before the five-minute job", async () => {
+  it("isn't sent about the old plan when the event was paid for before the five-minute job", async () => {
     await failFirstSend();
-    await setPlan("guests_25");
+    await setPlan("paid");
     await plans.everyFiveMinutes!(env);
     expect(roomEmails()).toHaveLength(0);
   });
-});
-
-it("says how many photos an event holds in the questions on the landing page", () => {
-  const answer = questions("usd").find(([question]) => question === "Is there a limit on uploads?")?.[1];
-  expect(answer).toBe(
-    "Each photo can be up to 25 MB. An event holds up to 2,000 photos if it’s free or 2,500 to 50,000 if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour.",
-  );
 });

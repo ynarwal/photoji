@@ -1,5 +1,5 @@
-import { capitalised, formatEventDate } from "../../core/html";
-import { GUEST_LIMITS, guestRange } from "../plans";
+import { formatEventDate } from "../../core/html";
+import { parsePlan, planName } from "../plans";
 import { Swatches, TextField, counted, savedOn } from "./parts";
 import type { SavedTheme, SiteEvent, SiteHostname } from "./site-details";
 
@@ -147,10 +147,9 @@ function RestoreForm({ path, version }: { path: string; version: number }) {
   );
 }
 
-function planName(plan: string): string {
-  if (plan === "free") return "Free";
-  const limit = Object.entries(GUEST_LIMITS).find(([name]) => name === plan)?.[1];
-  return limit ? capitalised(guestRange(limit)) : "Before pricing";
+function planLabel(plan: string): string {
+  const known = parsePlan(plan);
+  return (known && planName(known)) ?? "Before pricing";
 }
 
 export function EventsCard({ events }: { events: SiteEvent[] }) {
@@ -176,7 +175,7 @@ function EventItem({ event }: { event: SiteEvent }) {
       <span class="text">
         {event.name}
         <small>
-          {formatEventDate(event.event_date)} · {planName(event.plan)} · {counted(event.photos, "photo", "photos")}
+          {formatEventDate(event.event_date)} · {planLabel(event.plan)} · {counted(event.photos, "photo", "photos")}
         </small>
         <small>Made by {event.host_email}</small>
       </span>

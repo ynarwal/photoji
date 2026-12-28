@@ -1,27 +1,5 @@
 import type { Plan } from "../../../core/event";
-import { parsePlan } from "../tiers";
-
-export type LimitEmailClaim =
-  | { kind: "near"; eventId: number }
-  | { kind: "past"; eventId: number }
-  | { kind: "tier"; eventId: number; plan: Plan };
-
-// Undoes a claim whose email failed to send, and marks the event so the five-minute job claims and tries it again
-// even when no other guest arrives.
-export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promise<void> {
-  const now = Date.now();
-  if (claim.kind === "tier") {
-    await env.DB.prepare("UPDATE events SET tier_limit_emailed_plan = NULL, limit_email_failed_at = ?3 WHERE id = ?1 AND tier_limit_emailed_plan = ?2")
-      .bind(claim.eventId, claim.plan, now)
-      .run();
-    return;
-  }
-  if (claim.kind === "near") {
-    await env.DB.prepare("UPDATE events SET near_limit_emailed_at = NULL, limit_email_failed_at = ?2 WHERE id = ?1").bind(claim.eventId, now).run();
-    return;
-  }
-  await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL, limit_email_failed_at = ?2 WHERE id = ?1").bind(claim.eventId, now).run();
-}
+import { parsePlan } from "../plan";
 
 const RETRY_BATCH = 50;
 

@@ -2,7 +2,7 @@ import { clientScriptUrl } from "../core/client-scripts";
 import { ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, raw, safeHtml } from "../core/html";
 import { Layout, renderPage } from "../core/layout";
 import { demoPath } from "../features/demo";
-import { PackPicker, START_PACK, type Currency } from "../features/plans";
+import { PackPicker, START_COUNT, type Currency } from "../features/plans";
 import { COMPANY_DEMO_CSS, CompanyLooks, CompanyPhone } from "./company-demo";
 import { eventFan } from "./event-fan";
 import { siteFooter } from "./landing";
@@ -42,7 +42,7 @@ function BuyPack({ currency, isHost }: Visitor) {
       <div class="offer-words">
         <h2 id="packs-title">{BUY_PACK.title}</h2>
         <p>{BUY_PACK.text}</p>
-        <PackPicker currency={currency} start={START_PACK} isSignedIn={isHost} />
+        <PackPicker currency={currency} start={START_COUNT} isSignedIn={isHost} />
         <p class="terms">{BUY_PACK.terms}</p>
       </div>
       {raw(eventFan())}

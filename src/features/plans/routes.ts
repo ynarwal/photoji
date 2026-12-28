@@ -1,25 +1,16 @@
 import { Hono } from "hono";
 import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
-import { badRequest, requestCountry } from "../../core/html";
+import { badRequest, formatCount, requestCountry } from "../../core/html";
 import { ownedEventGate, sessionEmail, sessionHash, type OwnedEvent } from "../../core/host-session";
-import {
-  addPackCredits,
-  findCreditSession,
-  findPackCredits,
-  recordReturn,
-  refundCredits,
-  refundEventPayment,
-  spendPackCredit,
-  upgradeEvent,
-  type RecordedPayment,
-} from "./queries";
+import { addPackCredits, findCreditSession, findPackCredits, recordEarlyRefund, recordReturn, refundCredits, refundEventPayment, spendPackCredit, upgradeEvent, type RefundedPayment } from "./queries";
 import { checkoutCurrency, readForm, refundFailed, toCheckout, unknownCurrency } from "./checkout-form";
-import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, packMetadata, type PackPurchase, type Payment } from "./stripe";
+import { eventMetadata, findCheckout, isSignedByStripe, openCheckout, packMetadata, parseFullRefund, parsePurchase, refundCheckout, type FullRefund, type Payment } from "./stripe";
+import { findRefundablePayment } from "./event-refunds/queries";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
-import { packCost, parsePack, START_PACK } from "./packs";
-import { currencyFor, currentTier, guestRange, PACK_REFUND_DAYS, price, upgradeOffers } from "./tiers";
+import { packCost, parsePackCount, START_COUNT } from "./packs";
+import { canUpgrade, PAID_PHOTOS } from "./plan";
+import { currencyFor, EVENT_PRICES, price, REFUND_DAYS } from "./prices";
 import { packsPage } from "./packs-page";
-import type { Plan } from "../../core/event";
 
 const PACKS_PATH = "/host/packs";
 const BACK_TO_PACKS = { path: PACKS_PATH, label: "Back to event packs" };
@@ -27,193 +18,181 @@ const BACK_TO_PACKS = { path: PACKS_PATH, label: "Back to event packs" };
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${HOST_EVENT_BASE_PATH}/upgrade`, ownedEventGate(), (c) => startCheckout(c.req.raw, c.env, c.var.event));
-routes.post(`${HOST_EVENT_BASE_PATH}/use-prepaid`, ownedEventGate(), (c) => usePrepaidEvent(c.req.raw, c.env, c.var.event));
+routes.post(`${HOST_EVENT_BASE_PATH}/use-prepaid`, ownedEventGate(), (c) => usePrepaidEvent(c.env, c.var.event));
+routes.post(`${HOST_EVENT_BASE_PATH}/refund`, ownedEventGate(), (c) => refundEvent(c.env, c.var.event));
 routes.get(PACKS_PATH, (c) => showPacks(c.req.raw, c.env));
 routes.post(PACKS_PATH, (c) => buyPack(c.req.raw, c.env));
 routes.post(`${PACKS_PATH}/refund`, (c) => refundPack(c.req.raw, c.env));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
 
-async function formField(request: Request, name: string): Promise<unknown> {
-  return (await readForm(request))?.get(name);
+function seeOther(location: string): Response {
+  return new Response(null, { status: 303, headers: { location } });
 }
 
 // The plan changes later, when Stripe's signed webhook confirms payment.
 async function startCheckout(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const form = await readForm(request);
-  const tier = upgradeOffers(event.plan).find((offer) => offer.plan === form?.get("tier"));
-  if (!tier) return badRequest("Please pick a guest tier above this event’s plan.");
-  const currency = checkoutCurrency(form, request);
+  if (!canUpgrade(event.plan)) return badRequest("This event is already paid for.");
+  const currency = checkoutCurrency(await readForm(request), request);
   if (!currency) return unknownCurrency();
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
   const checkoutUrl = await openCheckout(env, {
     email: event.signed_in_email,
-    cents: tier.due[currency],
+    cents: EVENT_PRICES[currency],
     currency,
-    name: `Photo event for ${guestRange(tier.guests)}`,
-    successUrl: `${eventUrl}?checkout=done&tier=${tier.plan}`,
+    name: `Photo event, up to ${formatCount(PAID_PHOTOS)} photos`,
+    successUrl: `${eventUrl}?checkout=done`,
     cancelUrl: eventUrl,
-    metadata: { event_id: String(event.id), plan: tier.plan },
+    metadata: eventMetadata(event.id),
     reference: String(event.id),
   });
-  return toCheckout(checkoutUrl, { path: `/host/events/${event.id}/upgrade`, label: "Back to the prices" });
+  return toCheckout(checkoutUrl, { path: `/host/events/${event.id}/upgrade`, label: "Back to the price" });
 }
 
-async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const tier = currentTier(await formField(request, "tier"));
-  if (!tier) return badRequest("Please pick which prepaid event to use.");
-  const isBigEnough = !upgradeOffers(event.plan).some((offer) => offer.plan === tier.plan);
-  if (isBigEnough) return badRequest("This event already has room for that many guests.");
-  const outcome = await spendPackCredit(env, event.id, event.signed_in_email, tier);
+async function usePrepaidEvent(env: Env, event: OwnedEvent): Promise<Response> {
+  if (!canUpgrade(event.plan)) return badRequest("This event is already paid for.");
+  const outcome = await spendPackCredit(env, event.id, event.signed_in_email);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?checkout=prepaid` } });
+  return seeOther(`/host/events/${event.id}?checkout=prepaid`);
+}
+
+// Stripe refunds a payment only once, so a second tap can't give back more than was paid.
+async function refundEvent(env: Env, event: OwnedEvent): Promise<Response> {
+  const payment = await findRefundablePayment(env, event.id, Date.now());
+  if (!payment) return badRequest(`This event can’t be refunded. An event is refunded only within ${REFUND_DAYS} days of paying for it.`);
+  const paymentIntent = await refundCheckout(env, payment.sessionId, payment.paymentIntent);
+  const eventPath = `/host/events/${event.id}`;
+  if (!paymentIntent) return refundFailed("your event", "Your event is still paid for.", { path: eventPath, label: "Back to your event" });
+  logEventRefund(await refundEventPayment(env, paymentIntent));
+  return seeOther(`${eventPath}?refunded`);
 }
 
 async function showPacks(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const picked = parsePack(url.searchParams.get("events"), url.searchParams.get("tier"));
-  const next = picked ? `${PACKS_PATH}?events=${picked.events}&tier=${picked.tier.plan}` : PACKS_PATH;
+  const picked = parsePackCount(url.searchParams.get("events"));
+  const next = picked ? `${PACKS_PATH}?events=${picked}` : PACKS_PATH;
   const toLogin = () => Response.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, url).href, 302);
   const boughtSession = url.searchParams.get("bought");
   const tokenHash = await sessionHash(request);
   if (tokenHash === null) return toLogin();
-  const [email, { sizes: credits, arrived }, refundable] = await Promise.all([
+  const [email, credits, refundable] = await Promise.all([
     sessionEmail(request, env),
     findPackCredits(env, tokenHash, boughtSession),
     findRefundablePacks(env, tokenHash, Date.now()),
   ]);
   if (!email) return toLogin();
   const isRefunded = url.searchParams.get("refunded") !== null;
-  const returning = boughtSession === null ? null : { arrived };
-  return packsPage({ email, currency: currencyFor(requestCountry(request)), start: picked ?? START_PACK, credits, refundable, returning, isRefunded });
+  return packsPage({ email, currency: currencyFor(requestCountry(request)), start: picked ?? START_COUNT, credits, refundable, isReturning: boughtSession !== null, isRefunded });
 }
 
 // The credits come out before Stripe is asked, so none can be spent meanwhile, and go back if Stripe refuses.
 async function refundPack(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const sessionId = await formField(request, "pack");
+  const sessionId = (await readForm(request))?.get("pack");
   const claim = typeof sessionId === "string" && sessionId ? await claimPackRefund(env, email, sessionId, Date.now()) : null;
-  if (!claim) return badRequest(`This pack can’t be refunded. A pack is refunded only within ${PACK_REFUND_DAYS} days and before any of its events are used.`);
+  if (!claim) return badRequest(`This pack can’t be refunded. A pack is refunded only within ${REFUND_DAYS} days and before any of its events are used.`);
   const paymentIntent = await refundCheckout(env, claim.sessionId, claim.paymentIntent);
   if (!paymentIntent) {
     await releasePackRefund(env, claim);
-    return refundFailed(BACK_TO_PACKS);
+    return refundFailed("your pack", "Your events are still here.", BACK_TO_PACKS);
   }
   await refundCredits(env, claim.sessionId, paymentIntent);
-  return new Response(null, { status: 303, headers: { location: `${PACKS_PATH}?refunded` } });
+  return seeOther(`${PACKS_PATH}?refunded`);
 }
 
 async function buyPack(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
   const form = await readForm(request);
-  const pack = parsePack(form?.get("events"), form?.get("tier"));
-  if (!pack) return badRequest("Please reload the page, then pick how many events you want and how many guests each one is for.");
+  const events = parsePackCount(form?.get("events"));
+  if (!events) return badRequest("Please reload the page, then pick how many events you want.");
   const currency = checkoutCurrency(form, request);
   if (!currency) return unknownCurrency();
   const packsUrl = `${new URL(request.url).origin}${PACKS_PATH}`;
   const checkoutUrl = await openCheckout(env, {
     email,
-    cents: packCost(pack, currency).total,
+    cents: packCost(events, currency).total,
     currency,
-    name: `Pack of ${pack.events} photo events for ${guestRange(pack.tier.guests)} each`,
+    name: `Pack of ${events} photo events, up to ${formatCount(PAID_PHOTOS)} photos each`,
     // Stripe fills in the session id, which is how the page knows whether this pack has arrived.
     successUrl: `${packsUrl}?bought={CHECKOUT_SESSION_ID}`,
     cancelUrl: packsUrl,
-    metadata: packMetadata(pack, email),
+    metadata: packMetadata(events, email),
   });
   return toCheckout(checkoutUrl, BACK_TO_PACKS);
 }
 
-// Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.
-function paymentProblem({ sessionId, eventId, tier, amount, currency }: Payment, planBefore: Plan | null): string | null {
-  const paid = `${sessionId} for event ${eventId} paid ${price(amount, currency)} for ${tier.plan}`;
-  if (planBefore === null) return `payment ${paid}, but the event no longer exists`;
-  const offer = upgradeOffers(planBefore).find((candidate) => candidate.plan === tier.plan);
-  if (!offer) return `payment ${paid}, but the plan stayed ${planBefore}`;
-  const due = offer.due[currency];
-  if (amount > due) return `payment ${paid}, more than the ${price(due, currency)} due from ${planBefore}`;
-  return null;
-}
-
+// Stripe also sends the payments of other sites that share the account. Those are answered 204 and change nothing.
 async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   const body = await request.text();
   const isSigned = await isSignedByStripe(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET, Date.now());
   if (!isSigned) return new Response("Bad signature", { status: 400, headers: { "content-type": "text/plain" } });
   const refund = parseFullRefund(body);
-  if (refund) return applyRefund(env, refund.paymentIntent);
+  if (refund) return applyRefund(env, refund);
   const purchase = parsePurchase(body);
-  if (purchase?.kind === "unread-pack") return refuseUnreadPack(purchase.sessionId);
-  if (purchase?.kind === "pack") await applyPack(env, purchase);
+  if (purchase?.kind === "unread") return refuseUnread(purchase.sessionId);
   if (purchase?.kind === "event") return applyPayment(env, purchase);
+  if (purchase?.kind === "pack") await addPackCredits(env, purchase);
   return new Response(null, { status: 204 });
 }
 
-// A refunded pack loses its unused credits, and a refunded event payment moves its event back to the plan it had before.
-// A refund Stripe couldn't tell us about answers 500, so Stripe retries it.
-async function applyRefund(env: Env, paymentIntent: string): Promise<Response> {
+function askToRetry(reason: string): Response {
+  return new Response(reason, { status: 500, headers: { "content-type": "text/plain" } });
+}
+
+function logEventRefund(refunded: RefundedPayment | null): void {
+  if (refunded?.outcome === "moved-back") console.log(`refund of ${refunded.sessionId} moved event ${refunded.eventId} back from ${refunded.from} to ${refunded.to}`);
+  if (refunded?.outcome === "plan-kept") {
+    console.warn(`refund of ${refunded.sessionId} left event ${refunded.eventId} on ${refunded.eventPlan}, because it has moved on from the ${refunded.bought} this payment bought`);
+  }
+}
+
+// A refunded pack loses its unused credits, and a refunded event payment moves its event back to free.
+// A payment we have recorded is ours whatever its mark, so one made before a change of address can still be refunded.
+async function applyRefund(env: Env, { paymentIntent, mayBeOurs }: FullRefund): Promise<Response> {
+  const done = new Response(null, { status: 204 });
   const creditSession = await findCreditSession(env, paymentIntent);
-  const eventPayment = creditSession ? null : await refundEventPayment(env, paymentIntent);
-  if (eventPayment?.outcome === "moved-back") console.log(`refund of ${eventPayment.sessionId} moved event ${eventPayment.eventId} back from ${eventPayment.from} to ${eventPayment.to}`);
-  if (eventPayment?.outcome === "plan-kept") {
-    console.warn(`refund of ${eventPayment.sessionId} left event ${eventPayment.eventId} on ${eventPayment.eventPlan}, because it has moved on from the ${eventPayment.bought} this payment bought`);
-  }
-  if (eventPayment) return new Response(null, { status: 204 });
-  const sessionId = creditSession ?? (await findCreditCheckout(env, paymentIntent));
-  if (sessionId === "failed") return new Response("Refund lookup failed", { status: 500, headers: { "content-type": "text/plain" } });
-  if (sessionId) {
-    const removed = await refundCredits(env, sessionId, paymentIntent);
-    console.log(`refund of ${sessionId} removed ${removed} unused credits`);
-  }
+  if (creditSession) return removeCredits(env, creditSession, paymentIntent);
+  const eventPayment = await refundEventPayment(env, paymentIntent);
+  logEventRefund(eventPayment);
+  if (eventPayment || !mayBeOurs) return done;
+  const checkout = await findCheckout(env, paymentIntent);
+  if (checkout === "failed") return askToRetry("Refund lookup failed");
+  if (checkout?.bought === "pack") return removeCredits(env, checkout.sessionId, paymentIntent);
+  if (checkout?.bought === "event") await recordEarlyRefund(env, checkout.sessionId, paymentIntent);
+  return done;
+}
+
+async function removeCredits(env: Env, sessionId: string, paymentIntent: string): Promise<Response> {
+  const removed = await refundCredits(env, sessionId, paymentIntent);
+  console.log(`refund of ${sessionId} removed ${removed} unused credits`);
   return new Response(null, { status: 204 });
 }
 
 // Answers 500 so Stripe sends it again for three days, by when a version that can read it may be live.
-function refuseUnreadPack(sessionId: string): Response {
-  console.error(`pack ${sessionId} was paid, but its size, count, amount or currency isn't one we sell, so no events were added`);
-  return new Response("Unknown pack", { status: 500, headers: { "content-type": "text/plain" } });
+function refuseUnread(sessionId: string): Response {
+  console.error(`payment ${sessionId} was made here, but this version can't read what it bought, so Stripe will send it again`);
+  return askToRetry("Unknown purchase");
 }
 
-async function applyPack(env: Env, purchase: PackPurchase): Promise<void> {
-  const { sessionId, pack, due, amount, currency } = purchase;
-  const paid = `pack ${sessionId} of ${pack.events} for ${pack.tier.plan} paid ${price(amount, currency)}`;
-  if (amount < due) {
-    console.warn(`${paid}, less than its ${price(due, currency)}, so no events were added`);
-    return;
-  }
-  if (amount > due) console.warn(`${paid}, more than its ${price(due, currency)}`);
-  await addPackCredits(env, purchase);
-}
-
-// The whole payment when it bought nothing, or what it cost over the difference that was due.
-function centsOwedBack({ amount, tier, currency }: Payment, { planBefore, isApplied }: RecordedPayment): number {
-  const boughtNothing = planBefore === null || isApplied === false;
-  if (boughtNothing) return amount;
-  if (isApplied === null) return 0;
-  const due = upgradeOffers(planBefore).find((offer) => offer.plan === tier.plan)?.due[currency];
-  return due === undefined ? 0 : Math.max(0, amount - due);
-}
-
-// Gives back money the host shouldn't have paid: a second payment for a plan the event already has, one for an event that is gone,
-// or the full price where only the difference was due. A refund Stripe refused answers 500, so Stripe sends the webhook again.
+// Gives back money that bought nothing: a second payment for an event that is already paid for, or one for an event that is gone.
+// A refund Stripe refused answers 500, so Stripe sends the webhook again.
 async function applyPayment(env: Env, payment: Payment): Promise<Response> {
   const done = new Response(null, { status: 204 });
-  const recorded = await upgradeEvent(env, payment);
-  const problem = recorded.isNew || recorded.planBefore === null ? paymentProblem(payment, recorded.planBefore) : null;
-  if (problem) console.warn(problem);
-  const cents = centsOwedBack(payment, recorded);
-  if (cents === 0 || recorded.isReturned) return done;
-  const owed = `payment ${payment.sessionId} for event ${payment.eventId} is owed ${price(cents, payment.currency)} back`;
+  const { planBefore, isApplied, isGivenBack } = await upgradeEvent(env, payment);
+  const boughtNothing = planBefore === null || isApplied === false;
+  if (!boughtNothing || isGivenBack) return done;
+  const problem = `payment ${payment.sessionId} of ${price(payment.amount, payment.currency)} for event ${payment.eventId} bought nothing`;
   if (!payment.paymentIntent) {
-    console.error(`${owed}, but Stripe named no payment to refund, so refund it by hand`);
+    console.error(`${problem}, and Stripe named no payment to refund, so refund it by hand`);
     return done;
   }
-  const refunded = await refundCheckout(env, payment.sessionId, payment.paymentIntent, cents);
+  const refunded = await refundCheckout(env, payment.sessionId, payment.paymentIntent);
   if (!refunded) {
-    console.error(`${owed}, and the refund failed, so Stripe will retry the webhook`);
-    return new Response("Refund not made", { status: 500, headers: { "content-type": "text/plain" } });
+    console.error(`${problem}, and the refund failed, so Stripe will send the webhook again`);
+    return askToRetry("Refund not made");
   }
-  await recordReturn(env, payment.sessionId, cents);
-  console.log(`${owed}, and it was refunded`);
+  await recordReturn(env, payment.sessionId, payment.amount);
+  console.log(`${problem}, so it was refunded`);
   return done;
 }

@@ -1,22 +1,20 @@
 import type { Hono } from "hono";
 import type { Child } from "hono/jsx";
 import type { EarlyStart, SeenEvent } from "./early-reads";
-import type { Plan } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
 import type { Setting } from "./setting";
 
 // What a feature adds to the host event page. The page places each part in FEATURES order.
 export type HostEventPageParts = {
   css?: string;
-  guestCountInHeader?: (event: OwnedEvent, counted: number, plainCount: string) => string;
-  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number, spots?: HostEventPageSpots[]) => Child;
-  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number, spots?: HostEventPageSpots[]) => Child;
+  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) => Child;
+  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) => Child;
   guestPageNote?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Setting | null;
   sheetAfterJoin?: (event: OwnedEvent) => Child;
   settingBeforeJustMe?: (event: OwnedEvent) => Setting | null;
   sheetBeforeJustMe?: (event: OwnedEvent) => Child;
-  sheet?: (event: OwnedEvent, url: URL, country: string | undefined, spots?: HostEventPageSpots[]) => Child;
+  sheet?: (event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) => Child;
   load?: (env: Env, event: OwnedEvent) => { statement: D1PreparedStatement; render: (result: D1Result) => HostEventPageSpots } | null;
 };
 
@@ -25,11 +23,11 @@ export type HostEventPageSpots = {
   cardAfterShare?: Child;
   sheetAtEnd?: Child;
   joinSheetSection?: Child;
-  prepaidEvents?: PrepaidEvents[];
+  plan?: PlanUse;
 };
 
-// The host's unused events of one size, bought in packs, that would upgrade this event.
-export type PrepaidEvents = { plan: Plan; guests: number; packs: number };
+// prepaidLeft counts the host's unused events from packs. refundDaysLeft is null when the event's payment can't be refunded.
+export type PlanUse = { photos: number; prepaidLeft: number; refundDaysLeft: number | null };
 
 export type EventPageViewer = { event: SeenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
 
@@ -49,18 +47,10 @@ export type EventPageParts = {
   load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots } | null;
 };
 
-export type Announcements = {
-  guestContributed: { eventId: number };
-};
-
-export type Emit = <Name extends keyof Announcements>(name: Name, payload: Announcements[Name]) => void;
-
-export type Reactions = { [Name in keyof Announcements]?: (env: Env, payload: Announcements[Name]) => Promise<void> };
-
-// src/index.ts puts every feature's page parts on c.var, and an emit that runs their reactions, since only it may read the registry.
+// src/index.ts puts every feature's page parts on c.var, since only it may read the registry.
 export type AppEnv = {
   Bindings: Env;
-  Variables: { hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[]; emit: Emit; isInviteForm?: boolean };
+  Variables: { hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[]; isInviteForm?: boolean };
 };
 
 // What eventGate puts on c.var: the event for the handlers after it, or whether its refusal is the invite email form.
@@ -85,7 +75,6 @@ export type Feature = FeatureRoutes & {
   css?: string;
   hostEventPage?: HostEventPageParts;
   eventPage?: EventPageParts;
-  on?: Reactions;
   scheduled?: (env: Env) => Promise<void>;
   everyFiveMinutes?: (env: Env) => Promise<void>;
 };

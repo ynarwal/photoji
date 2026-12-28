@@ -21,7 +21,6 @@ export type NewPhoto = {
   originalBytes: number;
   albumId: number | null;
   pending: boolean;
-  held: Promise<boolean>;
   flag: Promise<Flag | null>;
   contentHash: string | null;
   width: number | null;
@@ -40,7 +39,7 @@ export function photoKeys(eventId: number, id: string): { original: string; thum
 
 function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
   return env.DB.prepare(
-    `SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, photos.awaiting_original, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2 AND ${IS_PHOTO_SQL}`,
+    `SELECT photos.approved, photos.guest_id, photos.content_type, photos.awaiting_original, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2 AND ${IS_PHOTO_SQL}`,
   )
     .bind(id, eventId, guestId)
     .first<PreloadedPhoto & RevealColumns>();
@@ -67,7 +66,7 @@ export async function viewablePhoto(request: Request, env: Env, event: OpenEvent
       : await findPhotoAccess(env, event.id, id, gid);
   if (!photo) return null;
   const allowed = new CheckedPhoto(event.id, id, photo.content_type, photo.awaiting_original === 1);
-  const isPublic = photo.approved === 1 && photo.held === 0 && isRevealed(parseReveal(photo));
+  const isPublic = photo.approved === 1 && isRevealed(parseReveal(photo));
   if (isPublic) return allowed;
   const isUploader = gid !== null && gid === photo.guest_id;
   if (isUploader || photo.is_co_uploader === 1) return allowed;
@@ -124,6 +123,21 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
   return copyStatement(env, eventId, contentHash).first<PhotoCopy>();
 }
 
+// The photos an event holds and those on their way straight to R2, as SQL. eventId and since are parameters such as ?1.
+export function roomTakenSql(eventId: string, since: string): string {
+  return `((SELECT COUNT(*) FROM photos WHERE event_id = ${eventId} AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ${eventId} AND created_at > ${since} AND room_freed_at IS NULL))`;
+}
+
+export async function roomTaken(env: Env, eventId: number, since: number): Promise<number> {
+  const taken = await env.DB.prepare(`SELECT ${roomTakenSql("?1", "?2")} AS taken`).bind(eventId, since).first<number>("taken");
+  return taken ?? 0;
+}
+
+// Guests are counted for the host's page and emails, never for the price.
+export async function countGuest(env: Env, eventId: number, guestId: string): Promise<void> {
+  await env.DB.prepare("INSERT OR IGNORE INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, guestId, Date.now()).run();
+}
+
 // A NULL parameter makes a read match nothing, so all three always run in one batch.
 // eventPhotos includes photos still on their way straight to R2. It can be out of date by the time the photo is saved, so the inserts check for room again.
 export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
@@ -134,7 +148,7 @@ export function checkStatements(env: Env, eventId: number, limitGuestId: string 
   return [
     env.DB.prepare(
       `SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
-        (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3 AND room_freed_at IS NULL) AS eventPhotos`,
+        ${roomTakenSql("?1", "?3")} AS eventPhotos`,
     ).bind(eventId, limitGuestId, since),
     env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
@@ -176,14 +190,14 @@ class AlreadyFinished extends Error {}
 async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just stored" | "pending upload"): Promise<PhotoCopy | "full" | null> {
   const files = Object.values(photoKeys(photo.eventId, photo.id));
   try {
-    const [flag, isHeld] = await Promise.all([photo.flag, photo.held]);
+    const flag = await photo.flag;
     const isApproved = !photo.pending && flag === null;
     const [inserted, , taken] = await env.DB.batch([
       env.DB.prepare(
-        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held, flag)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15 WHERE (?18 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
-            AND (?16 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?17 AND room_freed_at IS NULL) + 1 <= ?16)`,
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, isHeld ? 1 : 0, flag, room.limit, room.since, source === "pending upload" ? 1 : 0),
+        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, flag)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14 WHERE (?17 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
+            AND (?15 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR ${roomTakenSql("?2", "?16")} < ?15)`,
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
       ...(source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : []),
     ]);
@@ -253,9 +267,4 @@ export async function addUploader(env: Env, photoId: string, eventId: number, gu
     env.DB.prepare("SELECT album_id FROM photos WHERE id = ? AND event_id = ?").bind(photoId, eventId),
   ]);
   return photos?.results[0]?.album_id ?? null;
-}
-
-// Shows everyone a photo that was held because the guest who added it first was past the plan's limit.
-export async function releaseHeld(env: Env, photoId: string, eventId: number): Promise<void> {
-  await env.DB.prepare("UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE id = ? AND event_id = ? AND held = 1").bind(photoId, eventId).run();
 }

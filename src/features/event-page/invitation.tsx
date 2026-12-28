@@ -1,4 +1,4 @@
-import { FREE_LIMIT } from "../plans";
+import { FREE_PHOTOS } from "../plans";
 
 // Drawn photos from the sample event, never this event's own.
 const SAMPLE_PHOTOS = ["08", "01", "15"].map((number) => `/e/demo/photos/00000000-0000-4000-8000-0000000000${number}/thumb`);
@@ -13,7 +13,7 @@ export function CreateEventInvitation({ isShown }: { isShown: boolean }) {
         ))}
       </div>
       <h2 id="create-event-title">Planning something too?</h2>
-      <p>Make a page like this for your own event. It’s free for up to {FREE_LIMIT} guests.</p>
+      <p>Make a page like this for your own event. It’s free for up to {FREE_PHOTOS} photos.</p>
       <a class="start" href="/host/new" target="_blank" rel="noopener">
         Create an event
       </a>

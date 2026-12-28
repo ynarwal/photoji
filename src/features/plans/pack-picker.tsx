@@ -1,24 +1,18 @@
-import { capitalised } from "../../core/html";
-import { PACK_COUNTS, PACK_DISCOUNTS, packCost, percentOff, type Pack, type PackCount } from "./packs";
-import { guestCount, guestRange, PAID_TIERS, price, type Currency, type Tier } from "./tiers";
+import { PACK_COUNTS, PACK_DISCOUNTS, packCost, percentOff, type PackCount } from "./packs";
+import { price, type Currency } from "./prices";
 
-type PackPickerProps = { currency: Currency; start: Pack; isSignedIn: boolean };
+type PackPickerProps = { currency: Currency; start: PackCount; isSignedIn: boolean };
 
 // Signed out, the choice goes in the address, so signing in can bring it back.
 export function PackPicker({ currency, start, isSignedIn }: PackPickerProps) {
   return (
     <form method={isSignedIn ? "post" : "get"} action="/host/packs" class="picker">
       {isSignedIn ? <input type="hidden" name="currency" value={currency} /> : null}
-      <CountSlider start={start.events} />
-      <CountChoices start={start.events} />
-      <SizeChoices start={start.tier} />
+      <CountSlider start={start} />
+      <CountChoices start={start} />
       <div class="quotes">
         {PACK_COUNTS.map((events) => (
-          <div class={`count of-${events}`}>
-            {PAID_TIERS.map((tier) => (
-              <Quote events={events} tier={tier} currency={currency} />
-            ))}
-          </div>
+          <Quote events={events} currency={currency} />
         ))}
       </div>
       <p class="settled-quote" role="status"></p>
@@ -78,26 +72,10 @@ function CountChoices({ start }: { start: PackCount }) {
   );
 }
 
-function SizeChoices({ start }: { start: Tier }) {
+function Quote({ events, currency }: { events: PackCount; currency: Currency }) {
+  const { each, total, saved } = packCost(events, currency);
   return (
-    <fieldset class="guests">
-      <legend>Guests at each event, at most</legend>
-      <div class="choices">
-        {PAID_TIERS.map((tier) => (
-          <label>
-            <input type="radio" name="tier" value={tier.plan} checked={tier.plan === start.plan} aria-label={capitalised(guestRange(tier.guests))} />
-            {guestCount(tier.guests)}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function Quote({ events, tier, currency }: { events: PackCount; tier: Tier; currency: Currency }) {
-  const { each, total, saved } = packCost({ events, tier }, currency);
-  return (
-    <p class={`quote of-${tier.plan}`}>
+    <p class={`quote count of-${events}`}>
       <b>{price(total, currency)}</b> <span>once. That’s {price(each, currency)} an event, and you save {price(saved, currency)}.</span>
     </p>
   );

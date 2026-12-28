@@ -1,21 +1,31 @@
-import type { Feature, HostEventPageSpots } from "../../core/feature";
-import { emailHostAtLimits, retryFailedLimitEmails } from "./limits";
+import type { Feature, HostEventPageSpots, PlanUse } from "../../core/feature";
+import type { OwnedEvent } from "../../core/host-session";
+import { retryFailedLimitEmails } from "./limits";
 import { routes } from "./routes";
-import { planPageStatement, storedPhotos, unusedCredits } from "./host-page/queries";
-import { showHeldPhotosOnBiggestEvents } from "./queries";
-import { checkoutReturn, currencyFor, PHOTO_LIMITS, planComesFirst, planLine, upgradeOffers } from "./tiers";
-import { PhotosFullCard, UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "./views";
+import { planUse, planUseStatement } from "./host-page/queries";
+import { checkoutReturn, planComesFirst } from "./plan";
+import { currencyFor } from "./prices";
+import { PlanCard, RefundSheet, UPGRADE_CSS, UpgradeSheet } from "./views";
 
 export { findPackCredits } from "./queries";
-export { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit } from "./limits";
-export { BIG_TIER, currencyFor, FREE_LIMIT, GUEST_LIMITS, guestCount, HELD_PAST, guestRange, guestRoom, MOST_PHOTOS, namedPhotos, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, planName, prepaidLine, price, priceList, upgradeOffers, type Currency } from "./tiers";
+export { emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit } from "./limits";
+export { canUpgrade, FREE_PHOTOS, PAID_PHOTOS, parsePlan, photoLimit, planName, prepaidLine } from "./plan";
+export { currencyFor, eventPrice, REFUND_DAYS, type Currency } from "./prices";
 export { PackPicker } from "./pack-picker";
 export { PACK_PICKER_CSS } from "./pack-picker-styles";
-export { PACK_RANGE, START_PACK } from "./packs";
+export { PACK_RANGE, START_COUNT } from "./packs";
 export { UPGRADE_CSS } from "./views";
 
-function prepaidIn(spots: HostEventPageSpots[]) {
-  return spots.flatMap((spot) => spot.prepaidEvents ?? []);
+function planUseIn(spots: HostEventPageSpots[]): PlanUse | undefined {
+  return spots.find((spot) => spot.plan)?.plan;
+}
+
+function planCard(place: "first" | "later", event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) {
+  const use = planUseIn(spots);
+  if (!use) return null;
+  const checkout = checkoutReturn(event.plan, url.searchParams);
+  const belongsFirst = planComesFirst(event.plan, use.photos, checkout);
+  return belongsFirst === (place === "first") ? PlanCard({ event, currency: currencyFor(country), checkout, use }) : null;
 }
 
 export const plans: Feature = {
@@ -24,37 +34,17 @@ export const plans: Feature = {
   routes,
   hostEventPage: {
     css: UPGRADE_CSS,
-    guestCountInHeader: (event, counted, plainCount) => planLine(event.plan, counted, plainCount),
-    cardAfterHeader: (event, url, country, counted, spots = []) => {
-      const checkout = checkoutReturn(event.plan, url.searchParams);
-      return planComesFirst(event.plan, counted, checkout) ? UpgradeCard({ event, counted, currency: currencyFor(country), checkout, prepaid: prepaidIn(spots) }) : null;
-    },
-    cardAfterChecklist: (event, url, country, counted, spots = []) => {
-      const checkout = checkoutReturn(event.plan, url.searchParams);
-      return planComesFirst(event.plan, counted, checkout) ? null : UpgradeCard({ event, counted, currency: currencyFor(country), checkout, prepaid: prepaidIn(spots) });
-    },
-    // The limit emails link to /host/events/:id/upgrade, which shows the page with this sheet open.
-    sheet: (event, url, country, spots = []) => UpgradeSheet({ event, currency: currencyFor(country), openOnLoad: url.pathname.endsWith("/upgrade"), prepaid: prepaidIn(spots) }),
-    // Events made before pricing have no photo limit and nothing to upgrade to.
-    load: (env, event) => {
-      const limit = PHOTO_LIMITS[event.plan];
-      if (limit === null) return null;
-      return {
-        statement: planPageStatement(env, event.id, event.signed_in_email, event.plan),
-        render: (result) => {
-          const credits = unusedCredits(result);
-          const isFull = storedPhotos(result) >= limit;
-          return {
-            ...(credits.length ? { prepaidEvents: credits } : {}),
-            cardAfterHeader: isFull ? PhotosFullCard({ limit, canUpgrade: upgradeOffers(event.plan).length > 0 }) : undefined,
-          };
-        },
-      };
-    },
+    cardAfterHeader: (event, url, country, spots) => planCard("first", event, url, country, spots),
+    cardAfterChecklist: (event, url, country, spots) => planCard("later", event, url, country, spots),
+    // The limit email and the upload page link to /host/events/:id/upgrade, which shows the page with this sheet open.
+    sheet: (event, url, country, spots) => UpgradeSheet({ event, currency: currencyFor(country), openOnLoad: url.pathname.endsWith("/upgrade"), prepaidLeft: planUseIn(spots)?.prepaidLeft ?? 0 }),
+    load: (env, event) => ({
+      statement: planUseStatement(env, event.id, event.signed_in_email),
+      render: (result) => {
+        const plan = planUse(result);
+        return { plan, ...(plan.refundDaysLeft === null ? {} : { sheetAtEnd: RefundSheet({ event }) }) };
+      },
+    }),
   },
-  on: {
-    guestContributed: (env, { eventId }) => emailHostAtLimits(env, eventId),
-  },
-  scheduled: (env) => showHeldPhotosOnBiggestEvents(env),
   everyFiveMinutes: (env) => retryFailedLimitEmails(env),
 };

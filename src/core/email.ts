@@ -181,7 +181,7 @@ export type EmailKind =
   | "digest"
   | "recap"
   | "host-summary"
-  | "guest-limit"
+  | "photo-limit"
   | "flagged-photo"
   | "lead"
   | "feedback";
