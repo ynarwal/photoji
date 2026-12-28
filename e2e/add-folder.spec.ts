@@ -26,6 +26,10 @@ function photographerEvent(browser: Parameters<typeof hostEvent>[0], name: strin
   return hostEvent(browser, { name, settings: PHOTOS_ONLY_FROM_HOST, viewport: LAPTOP });
 }
 
+async function pickLikeSafari(host: Page): Promise<void> {
+  await host.addInitScript(() => Reflect.deleteProperty(window, "showDirectoryPicker"));
+}
+
 async function pickFolder(host: Page, folder: string): Promise<void> {
   const chooser = host.waitForEvent("filechooser");
   await host.getByRole("button", { name: "Add a folder" }).click();
@@ -45,6 +49,7 @@ async function dropFolder(host: Page, folder: string): Promise<void> {
 test("the photographer picks a whole folder days before the event, and only its photos are added", async ({ browser }, info) => {
   const { host, path } = await photographerEvent(browser, "Picked folder");
   const folder = await photoFolder(info, 12);
+  await pickLikeSafari(host);
   await host.goto(path);
   await pickFolder(host, folder);
   await expect(host.locator("#toast-message")).toHaveText("Adding 12 photos. 2 other files were skipped, such as RAW files and videos.");
@@ -72,6 +77,7 @@ test("a folder carries on after the photographer closes the page and opens it ag
   const context = host.context();
   const folder = await photoFolder(info, 30);
   await context.route("**/photos", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await pickLikeSafari(host);
   await host.goto(path);
   await pickFolder(host, folder);
   await expect(host.locator("#grid .uploading")).toHaveCount(30);

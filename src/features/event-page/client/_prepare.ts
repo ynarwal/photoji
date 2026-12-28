@@ -18,6 +18,7 @@ export type Tools = {
 };
 
 export class ConverterMissing extends Error {}
+export class FileGone extends Error {}
 
 const THUMB_SHORT_SIDE = 400;
 const THUMB_MAX_LONG_SIDE = 1200;

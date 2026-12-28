@@ -1,5 +1,9 @@
 import { setUpDropPhotos } from "./drop-photos";
 import { nameSubmitLabel } from "../_name-sheet";
+import { hideToast, showError } from "../../../../client/dom/toast";
+import { canPickFolderHandle, pickFolderHandle } from "./folder-handle";
+
+const CANT_OPEN_PICKER = "Couldn’t open the folder picker. Drop the folder onto this page instead.";
 
 export type PhotoSource = "camera" | "gallery" | "folder";
 
@@ -29,7 +33,26 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
     return uploadSource === "camera" ? camera : shutter;
   }
 
+  function handOverFolder(handle: FileSystemDirectoryHandle): void {
+    document.dispatchEvent(new CustomEvent("folder-picked", { detail: { handle, album: parts.uploadAlbum() } }));
+  }
+
+  async function openFolderPicker(): Promise<void> {
+    const handle = await pickFolderHandle().catch((error: unknown) => {
+      console.warn("the folder picker didn’t open", error);
+      showError(CANT_OPEN_PICKER);
+      return null;
+    });
+    if (!handle) return;
+    hideToast(CANT_OPEN_PICKER);
+    handOverFolder(handle);
+  }
+
   function openPicker(source: PhotoSource): void {
+    if (source === "folder" && canPickFolderHandle()) {
+      void openFolderPicker();
+      return;
+    }
     if (source === "camera") pick.setAttribute("capture", "environment");
     else pick.removeAttribute("capture");
     pick.multiple = source !== "camera";
@@ -63,6 +86,15 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
     parts.askName(() => pickFiles(files), uploadButton(), nameSubmitLabel("carry-on"));
   }
 
+  function addFolder(handle: FileSystemDirectoryHandle): void {
+    uploadSource = "folder";
+    if (parts.hasName()) {
+      handOverFolder(handle);
+      return;
+    }
+    parts.askName(() => handOverFolder(handle), uploadButton(), nameSubmitLabel("carry-on"));
+  }
+
   function chooseAlbumThenUpload(source: PhotoSource): void {
     uploadSource = source;
     const albumChoices = albumSheet ? [...albumSheet.querySelectorAll("input")] : [];
@@ -74,7 +106,7 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
     startUpload(source);
   }
 
-  setUpDropPhotos({ shutter, hint: parts.dropHint, addPhotos });
+  setUpDropPhotos({ shutter, hint: parts.dropHint, addPhotos, addFolder });
   shutter.addEventListener("click", () => chooseAlbumThenUpload("gallery"));
   camera.addEventListener("click", () => chooseAlbumThenUpload("camera"));
   folder?.addEventListener("click", () => chooseAlbumThenUpload("folder"));

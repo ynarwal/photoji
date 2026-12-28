@@ -196,6 +196,16 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         <div id="progress">
           <p id="status" hidden></p>
           <p id="upload-announce" role="status"></p>
+          <div id="carry-on" role="region" aria-label="Unfinished upload" hidden>
+            <p id="carry-on-words"></p>
+            <button type="button" id="carry-on-go">
+              Continue
+            </button>
+            <button type="button" id="carry-on-drop" class="secondary">
+              Leave them out
+            </button>
+          </div>
+          <p id="upload-detail" hidden></p>
         </div>
         <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} data-direct={p.sendsDirect ? "1" : undefined} />
         <button type="button" id="add" aria-label="Add photos" hidden={!canAdd || p.isPreview}>

@@ -21,31 +21,37 @@ function openUnsentDb(): Promise<IDBDatabase | null> {
   });
 }
 
-function isReadable(file: Blob): Promise<boolean> {
+export function isReadable(file: Blob): Promise<boolean> {
   return file.slice(0, 1).arrayBuffer().then(() => true, () => false);
 }
 
 export function createUnsentStore(token: string) {
   const unsentDb = openUnsentDb();
 
-  async function unsentRequest<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+  async function writeOrRunOut<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
     const db = await unsentDb;
     if (!db) return undefined;
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       try {
         const tx = db.transaction(UNSENT_STORE, mode);
         const req = act(tx.objectStore(UNSENT_STORE));
         tx.oncomplete = () => resolve(req.result);
-        tx.onerror = () => resolve(undefined);
-        tx.onabort = () => resolve(undefined);
+        tx.onabort = () => {
+          if (tx.error?.name === "QuotaExceededError") reject(tx.error);
+          else resolve(undefined);
+        };
       } catch {
         resolve(undefined);
       }
     });
   }
 
+  function unsentRequest<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+    return writeOrRunOut(mode, act).catch(() => undefined);
+  }
+
   function saveUnsent(file: File, album: string): Promise<IDBValidKey | undefined> {
-    return unsentRequest("readwrite", (s) => s.add({ v: UNSENT_VERSION, token, file, album }));
+    return writeOrRunOut("readwrite", (s) => s.add({ v: UNSENT_VERSION, token, file, album }));
   }
 
   // Keeps the copies with the file's record so a reload doesn't make them again. A removed record stays removed.

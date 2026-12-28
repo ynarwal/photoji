@@ -1,10 +1,10 @@
 // Gets the next photos ready while others are sending: makes their copies, and asks whether the event already has them.
-import { ConverterMissing, type Prepared } from "./_prepare";
+import { ConverterMissing, FileGone, type Prepared } from "./_prepare";
 import type { Saved } from "./dom/photo-details";
 
 export type Readiness = {
   prepared: Prepared | null;
-  prepareFailure: "unreadable" | "no converter" | null;
+  prepareFailure: "unreadable" | "no converter" | "file gone" | null;
   knownCheck: "not asked" | "asking" | "answered";
   known: Saved | null;
 };
@@ -12,7 +12,12 @@ type Queued = Readiness & { state: string };
 
 export const NOT_READY: Readiness = { prepared: null, prepareFailure: null, knownCheck: "not asked", known: null };
 
-const MAX_PREPARED_WAITING = 2;
+const MOST_AT_ONCE = 4;
+
+export function preparedAtOnce({ cores, hasMouse }: { cores: number; hasMouse: boolean }): number {
+  if (!hasMouse) return 1;
+  return Math.min(MOST_AT_ONCE, Math.max(1, Math.floor(cores / 2)));
+}
 
 type Options<Item> = {
   unsent: Item[];
@@ -22,38 +27,46 @@ type Options<Item> = {
   onUnreadable(item: Item): void;
   isOnline(): boolean;
   onChange(): void;
+  atOnce?: number;
 };
 
 export function isReady(item: Readiness): boolean {
   return item.prepareFailure !== null || (item.prepared !== null && item.knownCheck === "answered");
 }
 
+function failureOf(error: unknown): Readiness["prepareFailure"] {
+  if (error instanceof ConverterMissing) return "no converter";
+  return error instanceof FileGone ? "file gone" : "unreadable";
+}
+
 function isQueued({ state }: Queued): boolean {
   return state === "waiting";
 }
 
-export function createReadyPhotos<Item extends Queued>({ unsent, makeCopies, findKnown, onPrepared, onUnreadable, isOnline, onChange }: Options<Item>): () => void {
-  let isPreparing = false;
+export function createReadyPhotos<Item extends Queued>({ unsent, makeCopies, findKnown, onPrepared, onUnreadable, isOnline, onChange, atOnce = 1 }: Options<Item>): () => void {
+  const preparing = new Set<Item>();
+  const mostWaiting = atOnce + 1;
 
-  // One photo at a time, and never more than two prepared photos waiting for their upload.
+  // Prepared photos hold memory until they are sent, so only a few wait for their upload.
   function fillPrepared(): void {
-    if (isPreparing) return;
     const readyCount = unsent.filter((i) => i.prepared && isQueued(i)).length;
-    if (readyCount >= MAX_PREPARED_WAITING) return;
-    const next = unsent.find((i) => isQueued(i) && !i.prepared && !i.prepareFailure);
-    if (!next) return;
-    isPreparing = true;
-    void prepareNext(next).then(() => {
-      isPreparing = false;
-      onChange();
-    });
+    const room = Math.min(atOnce - preparing.size, mostWaiting - readyCount - preparing.size);
+    for (let i = 0; i < room; i++) {
+      const next = unsent.find((item) => isQueued(item) && !item.prepared && !item.prepareFailure && !preparing.has(item));
+      if (!next) return;
+      preparing.add(next);
+      void prepareNext(next).then(() => {
+        preparing.delete(next);
+        onChange();
+      });
+    }
   }
 
   async function prepareNext(item: Item): Promise<void> {
     try {
       item.prepared = await makeCopies(item);
     } catch (err) {
-      item.prepareFailure = err instanceof ConverterMissing ? "no converter" : "unreadable";
+      item.prepareFailure = failureOf(err);
       onUnreadable(item);
       return;
     }
@@ -62,7 +75,7 @@ export function createReadyPhotos<Item extends Queued>({ unsent, makeCopies, fin
 
   function askAboutNext(): void {
     if (!isOnline()) return;
-    const next = unsent.filter((i) => isQueued(i) && i.prepared).slice(0, MAX_PREPARED_WAITING);
+    const next = unsent.filter((i) => isQueued(i) && i.prepared).slice(0, mostWaiting);
     for (const item of next) {
       if (item.prepared && item.knownCheck === "not asked") void askIfKnown(item, item.prepared.original);
     }

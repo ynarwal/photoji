@@ -1,6 +1,7 @@
 import { canPrepareInWorker, createWorkerPreparer } from "./prepare-in-worker";
 import { createHeicLoader } from "../_heic-loader";
-import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "../_prepare";
+import { FileGone, isHeic, prepare as prepareFile, type Prepared, type Tools } from "../_prepare";
+import { isReadable } from "./unsent-store";
 
 function readImageSize(file: Blob): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {
@@ -20,7 +21,7 @@ function readImageSize(file: Blob): Promise<{ width: number; height: number } | 
 
 const loadHeic = createHeicLoader((url) => import(/* @vite-ignore */ url));
 
-export function createPreparer(prepareWorkerUrl: string, heicUrl: string): (file: File) => Promise<Prepared> {
+export function createPreparer(prepareWorkerUrl: string, heicUrl: string, workers: number): (file: File) => Promise<Prepared> {
   const browserTools: Tools = {
     createBitmap: (source, resize) =>
       createImageBitmap(source as ImageBitmapSource, {
@@ -33,19 +34,28 @@ export function createPreparer(prepareWorkerUrl: string, heicUrl: string): (file
     decodeHeic: async (file) => (await loadHeic(heicUrl)).decodeHeic(file),
   };
 
-  const prepareInWorker = canPrepareInWorker() ? createWorkerPreparer(prepareWorkerUrl, heicUrl) : null;
+  const free = canPrepareInWorker() ? Array.from({ length: workers }, () => createWorkerPreparer(prepareWorkerUrl, heicUrl)) : [];
 
   async function prepare(file: File): Promise<Prepared> {
+    const prepareInWorker = free.shift();
     if (prepareInWorker) {
-      const size = isHeic(file) ? null : await readImageSize(file);
       try {
+        const size = isHeic(file) ? null : await readImageSize(file);
         return await prepareInWorker(file, size);
       } catch {
         // Fall through to the main thread.
+      } finally {
+        free.unshift(prepareInWorker);
       }
     }
     return prepareFile(browserTools, file);
   }
 
-  return prepare;
+  return async (file) => {
+    try {
+      return await prepare(file);
+    } catch (error) {
+      throw (await isReadable(file)) ? error : new FileGone();
+    }
+  };
 }

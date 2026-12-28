@@ -1,9 +1,13 @@
 // The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document, and reads the target album from document.body.dataset.uploadAlbum.
 import { byId } from "../../../client/dom/find";
+import { showNotice } from "../../../client/dom/toast";
 import { createPreparer } from "./dom/preparer";
-import { cantOpenMessage, refusalMessage } from "./_refusal";
-import { createReadyPhotos, isReady, NOT_READY } from "./_ready-photos";
+import { cantOpenMessage, fileGoneMessage, refusalMessage } from "./_refusal";
+import { createReadyPhotos, isReady, NOT_READY, preparedAtOnce } from "./_ready-photos";
+import { newFiles } from "./_picked-files";
+import { afterClosing, uploadDetail } from "./_upload-detail";
+import { setUpFolderUploads, type AddOptions } from "./dom/folder-uploads";
 import { setUpPickFiles } from "./dom/pick-files";
 import type { UploadState } from "./_tile-state";
 import { createKeptFiles } from "./_kept-files";
@@ -25,6 +29,7 @@ const MAX_AUTO_RETRIES = 6;
 const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const SLOW_AFTER_MS = 15000;
 const BUZZ_MS = 30;
+const CANT_KEEP_ALL = "This browser has no room to keep all your photos. Leave this page open until they’re uploaded.";
 
 const pick = byId("pick", HTMLInputElement);
 const token = pick.dataset.token!;
@@ -34,6 +39,7 @@ const prepareWorkerUrl = pick.dataset.prepareWorkerUrl!;
 const grid = byId("grid");
 const status = byId("status");
 const uploadAnnounce = byId("upload-announce");
+const detailLine = byId("upload-detail");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const unsent: Item[] = [];
@@ -41,6 +47,7 @@ let total = 0;
 let finished = 0;
 let failed = 0;
 let blocked = 0;
+let uploadedEarlier = 0;
 let isConnectionLost = false;
 let lastProgressAt = Date.now();
 const slots = createUploadSlots();
@@ -73,12 +80,17 @@ function showStatus(): void {
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit, isEventFull, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting });
+  const counts = { total, finished, failed, blocked, waitingOnLimit, isEventFull, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting };
+  renderStatus(counts);
+  const detail = uploadDetail(counts, uploadedEarlier, afterClosing(unsent));
+  detailLine.hidden = detail === null;
+  if (detail) detailLine.textContent = `${detail.counts}. ${detail.advice}`;
 }
 
-const prepare = createPreparer(prepareWorkerUrl, heicUrl);
+const atOnce = preparedAtOnce({ cores: navigator.hardwareConcurrency, hasMouse: matchMedia("(pointer: fine)").matches });
+const prepare = createPreparer(prepareWorkerUrl, heicUrl, atOnce);
 
-const kept = createKeptFiles({ store: createUnsentStore(token), token, unsent });
+const kept = createKeptFiles({ store: createUnsentStore(token), token, unsent, onCantKeepAll: () => showNotice(CANT_KEEP_ALL) });
 
 function addUnsent(picked: Picked): Item {
   const item = createItem(picked);
@@ -101,6 +113,7 @@ const getNextReady = createReadyPhotos<Item>({
   onUnreadable: (item) => item.tile.classList.add("no-preview"),
   isOnline: () => navigator.onLine,
   onChange: () => pump(),
+  atOnce,
 });
 
 function setState(item: Item, state: UploadState): void {
@@ -145,6 +158,7 @@ async function upload(item: Item, filesSent: () => void): Promise<void> {
     const refusal = refusalMessage(file, maxBytes);
     if (refusal) throw permanent(refusal, true);
     const prepared = item.prepared;
+    if (item.prepareFailure === "file gone") throw permanent(fileGoneMessage(file));
     if (!prepared) throw item.prepareFailure === "no converter" ? connectionDropped() : permanent(cantOpenMessage(file), true);
     if (item.known) {
       finishUnsent(item, item.known);
@@ -224,6 +238,7 @@ function finishUnsent(item: Item, saved: Saved): void {
   showProgress(item, 100);
   const preview = handOverThumb(item);
   dropUnsent(item);
+  folders.photoDone(item.file, saved.id);
   document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, preview, stillSending: total - finished - failed - blocked } }));
   showStatus();
 }
@@ -273,6 +288,7 @@ const unsentSheet = createUnsentSheet<Item>({
     else failed--;
     total--;
     dropUnsent(item);
+    if (item.isInKeptFolder) folders.photoDone(item.file, "");
     item.tile.remove();
     document.dispatchEvent(new Event("unsent-removed"));
     showStatus();
@@ -299,29 +315,35 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") retryNow();
 });
 
-function addPicked(files: File[], album: string): void {
+function addToQueue(files: File[], options: AddOptions): void {
   if (finished === total) {
     total = 0;
     finished = 0;
     failed = 0;
     blocked = 0;
+    uploadedEarlier = 0;
   }
-  for (const file of files) {
-    const item = addUnsent({ file, album, id: undefined });
-    void kept.keep(item);
+  total += options.uploadedEarlier;
+  finished += options.uploadedEarlier;
+  uploadedEarlier += options.uploadedEarlier;
+  for (const file of newFiles(files, unsent.map((i) => i.file))) {
+    const item = addUnsent({ file, album: options.album, id: undefined, isInKeptFolder: options.isInKeptFolder });
+    if (!item.isInKeptFolder) kept.keep(item);
   }
   showStatus();
   pump();
 }
 
-setUpPickFiles({ pick, hasReducedMotion: () => reducedMotion.matches, waitingFiles: () => unsent.map((i) => i.file), add: addPicked });
+const folders = setUpFolderUploads({ token, add: addToQueue, hasLostName: asksForName });
+
+setUpPickFiles({ pick, hasReducedMotion: () => reducedMotion.matches, waitingFiles: () => unsent.map((i) => i.file), add: folders.addPicked });
 
 async function restoreUnsent(): Promise<void> {
   const mine = await kept.readKept();
   if (!mine.length) return;
   const isNameLost = asksForName();
   for (const entry of mine) {
-    const item = addUnsent(entry);
+    const item = addUnsent({ ...entry, isInKeptFolder: false });
     if (entry.prepared) item.prepared = entry.prepared;
     showThumb(item);
     if (isNameLost) holdForName(item);

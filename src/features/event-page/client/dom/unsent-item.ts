@@ -24,9 +24,10 @@ export type Item = Readiness & {
   notStarted?: boolean;
   isReported?: boolean;
   needsName?: boolean;
+  isInKeptFolder: boolean;
 };
 
-export type Picked = Pick<Item, "file" | "album" | "id">;
+export type Picked = Pick<Item, "file" | "album" | "id" | "isInKeptFolder">;
 
 export function createItem(picked: Picked): Item {
   return { ...picked, ...buildTile(picked.file, picked.album), state: "waiting", attempts: 0, reason: "", timer: 0, thumbUrl: "", ...NOT_READY };

@@ -1,5 +1,4 @@
 import type { Prepared } from "./_prepare";
-import { createTurns } from "./_turns";
 import type { UnsentEntry } from "./_unsent";
 
 type Store<Id> = {
@@ -10,21 +9,57 @@ type Store<Id> = {
   readUnsent(): Promise<UnsentEntry[]>;
 };
 type Unsent<Id> = { id: Id | undefined; file: File; album: string; prepared: Prepared | null };
-type Options<Id, Item> = { store: Store<Id>; token: string; unsent: Item[] };
+type Options<Id, Item> = { store: Store<Id>; token: string; unsent: Item[]; onCantKeepAll?: () => void };
+
+export const KEPT_MAX_BYTES = 2 * 1024 ** 3;
 
 // Photos the phone keeps until they are sent, so they survive a reload.
-export function createKeptFiles<Id, Item extends Unsent<Id>>({ store, token, unsent }: Options<Id, Item>) {
-  const takeTurn = createTurns(1);
+export function createKeptFiles<Id, Item extends Unsent<Id>>({ store, token, unsent, onCantKeepAll }: Options<Id, Item>) {
   const idsWithCopies = new Set<unknown>();
+  const waiting: Item[] = [];
+  let bytesLeft = KEPT_MAX_BYTES;
+  let isSaving = false;
+  let hasToldCantKeepAll = false;
 
-  // Sending never waits for this: it can take a while, and a phone short of space may refuse or never answer.
-  function keep(item: Item): Promise<void> {
-    return takeTurn(async () => {
-      if (!unsent.includes(item)) return;
+  function tellCantKeepAll(): void {
+    if (hasToldCantKeepAll) return;
+    hasToldCantKeepAll = true;
+    onCantKeepAll?.();
+  }
+
+  async function save(item: Item): Promise<void> {
+    try {
       item.id = await store.saveUnsent(item.file, item.album);
-      if (unsent.includes(item)) keepCopies(item);
-      else forget(item);
-    });
+    } catch {
+      bytesLeft = 0;
+      waiting.unshift(item);
+      return;
+    }
+    if (item.id === undefined) return;
+    bytesLeft -= item.file.size;
+    if (unsent.includes(item)) keepCopies(item);
+    else forget(item);
+  }
+
+  // One at a time. Sending never waits for this: it can take a while, and a phone short of space may refuse or never answer.
+  async function saveWaiting(): Promise<void> {
+    if (isSaving) return;
+    isSaving = true;
+    for (let item = waiting.shift(); item; item = waiting.shift()) {
+      if (!unsent.includes(item)) continue;
+      if (item.file.size >= bytesLeft) {
+        waiting.unshift(item);
+        tellCantKeepAll();
+        break;
+      }
+      await save(item);
+    }
+    isSaving = false;
+  }
+
+  function keep(item: Item): void {
+    waiting.push(item);
+    void saveWaiting();
   }
 
   function keepCopies({ id, prepared }: Item): void {
@@ -33,9 +68,12 @@ export function createKeptFiles<Id, Item extends Unsent<Id>>({ store, token, uns
     store.saveCopies(id, prepared);
   }
 
-  function forget({ id }: Item): void {
+  function forget({ id, file }: Item): void {
+    if (id === undefined) return;
     idsWithCopies.delete(id);
     store.forgetUnsent(id);
+    bytesLeft += file.size;
+    void saveWaiting();
   }
 
   async function copiesOf({ id }: Item): Promise<Prepared | null> {
@@ -44,7 +82,10 @@ export function createKeptFiles<Id, Item extends Unsent<Id>>({ store, token, uns
 
   async function readKept(): Promise<UnsentEntry[]> {
     const mine = (await store.readUnsent()).filter((entry) => entry.token === token);
-    for (const { id, prepared } of mine) if (prepared) idsWithCopies.add(id);
+    for (const { id, file, prepared } of mine) {
+      bytesLeft -= file.size;
+      if (prepared) idsWithCopies.add(id);
+    }
     return mine;
   }
 

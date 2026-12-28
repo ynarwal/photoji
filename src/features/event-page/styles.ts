@@ -48,7 +48,7 @@ ${VIEWER_STAGE_CSS}
 #unsent-img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: var(--radius-control); }
 #unsent-reason { margin: var(--space-sm) 0 0; color: var(--fg); }
 #unsent-reason.failed { color: var(--danger-text); }
-.uploading { position: relative; min-width: 0; }
+.uploading { position: relative; min-width: 0; aspect-ratio: 1; content-visibility: auto; contain-intrinsic-size: auto 120px; }
 .uploading button.local { display: block; width: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; }
 .uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; transform: scale(0.82); border-radius: 8px; filter: grayscale(calc(1 - var(--p, 0))) opacity(calc(0.32 + 0.68 * var(--p, 0))); transition: filter var(--dur-base) var(--ease); }
 .uploading button.local { background: var(--line); aspect-ratio: 1; }
