@@ -10,7 +10,7 @@ In branch protection for `main`, require the `guard`, `test` and `e2e` checks fr
 
 ## On a pull request
 
-`npm test` is split between two jobs in `ci.yml` that run side by side. `test-unit` runs the type check, the unit tests and the quick checks. `test-against-main` runs the two checks that run tests again with code from `main`, `new-tests-fail-on-main` and `unpinned-changes`. The second takes about five seconds for each changed file in `src/`. `test` waits for both jobs and passes only when both passed. `test/ci-test-jobs.test.ts` fails when a check in `npm test` runs in neither.
+`npm test` is split between two jobs in `ci.yml` that run side by side. `test-unit` runs the type check, the unit tests and the quick checks. `test-against-main` runs the two checks that run tests again with code from `main`, `new-tests-fail-on-main` and `unpinned-changes`. The second takes about five seconds for each changed file in `src/` when a test the branch changed notices it. When none does, every other test that imports the file runs too, which takes much longer. `test` waits for both jobs and passes only when both passed. `test/ci-test-jobs.test.ts` fails when a check in `npm test` runs in neither.
 
 `e2e` waits for the end-to-end jobs and passes only when none of them failed and a suite really ran. GitHub counts a skipped required job as passing, so the required check can't be one of the jobs that is sometimes skipped. A draft runs no end-to-end tests, and its `e2e` check fails until it is marked ready for review. A new commit cancels the older run.
 
