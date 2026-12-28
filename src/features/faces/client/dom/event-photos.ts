@@ -41,9 +41,3 @@ export async function tilesFor(token: string, ids: readonly string[]): Promise<H
   }
   return tiles;
 }
-
-// The grid's own tile for one photo, or null when it is no longer there.
-export async function tileFor(token: string, id: string): Promise<HTMLElement | null> {
-  const [tile] = await tilesFor(token, [id]);
-  return tile ?? null;
-}

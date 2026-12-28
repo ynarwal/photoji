@@ -19,7 +19,8 @@ async function hostWithEvent(browser: Browser, label: string) {
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
-  return { host, name, link };
+  const [typedLink = ""] = link.split("#");
+  return { host, name, link: typedLink };
 }
 
 test("host prints a table tent with an upside-down back and a Letter welcome sign with the full link", async ({ browser }) => {

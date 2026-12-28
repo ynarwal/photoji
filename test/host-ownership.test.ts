@@ -54,6 +54,7 @@ describe("host ownership", () => {
       extended: 0,
       kit_line: null,
       faces_enabled: 0,
+      face_key_id: null,
       protected: 0,
       cover_photo_id: null,
       welcome_note: null,

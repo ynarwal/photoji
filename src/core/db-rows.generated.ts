@@ -87,12 +87,19 @@ export type EventsRow = {
   end_date: string | null;
   booking_name: string | null;
   booking_shown: number;
+  face_key_id: string | null;
 };
 
 export type FaceOptinsRow = {
   event_id: number;
   guest_id: string;
   created_at: number;
+};
+
+export type FaceRecordsRow = {
+  photo_id: string;
+  event_id: number;
+  record: string;
 };
 
 export type FeedbackAttemptsRow = {

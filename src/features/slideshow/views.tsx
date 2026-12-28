@@ -1,5 +1,6 @@
 import { renderPage } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
+import { EventLinks, KeepLinkKey, type KeyedEvent } from "../../core/face-key-parts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
 import { RADII, SURFACES, mixColours, type Theme } from "../../core/theme";
@@ -73,6 +74,7 @@ export type SlideshowDocumentProps = {
   name: string;
   base: string;
   joinUrl: string;
+  keyedEvent?: KeyedEvent;
   hint: string;
   // The tab's title, when it isn't just the event's name.
   title?: string;
@@ -125,6 +127,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           {raw(iconLinks(p.icon ?? null))}
           {raw(ALBERT_FONT_PRELOAD)}
           <style>{raw(styleText(styles))}</style>
+          {p.keyedEvent ? <KeepLinkKey /> : null}
         </head>
         <body>
           <div id="stage">
@@ -134,14 +137,14 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <div id="empty" hidden>
             {logo}
             <p class="name">{p.name}</p>
-            <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
+            <div class="qr" data-qr-link={p.joinUrl}>{raw(qrSvg(p.joinUrl))}</div>
             <p class="first">Be the first to add a photo</p>
             <p class="waiting">Waiting for photos…</p>
           </div>
           <div id="corner">
             <p id="credit" hidden></p>
             <div id="join">
-              <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
+              <div class="qr" data-qr-link={p.joinUrl}>{raw(qrSvg(p.joinUrl))}</div>
               <div>
                 <div class="title">
                   {logo}
@@ -157,7 +160,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <div id="card" hidden>
             {logo}
             <p class="name">{p.name}</p>
-            <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
+            <div class="qr" data-qr-link={p.joinUrl}>{raw(qrSvg(p.joinUrl))}</div>
             <p class="scan">{p.hint}</p>
           </div>
           <div id="overhead">
@@ -198,6 +201,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
               No highlights yet, so showing all photos.
             </p>
           </div>
+          {p.keyedEvent ? <EventLinks event={p.keyedEvent} /> : null}
           <script type="module" src={clientScriptUrl("slideshow")}></script>
         </body>
       </html>

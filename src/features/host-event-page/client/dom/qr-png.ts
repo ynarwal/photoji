@@ -29,9 +29,9 @@ async function drawPng(src: string): Promise<Blob> {
 
 export function setUpQrPng(): void {
   const pngButton = byId("download-qr-png", HTMLButtonElement);
-  const { src, filename } = pngButton.dataset;
-  if (src === undefined || filename === undefined) throw new Error("The QR download button has no source or file name");
   pngButton.addEventListener("click", async () => {
+    const { src, filename } = pngButton.dataset;
+    if (src === undefined || filename === undefined) throw new Error("The QR download button has no source or file name");
     let png: Blob;
     try {
       png = await whileBusy(pngButton, () => drawPng(src));

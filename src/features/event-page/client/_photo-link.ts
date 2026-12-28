@@ -4,9 +4,12 @@ const PHOTO_HASH = "#photo-";
 export const LOOKUP_PAGE_SIZE = 300;
 
 export function photoLink(eventUrl: string, photoId: string): string {
-  return `${eventUrl}${PHOTO_HASH}${photoId}`;
+  const [page, faceKey] = eventUrl.split("#");
+  const rest = faceKey === undefined ? "" : `&${faceKey}`;
+  return `${page}${PHOTO_HASH}${photoId}${rest}`;
 }
 
 export function linkedPhotoId(hash: string): string | null {
-  return hash.startsWith(PHOTO_HASH) ? hash.slice(PHOTO_HASH.length) : null;
+  const [first = ""] = hash.split("&");
+  return first.startsWith(PHOTO_HASH) ? first.slice(PHOTO_HASH.length) : null;
 }

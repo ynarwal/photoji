@@ -167,3 +167,14 @@ export function needsBiggerCopy(faces: Face[]): boolean {
 export function usableFaces(faces: Face[]): Face[] {
   return faces.filter((face) => face.width >= USABLE_FACE_WIDTH);
 }
+
+function isCentredIn(face: Face, other: Face): boolean {
+  const x = face.x + face.width / 2;
+  const y = face.y + face.height / 2;
+  return x > other.x && x < other.x + other.width && y > other.y && y < other.y + other.height;
+}
+
+export function addMissedFaces(found: readonly Face[], again: readonly Face[]): Face[] {
+  const missed = again.filter((face) => !found.some((other) => isCentredIn(face, other) || isCentredIn(other, face)));
+  return [...found, ...missed];
+}

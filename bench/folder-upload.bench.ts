@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
+import { ANA, BEN, drawFace } from "../e2e/drawn-faces";
 import { hostEvent } from "../e2e/host-event";
 import { BASE_URL, runSql } from "../e2e/worker";
-import { makePhotoFolder } from "./photo-folder";
+import { cameraPhoto, makePhotoFolder } from "./photo-folder";
 import { startStandIn, type Photos, type StandIn } from "./stand-in";
 
 const MB = 1024 * 1024;
@@ -11,22 +12,24 @@ const SAMPLE_EVERY_MS = 500;
 const STEPS = 10;
 const PIXEL = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==", "base64");
 
-type Marks = { uploadedAt: number[]; prepareMs: number[]; droppedAt: number };
+type Marks = { uploadedAt: number[]; prepareMs: number[]; faceMs: number[]; droppedAt: number };
 type Sample = { at: number; uploaded: number; busyMs: number; scriptMs: number; layoutMs: number; heapMb: number; memoryMb: number; storedMb: number; nodes: number };
 
 function watchUploads(): void {
-  const marks: Marks = { uploadedAt: [], prepareMs: [], droppedAt: 0 };
+  const marks: Marks = { uploadedAt: [], prepareMs: [], faceMs: [], droppedAt: 0 };
   Object.assign(window, { marks });
   document.addEventListener("photo-uploaded", () => marks.uploadedAt.push(performance.now()));
   for (const added of ["drop", "change"]) document.addEventListener(added, () => (marks.droppedAt ||= performance.now()), true);
   const startedAt = new WeakMap<Worker, Map<number, number>>();
   const post = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (this: Worker, message: { id: number }) {
+  Worker.prototype.postMessage = function (this: Worker, message: { id: number; job?: string }) {
     if (!startedAt.has(this)) {
       startedAt.set(this, new Map());
-      this.addEventListener("message", (event: MessageEvent<{ id: number }>) => {
+      this.addEventListener("message", (event: MessageEvent<{ id: number; job?: string }>) => {
         const since = startedAt.get(this)!.get(event.data.id);
-        if (since !== undefined) marks.prepareMs.push(performance.now() - since);
+        if (since === undefined) return;
+        if (event.data.job === undefined) marks.prepareMs.push(performance.now() - since);
+        if (event.data.job === "find") marks.faceMs.push(performance.now() - since);
       });
     }
     startedAt.get(this)!.set(message.id, performance.now());
@@ -117,12 +120,14 @@ async function ownProfile(folder: string, cookies: Parameters<BrowserContext["ad
   return profile;
 }
 
-type Case = { count: number; bytes: number; photos: Photos; already?: number; megabitsPerSecond?: number; closeAfterMs?: number; isPicked?: boolean; isAddedAgain?: boolean };
+type Case = { count: number; bytes: number; photos: Photos; already?: number; megabitsPerSecond?: number; closeAfterMs?: number; isPicked?: boolean; isAddedAgain?: boolean; isFindingFaces?: boolean };
 
-async function uploadFolder(title: string, { count, bytes, photos, already = 0, megabitsPerSecond, closeAfterMs = Infinity, isPicked = false, isAddedAgain = false }: Case): Promise<void> {
+async function uploadFolder(title: string, { count, bytes, photos, already = 0, megabitsPerSecond, closeAfterMs = Infinity, isPicked = false, isAddedAgain = false, isFindingFaces }: Case): Promise<void> {
   const info = test.info();
   const browser = await chromium.launch({ channel: "chromium" });
-  const { host: guestWindow, path, id } = await hostEvent(browser, { name: "Bench", photos: 1, viewport: LAPTOP, settings: "just_me = 1, event_date = date('now', '+5 days')" });
+  const { host: guestWindow, path, id } = await hostEvent(browser, { name: "Bench", photos: 1, viewport: LAPTOP, settings: `just_me = 1, event_date = date('now', '+5 days'), faces_enabled = ${isFindingFaces ? 1 : 0}` });
+  const shot = { size: 480, background: "#506070", shiftX: 0 };
+  const faces = isFindingFaces === undefined ? [] : [await drawFace(browser, ANA, shot), await drawFace(browser, BEN, shot), await drawFace(browser, ANA, shot)];
   const profile = await ownProfile(info.outputPath("profile"), await guestWindow.context().cookies());
   await browser.close();
   const host = await profile.newPage();
@@ -130,13 +135,14 @@ async function uploadFolder(title: string, { count, bytes, photos, already = 0, 
   const photoId = row!.results[0]!.id;
   const fragment = await host.context().request.get(`${BASE_URL}${path}?fragment=1&ids=${photoId}`);
   const html = (await fragment.text()).match(/<figure[\s\S]*?<\/figure>/)![0];
+  if (isFindingFaces) runSql(`DELETE FROM photos WHERE id = '${photoId}'`);
   if (already > 0) {
     runSql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${already})
       INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT 'bench-${id}-' || n.i, ${id}, 'Cleo', 'image/jpeg', ${Date.now()} - n.i FROM n`);
   }
-  const standIn = await startStandIn(new URL(BASE_URL), photos, { id: photoId, html, thumb: PIXEL }, megabitsPerSecond);
+  const standIn = await startStandIn(new URL(BASE_URL), photos, { id: photoId, html, thumb: PIXEL, display: await cameraPhoto(host, [1600, 1067], faces) }, megabitsPerSecond);
   const folder = info.outputPath("wedding");
-  const jpegBytes = await makePhotoFolder(host, folder, { count, bytes });
+  const jpegBytes = await makePhotoFolder(host, folder, { count, bytes, faces });
   console.log(`\n${title}: each file is ${(bytes / MB).toFixed(1)} MB, ${(jpegBytes / MB).toFixed(1)} MB of it picture`);
 
   await host.addInitScript(watchUploads);
@@ -158,14 +164,28 @@ async function uploadFolder(title: string, { count, bytes, photos, already = 0, 
     if (samples.length % 60 === 0) console.log(`${(last.at / 1000).toFixed(0)} s: ${last.uploaded} uploaded, ${Math.round(last.storedMb)} MB stored`);
   }
   report(title, await marksOf(host), samples, standIn);
+  if (isFindingFaces) await reportFaces(host, standIn);
   if (isAddedAgain) await addAgain(host, folder, count);
   if (Number.isFinite(closeAfterMs)) await closeAndReopen(host, samples.at(-1)!.uploaded);
   standIn.close();
   await profile.close();
 }
 
+async function reportFaces(page: Page, standIn: StandIn): Promise<void> {
+  const uploadsDoneAt = Date.now();
+  const strip = page.locator("#photo-prep");
+  await expect.poll(async () => (await strip.isHidden()) || (await strip.innerText()).includes("stopped"), { timeout: 60 * 60_000 }).toBe(true);
+  await expect(strip).toBeHidden();
+  const { faceMs } = await marksOf(page);
+  console.log(`looked for faces in ${faceMs.length} photos, ${Math.round(mean(faceMs))} ms each, ${((Date.now() - uploadsDoneAt) / 1000).toFixed(1)} s after the last upload, with ${standIn.displaysSent()} copies downloaded again`);
+}
+
 const CASES: Record<string, Case> = {
   "try: 60 photos of 10 MB, network left out": { count: 60, bytes: 10 * MB, photos: "swallowed" },
+  "2,000 photos of 10 MB with faces, network left out, face search off": { count: 2000, bytes: 10 * MB, photos: "swallowed", isFindingFaces: false },
+  "2,000 photos of 10 MB with faces, network left out, face search on": { count: 2000, bytes: 10 * MB, photos: "swallowed", isFindingFaces: true },
+  "150 photos of 10 MB with faces on 100 Mbps, face search off": { count: 150, bytes: 10 * MB, photos: "swallowed", megabitsPerSecond: 100, isFindingFaces: false },
+  "150 photos of 10 MB with faces on 100 Mbps, face search on": { count: 150, bytes: 10 * MB, photos: "swallowed", megabitsPerSecond: 100, isFindingFaces: true },
   "2,000 photos of 10 MB, network left out": { count: 2000, bytes: 10 * MB, photos: "swallowed" },
   "2,000 photos of 200 KB, network left out": { count: 2000, bytes: 200 * 1024, photos: "swallowed" },
   "2,000 photos of 200 KB, stored by the local server, then added again": { count: 2000, bytes: 200 * 1024, photos: "stored by the real server", isAddedAgain: true },

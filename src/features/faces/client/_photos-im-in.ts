@@ -18,6 +18,16 @@ export function progressText(checked: number, total: number): string {
   return `Checked ${checked} of ${total}`;
 }
 
+export type SearchMeans = { hasKeyId: boolean; hasKey: boolean; unprepared: number; total: number };
+
+export function slowReason({ hasKeyId, hasKey, unprepared, total }: SearchMeans): string | null {
+  if (total === 0 || unprepared === 0) return null;
+  if (hasKeyId && !hasKey) return "This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Ask the host for the event’s full link to make it fast.";
+  if (!hasKey) return null;
+  if (unprepared === total) return "The photographer’s browser hasn’t got these photos ready yet, so your phone looks through them itself. That is slower.";
+  return `${unprepared === 1 ? "1 photo isn’t" : `${unprepared} photos aren’t`} ready for the fast search yet, so your phone looks through ${unprepared === 1 ? "it" : "them"} itself.`;
+}
+
 // Said instead of "none of the photos look like you", which nobody can know while some weren't checked.
 export function uncheckedText(unchecked: number): string {
   const photos = unchecked === 1 ? "1 photo" : `${unchecked} photos`;

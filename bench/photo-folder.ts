@@ -6,9 +6,10 @@ const TAIL_BYTES = 16;
 const LONG_SIDE = 6000;
 const SHORT_SIDE = 4000;
 
-async function cameraPhoto(page: Page, [width, height]: [number, number]): Promise<Buffer> {
+export async function cameraPhoto(page: Page, [width, height]: [number, number], faces: Buffer[] = []): Promise<Buffer> {
+  const pictures = faces.map((face) => face.toString("base64"));
   const base64 = await page.evaluate(
-    async ([width, height]) => {
+    async ([width, height, pictures]) => {
       const canvas = new OffscreenCanvas(width, height);
       const context = canvas.getContext("2d")!;
       const sky = context.createLinearGradient(0, 0, width, height);
@@ -22,20 +23,25 @@ async function cameraPhoto(page: Page, [width, height]: [number, number]): Promi
         context.arc((i * 7919) % width, (i * 104729) % height, 5 + (i % 90), 0, Math.PI * 2);
         context.fill();
       }
+      for (const [i, picture] of pictures.entries()) {
+        const face = await createImageBitmap(await (await fetch(`data:image/png;base64,${picture}`)).blob());
+        const side = height / 4;
+        context.drawImage(face, (width / pictures.length) * i + side / 2, height / 3, side, side);
+      }
       const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
       const reader = new FileReader();
       const read = new Promise<string>((resolve) => (reader.onload = () => resolve(String(reader.result))));
       reader.readAsDataURL(blob);
       return (await read).split(",")[1]!;
     },
-    [width, height] as const,
+    [width, height, pictures] as const,
   );
   return Buffer.from(base64, "base64");
 }
 
-export async function makePhotoFolder(page: Page, folder: string, { count, bytes }: { count: number; bytes: number }): Promise<number> {
+export async function makePhotoFolder(page: Page, folder: string, { count, bytes, faces }: { count: number; bytes: number; faces: Buffer[] }): Promise<number> {
   const isSmall = bytes < 1024 * 1024;
-  const jpeg = await cameraPhoto(page, isSmall ? [1200, 800] : [LONG_SIDE, SHORT_SIDE]);
+  const jpeg = await cameraPhoto(page, isSmall ? [1200, 800] : [LONG_SIDE, SHORT_SIDE], faces);
   await mkdir(folder, { recursive: true });
   for (let i = 0; i < count; i++) {
     const file = await open(join(folder, `IMG_${String(i).padStart(5, "0")}.jpg`), "w");

@@ -2,6 +2,7 @@ import type { Child } from "hono/jsx";
 import { formatEventDates, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
+import { EventLinks, MissingKeyNote } from "../../core/face-key-parts";
 import { Layout } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { AppBar, HostMain } from "../../core/host-layout";
@@ -151,9 +152,9 @@ function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
       )}
     </>
   );
-  if (!isTent) return <div class={faceClass}>{text}</div>;
+  if (!isTent) return <div class={faceClass} data-qr-link={link}>{text}</div>;
   return (
-    <div class={faceClass}>
+    <div class={faceClass} data-qr-link={link}>
       <div class="qr">{raw(qrSvg(link))}</div>
       <div class="text">{text}</div>
     </div>
@@ -204,6 +205,7 @@ export function CardsPage({ event, siteTheme, layout, paper }: { event: OwnedEve
             Print
           </button>
         </div>
+        {event.faces_enabled === 1 ? <MissingKeyNote className="missing-key noprint" /> : null}
         <section class={`sheet ${layout}`}>
           {layout === "a4" ? (
             <div class={logo ? "band has-logo" : "band"}>
@@ -215,6 +217,7 @@ export function CardsPage({ event, siteTheme, layout, paper }: { event: OwnedEve
           <CardFace event={event} link={link} layout={layout} logo={logo} />
         </section>
       </HostMain>
+      <EventLinks event={event} makesKey={event.faces_enabled === 1} />
       <script type="module" src={clientScriptUrl("print")} />
     </Layout>
   );

@@ -1,4 +1,5 @@
 import { photoCount, raw, type SafeHtml } from "./html";
+import { KeepLinkKey } from "./face-key-parts";
 import { Layout, renderPage } from "./layout";
 
 // What only a guest who is already allowed in may see on the join screen.
@@ -22,7 +23,7 @@ body.join .join-privacy { order: 3; margin: 0; color: var(--faint); font-size: 1
 export function joinScreen(look: { title: string; head: SafeHtml; icon: string | null }, lead: string, form: SafeHtml,details: JoinDetails | null, status = 200): Promise<Response> {
   const lines = (details?.note ?? "").split(/\r?\n/);
   return renderPage(
-    <Layout title={look.title} bodyClass="event join" css={JOIN_CSS} head={raw(look.head)} icon={look.icon}>
+    <Layout title={look.title} bodyClass="event join" css={JOIN_CSS} head={<>{raw(look.head)}<KeepLinkKey /></>} icon={look.icon}>
       <header id="top">
         <h1>{look.title}</h1>
         {details ? (

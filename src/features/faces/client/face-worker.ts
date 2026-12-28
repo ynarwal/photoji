@@ -2,11 +2,13 @@
 
 import type { InferenceSession } from "onnxruntime-web/wasm";
 import { DETECTOR_URL, RECOGNIZER_URL, RUNTIME_FOLDER, RUNTIME_URL } from "./_face-files";
-import { CROP_SIZE, cropTransform, detectorInput, needsBiggerCopy, readFaces, recognizerInput, scaleFace, selfieScore, toUnitLength, usableFaces, type Face, type ImageInput } from "./_matcher";
+import { addMissedFaces, CROP_SIZE, cropTransform, detectorInput, needsBiggerCopy, readFaces, recognizerInput, scaleFace, selfieScore, toUnitLength, usableFaces, type Face, type ImageInput } from "./_matcher";
 import type { CheckReply, CheckRequest, PhotoResult, SelfieResult } from "./dom/face-checker";
 
 const THUMB_LONG_SIDE = 640;
 const BIGGER_COPY_LONG_SIDE = 1280;
+// At 1280 the detector misses a face that fills half the photo. A second look at a small copy finds it.
+const CLOSE_UP_LONG_SIDE = 320;
 const LOG_ERRORS_ONLY = 3;
 
 // Safari slows to a crawl when every face gets a new canvas, so all drawing happens on these two.
@@ -125,6 +127,18 @@ async function checkPhoto(photoUrl: string): Promise<PhotoResult> {
   return bigger;
 }
 
+async function findFaces(photo: Blob): Promise<Float32Array[]> {
+  const bitmap = await createImageBitmap(photo, { imageOrientation: "from-image" });
+  try {
+    const faces = addMissedFaces(await facesIn(bitmap, BIGGER_COPY_LONG_SIDE), await facesIn(bitmap, CLOSE_UP_LONG_SIDE));
+    const described: Float32Array[] = [];
+    for (const face of usableFaces(faces)) described.push(await describeFace(bitmap, face));
+    return described;
+  } finally {
+    bitmap.close();
+  }
+}
+
 async function answer(request: CheckRequest): Promise<CheckReply> {
   const { id } = request;
   try {
@@ -134,6 +148,7 @@ async function answer(request: CheckRequest): Promise<CheckReply> {
       myFaces = request.faces;
       return { id, job: "faces" };
     }
+    if (request.job === "find") return { id, job: "find", faces: await findFaces(request.photo) };
     return { id, job: "photo", result: await checkPhoto(request.photoUrl) };
   } catch (error) {
     return { id, job: "failed", message: error instanceof Error ? error.message : "failed" };

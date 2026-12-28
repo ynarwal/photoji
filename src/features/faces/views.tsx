@@ -9,6 +9,12 @@ export const FACES_CSS = `
 #optin-row small { margin-top: var(--space-xs); color: var(--muted); font: 400 13px/1.5 var(--font); opacity: 1; }
 #optin-status { margin: var(--space-sm) 0 0; color: var(--muted); font-size: 13px; }
 #optin-status:empty { margin: 0; }
+.missing-key, #photo-prep { box-sizing: border-box; max-width: 40rem; margin: var(--space-md) auto; padding: var(--space-md); border: 1px solid var(--hairline); border-radius: var(--radius-control); font: 400 15px/1.5 var(--font); }
+.missing-key p, #photo-prep p { margin: 0 0 var(--space-sm); }
+.missing-key p:last-child, #photo-prep p:last-child { margin-bottom: 0; }
+#photo-prep p { font-variant-numeric: tabular-nums; }
+#photo-prep button { width: auto; margin: 0; }
+#missing-key-status:empty { display: none; }
 `;
 
 const TITLE = "Let guests find photos they’re in";
@@ -36,7 +42,7 @@ export function FacesSheet({ eventId, enabled }: { eventId: number; enabled: boo
           <span>{TITLE}</span>
           <input type="checkbox" role="switch" name="faces" value="1" checked={enabled} />
         </label>
-        <p class="note">Guests can take a selfie to find photos they’re in. The matching happens on their phone, and we never store anyone’s face.</p>
+        <p class="note">Guests can take a selfie to find photos they’re in. The matching happens on their phone, and the selfie never leaves it. To make the search fast, we store face data from your photos that we cannot read.</p>
         <noscript>
           <button type="submit" class="secondary">
             Save
@@ -58,6 +64,20 @@ export function OptinSwitch({ token, opted }: { token: string; opted: boolean })
       </label>
       <p id="optin-status" role="status"></p>
       <script type="module" src={clientScriptUrl("faces")} />
+    </>
+  );
+}
+
+export function PrepareFaces({ eventId, token }: { eventId: number; token: string }) {
+  return (
+    <>
+      <div id="photo-prep" hidden data-event={eventId} data-token={token} data-worker={clientScriptUrl("face-worker")}>
+        <p id="photo-prep-status"></p>
+        <button type="button" id="photo-prep-start" class="secondary" hidden>
+          Get them ready
+        </button>
+      </div>
+      <script type="module" src={clientScriptUrl("prepare-faces")} />
     </>
   );
 }
@@ -122,6 +142,7 @@ export function FacesSection({ token, eventId, opted }: { token: string; eventId
         </div>
         <div id="found-results" hidden>
           <p id="found-progress" role="status"></p>
+          <p id="found-slow" hidden></p>
           <p>Your phone can miss a photo you’re in, or show one you’re not.</p>
           <form id="found-download" method="post" action={`/e/${token}/photos.zip`} hidden>
             <input type="hidden" name="ids" id="found-ids" />
@@ -154,7 +175,7 @@ export function FacesSection({ token, eventId, opted }: { token: string; eventId
           <h2 id="selfie-sheet-title">Find photos you’re in</h2>
         </SheetHeader>
         <p>Take a selfie to find your photos. Your phone does the matching. Your selfie isn’t uploaded or shared.</p>
-        <p class="note">The first time downloads about 15 MB, plus this event’s photos, so wifi is best.</p>
+        <p class="note">The first time downloads about 15 MB, so wifi is best.</p>
         <p id="selfie-status" role="status"></p>
         <button type="button" id="selfie-take">
           Take a selfie
