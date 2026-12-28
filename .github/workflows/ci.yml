@@ -45,6 +45,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
+      - name: Temporary measurement of disk stalls
+        if: always()
+        run: |
+          stall() { awk '/^some/{split($5,t,"=");s=t[2]} /^full/{split($5,t,"=");f=t[2]} END{printf "%d %d", s/1000, f/1000}' /proc/pressure/io; }
+          for folder in /tmp /dev/shm /tmp /dev/shm /tmp /dev/shm; do
+            before=$(stall)
+            TMPDIR=$folder npx vitest run --reporter=default > run.txt 2>&1 || true
+            echo "MEASURE $folder io stalled ms (some full) before: $before after: $(stall) $(grep -a 'Duration' run.txt) $(grep -a 'Test Files' run.txt)"
+            grep -a 'FAIL\|Timeout' run.txt | head -5 || true
+          done
 
   test-against-main:
     runs-on: ubuntu-latest
