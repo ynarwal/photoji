@@ -75,15 +75,18 @@ Then 77 faces from the same photos, cropped so each fills more of the frame. At 
 
 `node scripts/face-search-bench.ts` times the guest's side. For 2,000 photos with three faces each on an M-series Mac: 1.15 MB in two requests, and 0.14 s to decrypt and match. A phone is several times slower, and the 14 MB of face models still download on the first visit, for the selfie. Test on a real phone before promising a number.
 
-`bench/folder-upload.bench.ts` times the photographer's side, with face search off and on (`docs/map.md` has the command). We could measure no slowdown with it on, though runs of the same case varied by 20% or more:
+`bench/folder-upload.bench.ts` times the photographer's side, with face search off and on (`docs/map.md` has the command). On a real connection the upload takes the same time. With no network to wait for, it takes about 5% longer:
 
 | Case | Upload, search off | Upload, search on | Faces done after the last upload |
 |---|---|---|---|
-| 2,000 photos of 10 MB, no network to wait for | 243 s | 243 s | 385 s later |
-| 300 of the same, on four cores, two runs each | 32 and 26 s | 31 and 29 s | 36 s later |
 | 150 photos of 10 MB at 100 Mbps | 131 s | 131 s | 0.1 s later |
+| 1,000 photos of 10 MB, no network, average of three | 52 s | 55 s | not timed |
+| 2,000 photos of 10 MB, no network, one run | 113 s | 127 s | 315 s later |
+| 300 photos of 10 MB, no network, four cores, average of two | 29 s | 30 s | 36 s later |
 
-The Mac was busy with other work, so compare across a row and not with timings elsewhere. One photo's faces take about 0.28 s. That keeps up with 10 MB photos on anything slower than about 300 Mbps. On a faster line the faces finish later, and because only eight copies wait in memory, the browser downloads most of the display copies again. Closing the page early loses nothing: the next visit carries on.
+These are from an M-series Mac that was not always idle, and runs of the same case differ by 10% or more. Compare across a row, not with timings elsewhere.
+
+One photo's faces take 0.2 to 0.3 s. That keeps up with 10 MB photos up to roughly 300 Mbps. On a faster line the faces finish later, and because only eight copies wait in memory, the browser downloads most of the display copies again. Closing the page early loses nothing: the next visit carries on.
 
 ## What to know
 

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EVENT_TABLES } from "../src/features/expiry/queries";
 import { runDigests, runExpiry, runHostSummaries, runRecaps } from "../src/index";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,7 +17,7 @@ type Photo = { guest?: string; approved?: number; starredAt?: number };
 
 afterEach(() => vi.restoreAllMocks());
 beforeEach(async () => {
-  await env.DB.batch(["digest_subscribers", "photos", "events"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
+  await env.DB.batch([...EVENT_TABLES, "events"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
 });
 
 async function makeEvent(extended = 0): Promise<number> {
