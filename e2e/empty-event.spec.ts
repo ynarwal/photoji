@@ -20,6 +20,7 @@ test("an empty event hides dead controls and points at the shutter until the fir
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Empty party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

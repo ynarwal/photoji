@@ -9,7 +9,7 @@ const PNG = Buffer.from(
   "base64",
 );
 
-test("a Just me event lets the host add photos but shows viewers no upload controls", async ({ browser, page }) => {
+test("a new event lets the host add photos but shows viewers no upload controls", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'justme-${RUN}@example.com', ${Date.now() + 3600_000})`;
@@ -20,7 +20,6 @@ test("a Just me event lets the host add photos but shows viewers no upload contr
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Hike ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Just me").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -37,7 +36,7 @@ test("a Just me event lets the host add photos but shows viewers no upload contr
   await expect(page.locator("#name-sheet")).not.toBeVisible();
 });
 
-test("a viewer of a Just me event gives a name on their first like, then likes and comments", async ({ browser, page }) => {
+test("a viewer of an event only the host adds photos to gives a name on their first like, then likes and comments", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'justme-react-${RUN}@example.com', ${Date.now() + 3600_000})`;
@@ -48,7 +47,6 @@ test("a viewer of a Just me event gives a name on their first like, then likes a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Walk ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Just me").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -73,7 +71,7 @@ test("a viewer of a Just me event gives a name on their first like, then likes a
   await expect(sheet).not.toBeVisible();
 });
 
-test("the host page of a Just me event hides print, approval, faces and upload stats; a normal event shows them", async ({ browser }) => {
+test("the host page hides approval and upload stats until guests can add photos, and always offers face search", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'justme-host-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -81,11 +79,11 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
 
-  async function createEvent(name: string, mode: "Just me" | "Everyone can add photos") {
+  async function createEvent(name: string, guestsAdd: boolean) {
     await host.goto("/host/new");
     await host.getByLabel("Event name").fill(name);
     await host.getByLabel("Date").fill(TODAY);
-    await host.getByLabel(mode).check();
+    await host.getByLabel("Let guests add photos").setChecked(guestsAdd);
     await host.getByRole("button", { name: "Create event" }).click();
     await expect(host).toHaveURL(/\/host\/events\/\d+$/);
     // Approval comes with a paid plan; new events start free.
@@ -94,19 +92,19 @@ test("the host page of a Just me event hides print, approval, faces and upload s
     await expect(host.locator("section.event")).toBeVisible();
   }
 
-  await createEvent(`Solo ${RUN}`, "Just me");
+  await createEvent(`Solo ${RUN}`, false);
   const share = host.locator(".sharecard");
   await expect(host.getByRole("link", { name: "Open event" })).toBeVisible();
   await expect(share.getByRole("button", { name: "Show QR code" })).toBeVisible();
   await expect(share.getByRole("link", { name: "Print kit" })).toBeVisible();
-  await expect(host.locator("form.faces")).toHaveCount(0);
+  await expect(host.locator("form.faces")).toHaveCount(1);
   await expect(host.locator("form.approval")).toHaveCount(0);
   await goToHostPage(host, "Stats");
   await expect(host.locator("#stat-first-upload")).toHaveCount(0);
   await expect(host.locator("#stat-failed-uploads")).toHaveCount(0);
   await expect(host.locator("#stats .tile-label").filter({ hasText: "Visitors" })).toHaveCount(1);
 
-  await createEvent(`Party ${RUN}`, "Everyone can add photos");
+  await createEvent(`Party ${RUN}`, true);
   await expect(host.locator(".sharecard #show-qr")).toBeVisible();
   await expect(host.locator(".sharecard #cards")).toBeVisible();
   await expect(host.locator("form.faces")).toHaveCount(1);

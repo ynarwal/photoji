@@ -20,6 +20,7 @@ test("a photo the host stars shows up under Highlights for guests", async ({ bro
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Star party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -63,6 +64,7 @@ test("opening Highlights in a 300-photo event asks the server for just the highl
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Star pages ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -103,6 +105,7 @@ test("a star shows at once, ignores a second tap while it saves, and goes back w
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Star now ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

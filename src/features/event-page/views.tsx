@@ -1,4 +1,4 @@
-import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
+import { ALBUM_ICON, CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { CoverView, Viewer } from "./viewer";
 import { CreateEventInvitation } from "./invitation";
 import { NameForm, Sheets } from "./sheets";
@@ -202,6 +202,12 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
           {raw(PLUS_ICON)}
           <span class="add-label">Add photos</span>
         </button>
+        {isHost ? (
+          <button type="button" id="add-folder" class="secondary">
+            {raw(ALBUM_ICON)}
+            Add a folder
+          </button>
+        ) : null}
         <button type="button" id="camera" aria-label="Take a photo" hidden={!canAdd || p.isPreview}>
           {raw(CAMERA_ICON)}
         </button>

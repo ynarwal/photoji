@@ -3,6 +3,7 @@ import { showToast } from "../../../../client/dom/toast";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "../_battery";
 import { createStorageKeeper } from "../_keep-storage";
 import { newFiles } from "../_picked-files";
+import { keepPhotos } from "./folder-files";
 
 const FLASH_MS = 120;
 
@@ -23,7 +24,9 @@ export function setUpPickFiles({ pick, hasReducedMotion, waitingFiles, add }: Pi
   const flash = byId("flash");
   const keepStorage = createStorageKeeper(navigator.storage);
   pick.addEventListener("change", () => {
-    const files = newFiles(pick.files ?? [], waitingFiles());
+    const picked = [...(pick.files ?? [])];
+    const isFolder = picked.some((file) => file.webkitRelativePath !== "");
+    const files = newFiles(isFolder ? keepPhotos(picked) : picked, waitingFiles());
     if (files.length && !hasReducedMotion()) {
       flash.classList.add("on");
       setTimeout(() => flash.classList.remove("on"), FLASH_MS);

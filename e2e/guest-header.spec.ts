@@ -24,6 +24,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Header party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -63,6 +64,7 @@ test("the band shows a long name in full, collapses to one short row on scroll a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`John & Sam's Wedding Reception at the Old Boathouse ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -104,6 +106,7 @@ test.describe("reduced motion", () => {
     await host.goto("/host/new");
     await host.getByLabel("Event name").fill(`Reduced ${RUN}`);
     await host.getByLabel("Date").fill(TODAY);
+    await host.getByLabel("Let guests add photos").check();
     await host.getByRole("button", { name: "Create event" }).click();
     const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     const { pathname } = new URL(link);

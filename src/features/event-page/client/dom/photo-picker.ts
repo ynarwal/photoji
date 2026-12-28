@@ -1,12 +1,13 @@
 import { setUpDropPhotos } from "./drop-photos";
 import { nameSubmitLabel } from "../_name-sheet";
 
-export type PhotoSource = "camera" | "gallery";
+export type PhotoSource = "camera" | "gallery" | "folder";
 
 type PhotoPickerParts = {
   pick: HTMLInputElement;
   shutter: HTMLElement;
   camera: HTMLElement;
+  folder: HTMLElement | null;
   dropHint: HTMLElement;
   albumSheet: HTMLDialogElement | null;
   hasName(): boolean;
@@ -20,17 +21,19 @@ export type PhotoPicker = {
 };
 
 export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
-  const { pick, shutter, camera, albumSheet } = parts;
+  const { pick, shutter, camera, folder, albumSheet } = parts;
   let uploadSource: PhotoSource = "gallery";
 
   function uploadButton(): HTMLElement {
+    if (uploadSource === "folder" && folder) return folder;
     return uploadSource === "camera" ? camera : shutter;
   }
 
   function openPicker(source: PhotoSource): void {
     if (source === "camera") pick.setAttribute("capture", "environment");
     else pick.removeAttribute("capture");
-    pick.multiple = source === "gallery";
+    pick.multiple = source !== "camera";
+    pick.webkitdirectory = source === "folder";
     pick.click();
   }
 
@@ -74,6 +77,7 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
   setUpDropPhotos({ shutter, hint: parts.dropHint, addPhotos });
   shutter.addEventListener("click", () => chooseAlbumThenUpload("gallery"));
   camera.addEventListener("click", () => chooseAlbumThenUpload("camera"));
+  folder?.addEventListener("click", () => chooseAlbumThenUpload("folder"));
   if (albumSheet) {
     albumSheet.querySelector("#album-go")?.addEventListener("click", () => {
       const checked = albumSheet.querySelector<HTMLInputElement>("input:checked");

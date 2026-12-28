@@ -30,6 +30,8 @@ body.event #camera svg { width: 20px; height: 20px; }
 body.event #camera:active { transform: scale(0.94); filter: brightness(0.85); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { body.event #camera { transition: none; } body.event #camera:active { transform: none; } }
 @media ${LAPTOP_SCREEN} { body.event #camera { display: none; } }
+body.event #add-folder { display: none; }
+@media ${LAPTOP_SCREEN} { body.event #add-folder { display: flex; align-items: center; gap: var(--space-sm); position: absolute; right: calc(100% + var(--space-md)); top: 14px; width: max-content; margin: 0; } body.event #add-folder svg { width: 20px; height: 20px; } }
 @media ${SHORT_SCREEN} { body.event #bar { display: flex; flex-direction: row-reverse; } }
 @media (max-width: 379px) { body.event #top .actions { padding: 0 var(--space-sm); } }
 @media ${BOTTOM_BAR_SCREEN} {

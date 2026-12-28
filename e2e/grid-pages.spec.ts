@@ -16,6 +16,7 @@ test("an event with 300 photos loads the grid in pages as the guest scrolls", as
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Pages ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -61,6 +62,7 @@ test("a grid page that fails to load is retried", async ({ browser, page }) => {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Retry ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;

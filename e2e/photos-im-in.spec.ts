@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "./test";
 import { joinAs } from "./join";
 import { ANA, BEN, drawFace } from "./drawn-faces";
 import { standInFaceWorker } from "./face-stand-in";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -93,6 +93,33 @@ function thumbsChecked(context: BrowserContext): string[] {
   });
   return asked;
 }
+
+test("a guest of an event only the photographer adds photos to finds theirs without ever giving a name", async ({ browser, page, context }) => {
+  const session = randomBytes(32).toString("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(session).digest("hex")}', 'photographer-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const hostContext = await browser.newContext();
+  await hostContext.addCookies([{ name: "session", value: session, url: BASE_URL }]);
+  const host = await hostContext.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Photographed ${RUN}`);
+  await host.getByLabel("Date").fill(TODAY);
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+  await host.goto(path);
+  const [match] = await addPhotos(host, 3);
+
+  await standInFaceWorker(context, [match!]);
+  await page.goto(path);
+  await expect(page.locator("#grid button.open")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Add photos" })).toBeHidden();
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-grid button.open")).toHaveCount(1);
+  await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", match!);
+  await expect(page.locator("#name-sheet")).not.toBeVisible();
+  await expect(page.locator("#me-name")).toHaveText("Add name");
+});
 
 test("a new guest gets the tab as soon as they give their name, without a reload, and it finds their photos", async ({ page, context }) => {
   const event = makeEvent("At once", true);

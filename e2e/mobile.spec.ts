@@ -30,6 +30,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
   const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
@@ -74,6 +75,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -100,6 +102,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -157,6 +160,7 @@ for (const scheme of ["light", "dark"] as const) {
     await saveScreenshot(host, "host-new", scheme);
     await host.getByLabel("Event name").fill(`Layout ${scheme} ${RUN}`);
     await host.getByLabel("Date").fill(TODAY);
+    await host.getByLabel("Let guests add photos").check();
     await host.getByRole("button", { name: "Create event" }).click();
     const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     await expectInsideContainer(host);

@@ -21,6 +21,7 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Wide ${RUN}`);
   await page.getByLabel("Date").fill(TODAY);
+  await page.getByLabel("Let guests add photos").check();
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -94,6 +95,7 @@ test("on a 1600px screen the shutter floats inside the grid's bottom right corne
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Huge ${RUN}`);
   await page.getByLabel("Date").fill(TODAY);
+  await page.getByLabel("Let guests add photos").check();
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

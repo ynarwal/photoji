@@ -19,6 +19,7 @@ test("the first Tab shows a skip link that moves focus to the first photo", asyn
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Skip party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

@@ -1,10 +1,14 @@
+import { showError } from "../../../../client/dom/toast";
 import { addsPastedPhotos, dragAction } from "../_drop-photos";
+import { filesUnder, keepPhotos } from "./folder-files";
 
 type DropHost = {
   shutter: HTMLElement;
   hint: HTMLElement;
   addPhotos(files: File[]): void;
 };
+
+const CANT_READ_FOLDER = "Couldn’t read that folder. Open it and drop the photos inside instead.";
 
 // Dropping or pasting photos anywhere on the page adds them, wherever the Add photos button would.
 export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
@@ -16,6 +20,16 @@ export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
 
   function actionFor(e: DragEvent): "add" | "block" | "ignore" {
     return dragAction({ types: e.dataTransfer?.types ?? [], startedHere, canAdd: canAdd() });
+  }
+
+  async function addFolders(entries: FileSystemEntry[]): Promise<void> {
+    const files = await filesUnder(entries).catch(() => null);
+    if (files === null) {
+      showError(CANT_READ_FOLDER);
+      return;
+    }
+    const photos = keepPhotos(files);
+    if (photos.length > 0) addPhotos(photos);
   }
 
   document.addEventListener("dragstart", () => {
@@ -40,8 +54,13 @@ export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
     hint.hidden = true;
     if (action === "ignore") return;
     e.preventDefault();
-    const files = [...(e.dataTransfer?.files ?? [])];
-    if (action === "add" && files.length > 0) addPhotos(files);
+    if (action !== "add" || !e.dataTransfer) return;
+    // The browser empties the drop after this event, so nothing here can wait.
+    const files = [...e.dataTransfer.files];
+    const entries = [...e.dataTransfer.items].map((item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
+    const hasFolder = entries.some((entry) => entry.isDirectory);
+    if (hasFolder) void addFolders(entries);
+    else if (files.length > 0) addPhotos(files);
   });
   document.addEventListener("paste", (e) => {
     const files = [...(e.clipboardData?.files ?? [])];

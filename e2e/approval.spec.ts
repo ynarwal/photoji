@@ -21,6 +21,7 @@ test("a pending photo is hidden from other guests until the host approves it", a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Approval party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
   const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
@@ -118,6 +119,7 @@ test("a free event shows approval, password, invite-only and reveal as part of a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Free controls ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;

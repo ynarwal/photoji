@@ -122,9 +122,9 @@ test("a switch that can't be saved goes back to what it was", async ({ browser }
   await startEditing(host);
   const more = await openMore(host);
   await host.route("**/just-me**", (route) => route.abort());
-  await more.getByRole("switch", { name: "Just me" }).click();
+  await more.getByRole("switch", { name: "Let guests add photos" }).click();
   await expect(toast(host)).toContainText("Couldn’t save");
-  await expect(more.getByRole("switch", { name: "Just me" })).not.toBeChecked();
+  await expect(more.getByRole("switch", { name: "Let guests add photos" })).toBeChecked();
 });
 
 test("a host picks a cover and it keeps the note", async ({ browser }) => {
@@ -258,7 +258,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }
 
     const more = await openMore(host);
     await host.route("**/just-me**", (route) => route.abort());
-    await more.getByRole("switch", { name: "Just me" }).click();
+    await more.getByRole("switch", { name: "Let guests add photos" }).click();
     await expect(more.locator("#toast")).toHaveText("Couldn’t save. Check your signal and try again.");
     await expect(more.locator("#toast")).toBeInViewport({ ratio: 1 });
     const message = (await toast(host).boundingBox())!;

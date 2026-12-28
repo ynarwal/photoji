@@ -22,6 +22,7 @@ test("a guest who has added a photo can go on to create their own event", async 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Link party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
 
   const nav = host.getByRole("navigation", { name: "Event pages" });

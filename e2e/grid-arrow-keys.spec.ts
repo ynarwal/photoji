@@ -20,6 +20,7 @@ test("arrow keys move focus between grid tiles by row and column", async ({ brow
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Arrow party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

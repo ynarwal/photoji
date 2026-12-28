@@ -22,6 +22,7 @@ async function createEvent(browser: import("@playwright/test").Browser, name: st
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`${name} ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   return new URL(link).pathname;
@@ -84,6 +85,7 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Tabs ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPath = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
   await host.goto(hostPath);

@@ -49,6 +49,18 @@ it("has the visible words in the button's spoken name, on real and sample events
   }
 });
 
+it("offers a whole folder to the host only, not to a guest or in the host's guest preview", async () => {
+  const token = "a".repeat(32);
+  await addEvent(token);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("s-folder"));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, 'h@example.com', ?)").bind(hash, Date.now() + 3600_000).run();
+  const page = async (path: string, cookie: string) => (await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } })).text();
+  expect(await page(`/e/${token}`, "session=s-folder")).toMatch(/<button type="button" id="add-folder"[^>]*>.*Add a folder/s);
+  expect(await page(`/e/${token}?preview=1`, "session=s-folder")).not.toContain('id="add-folder"');
+  expect(await page(`/e/${token}`, "guest_name=Ann")).not.toContain('id="add-folder"');
+});
+
 it("hides the words along with the button when only the host adds photos", async () => {
   const token = "e".repeat(32);
   await addEvent(token, 1);

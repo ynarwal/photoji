@@ -23,6 +23,7 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -85,6 +86,7 @@ test("comment form fits the viewer on a 360px phone", async ({ browser, page }) 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Comment fit ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -119,6 +121,7 @@ async function viewerWithManyComments(browser: Browser, page: Page) {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Comment layout ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -248,6 +251,7 @@ test("comment form shows a character count within 50 of the limit", async ({ bro
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Comment count ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -280,6 +284,7 @@ test("the comments panel follows a downward drag, springs back, then closes", as
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Comment drag ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -325,6 +330,7 @@ test("a comment posted while the list is still loading stays on screen", async (
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Comment race ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -413,6 +419,7 @@ test("a guest who calls themselves Host doesn't look like the host's comment", a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Fake host ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
 
