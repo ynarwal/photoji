@@ -1,5 +1,5 @@
 // Names the changed lines in src/ that no unit test ran, and browser wiring changed without an e2e spec, compared with main.
-// Run by `npm test` after tests-not-removed, reading the coverage that `vitest run --coverage` wrote. Setup problems only warn.
+// Run by `npm test` after stale-copy, reading the coverage that scripts/unit-tests.ts wrote. Setup problems only warn.
 
 export type Position = { line: number; column: number | null };
 export type FileCoverage = {
@@ -95,13 +95,25 @@ function allowances(messages: string): Map<string, string> {
   return allowed;
 }
 
+function changedSources(changes: FileChange[]): FileChange[] {
+  return changes.filter((change) => SOURCE_FILE.test(change.path) && !OUT_OF_SCOPE.test(change.path) && change.isRealChange);
+}
+
+export function filesToCover(git: Git): string[] {
+  const base = git.mergeBase();
+  if (!base) return [];
+  return changedSources(parseDiff(git.diff(base)))
+    .map((change) => change.path)
+    .filter((path) => !isBrowserWiring(path));
+}
+
 export function checkUntestedChanges(git: Git, coverage: Coverage | null): Verdict {
   const base = git.mergeBase();
   if (!base) return { exitCode: 0, message: "untested-changes: skipped, origin/main isn't available." };
 
   const changes = parseDiff(git.diff(base));
   const allowed = allowances(git.commitMessages(base));
-  const sources = changes.filter((change) => SOURCE_FILE.test(change.path) && !OUT_OF_SCOPE.test(change.path) && change.isRealChange);
+  const sources = changedSources(changes);
   const changesSpec = changes.some((change) => E2E_SPEC.test(change.path) && change.isRealChange);
 
   const problems: string[] = [];
@@ -126,7 +138,8 @@ export function checkUntestedChanges(git: Git, coverage: Coverage | null): Verdi
     if (unrun.length > 0) problems.push(`  \`${change.path}:${describeLines(unrun)}\` is not run by any test.`);
   }
 
-  const warning = coverage ? [] : ["untested-changes: warning, no coverage report, so only browser wiring was checked."];
+  const lacksCoverage = !coverage && sources.some((change) => !isBrowserWiring(change.path));
+  const warning = lacksCoverage ? ["untested-changes: warning, no coverage report, so only browser wiring was checked."] : [];
   const noted = notes.length > 0 ? ["Not checked:", ...notes] : [];
   if (problems.length === 0) {
     return { exitCode: 0, message: [...warning, `untested-changes: ok, ${sources.length} changed source files checked.`, ...noted].join("\n") };
@@ -146,7 +159,7 @@ export function checkUntestedChanges(git: Git, coverage: Coverage | null): Verdi
 
 declare const process: { argv: string[]; cwd(): string; exitCode?: number };
 
-async function main(): Promise<void> {
+export async function openGit(): Promise<Git> {
   const { execFileSync } = await import("node:child_process");
   const fs = await import("node:fs");
   const repo = process.cwd();
@@ -166,7 +179,7 @@ async function main(): Promise<void> {
   const baseFlag = process.argv.indexOf("--base");
   const against = baseFlag === -1 ? "origin/main" : (process.argv[baseFlag + 1] ?? "origin/main");
 
-  const tools: Git = {
+  return {
     mergeBase() {
       try {
         return git(["merge-base", against, "HEAD"]).trim() || null;
@@ -177,6 +190,11 @@ async function main(): Promise<void> {
     commitMessages: (base) => git(["log", "--format=%B", `${base}..HEAD`]),
     diff: (base) => `${git(["diff", "--unified=0", "--no-color", "--no-ext-diff", "-M", "--ignore-all-space", base, "--", "src", "e2e"])}\n${untrackedAsDiff()}`,
   };
+}
+
+async function main(): Promise<void> {
+  const fs = await import("node:fs");
+  const repo = process.cwd();
 
   const readCoverage = (): Coverage | null => {
     const file = `${repo}/coverage/coverage-final.json`;
@@ -193,7 +211,7 @@ async function main(): Promise<void> {
     } catch {
       coverage = null;
     }
-    verdict = checkUntestedChanges(tools, coverage);
+    verdict = checkUntestedChanges(await openGit(), coverage);
   } catch (err) {
     verdict = { exitCode: 0, message: `untested-changes: warning, the check itself failed (${err instanceof Error ? err.message : err}).` };
   }

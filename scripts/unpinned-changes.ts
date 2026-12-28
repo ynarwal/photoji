@@ -1,5 +1,5 @@
 // Names the changed files in src/ whose change no unit test notices: with main's copy of that one file put back, every test that reaches it still passes.
-// Run by `npm test` after untested-changes. Runs only the test files that import the file, directly or through other files, and the ones the branch changed go first. Setup problems only warn.
+// Run by `npm test` after new-tests-fail-on-main. Runs only the test files that import the file, directly or through other files, and the ones the branch changed go first. Setup problems only warn.
 import { isBrowserWiring, OUT_OF_SCOPE, parseDiff, SOURCE_FILE } from "./untested-changes.ts";
 
 export type Git = {
