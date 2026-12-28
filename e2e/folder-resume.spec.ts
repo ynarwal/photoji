@@ -271,7 +271,6 @@ test("a folder too big for a free event says so, waits for the photographer to p
   const { host, path, id } = await photographer(browser, { plan: "free" });
   const stored = 195;
   addPhotosToEvent(path, stored);
-  const saved = () => (JSON.parse(runSql(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ${id}`)) as { results: { n: number }[] }[])[0]!.results[0]!.n;
   let release = () => {};
   const isTold = new Promise<void>((resolve) => (release = resolve));
   await host.route("**/photos", async (route) => {
@@ -286,7 +285,7 @@ test("a folder too big for a free event says so, waits for the photographer to p
   await expect(room).toContainText("24 photos to add, and this free event has room for 5. Upgrade once, and the rest carry on by themselves.");
   release();
   await expect(room).toContainText("This free event is full, and 19 photos are waiting. Upgrade once, and the rest carry on by themselves.");
-  await expect.poll(saved).toBe(200);
+  await expect.poll(() => photosInEvent(id)).toBe(200);
   const [plans] = await Promise.all([host.context().waitForEvent("page"), room.getByRole("link", { name: "Upgrade for $19" }).click()]);
   await expect(plans.locator("#upgrade-sheet")).toBeVisible();
 
@@ -294,5 +293,5 @@ test("a folder too big for a free event says so, waits for the photographer to p
   await plans.close();
   await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, { timeout: 30_000 });
   await expect(room).toBeHidden();
-  expect(saved()).toBe(stored + PHOTOS);
+  expect(photosInEvent(id)).toBe(stored + PHOTOS);
 });
