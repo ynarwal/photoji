@@ -125,11 +125,10 @@ test("a guest of an event only the photographer adds photos to finds theirs with
   await page.goto(path);
   await page.getByRole("button", { name: "Photos I’m in" }).click();
   await expect(page.locator("#found-grid button.open")).toHaveCount(1);
-  await page.locator("#me").click();
-  const guestSwitch = page.getByRole("switch", { name: /Find photos I’m in/ });
-  await expect(guestSwitch).toBeChecked();
-  await optinSaved(page, () => guestSwitch.uncheck());
+  await optinSaved(page, () => page.locator("#found").getByRole("button", { name: "Turn off" }).click());
+  await expect(page.locator("#found-start")).toBeVisible();
   expect(optins(event!.id)).toBe(0);
+  await expect.poll(() => keptOnPhone(page, event!.id)).toBeNull();
 });
 
 test("a new guest gets the tab as soon as they give their name, without a reload, and it finds their photos", async ({ page, context }) => {
