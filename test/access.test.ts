@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { inspectRoutes } from "hono/dev";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
+import { checkoutDone, eventSession } from "./stripe-events";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const source = Object.values(SOURCE_FILES).join("\n");
@@ -99,6 +100,7 @@ const COVERED_ROUTES = [
   "POST /e/:token{[0-9a-f]{32}}/photos",
   "GET /e/:token{[0-9a-f]{32}}/photos/:id{[0-9a-f-]{36}}/:kind{thumb|display|original}",
   "POST /e/:token{[0-9a-f]{32}}/photos/known",
+  "GET /e/:token{[0-9a-f]{32}}/photos/room",
   "POST /e/:token{[0-9a-f]{32}}/photos/direct",
   "POST /e/:token{[0-9a-f]{32}}/photos/direct/:id{[0-9a-f-]{36}}",
   "GET /e/:token{[0-9a-f]{32}}/photos.zip",
@@ -165,6 +167,7 @@ const COVERED_ROUTES = [
   "GET /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/use-prepaid",
+  "POST /host/events/:id{[0-9]+}/refund",
   // The owner's pages for company sites. test/admin.test.ts checks that only an admin reaches each one.
   "GET /admin",
   "POST /admin/sites",
@@ -310,6 +313,7 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["POST", `/e/${token}/name`],
     ["POST", `/e/${token}/photos`],
     ["POST", `/e/${token}/photos/known`],
+    ["GET", `/e/${token}/photos/room`],
     ["POST", `/e/${token}/photos/direct`],
     ["POST", `/e/${token}/photos/direct/${photo}`],
     ["POST", `/e/${token}/digest`],
@@ -512,6 +516,7 @@ function hostEventRoutes(id: number): [string, string][] {
     ["POST", `/host/events/${id}/kit-line`],
     ["POST", `/host/events/${id}/upgrade`],
     ["POST", `/host/events/${id}/use-prepaid`],
+    ["POST", `/host/events/${id}/refund`],
     ["GET", `/host/events/${id}/upgrade`],
     ["POST", `/host/events/${id}/booking`],
     ["POST", `/host/events/${id}/leads/${aLead}/delete`],
@@ -658,9 +663,7 @@ async function stripeSignature(body: string, secret: string, timestamp = Math.fl
   return `t=${timestamp},v1=${Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-function paidWebhook(eventId: number, plan: string) {
-  return JSON.stringify({ type: "checkout.session.completed", data: { object: { id: `cs_access_${eventId}_${plan}`, amount_total: 6999, payment_status: "paid", metadata: { event_id: String(eventId), plan } } } });
-}
+const paidWebhook = (eventId: number) => checkoutDone(eventSession(`access_${eventId}`, eventId));
 
 function postWebhook(body: string, signature: string | null) {
   const headers: Record<string, string> = { "content-type": "application/json" };
@@ -672,14 +675,11 @@ describe("the Stripe webhook", () => {
   it("changes no event without Stripe's signature, and a signed one changes only the event it names", async () => {
     const D_TOKEN = "5d".repeat(16);
     const D_PHOTO = "5d5d5d5d-0000-0000-0000-000000000005";
-    const D_GUEST = "5d5d5d5d-0000-0000-0000-00000000005d";
     const dId = await makeEvent("access-d@example.com", "Free party D", D_TOKEN, D_PHOTO);
     await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(dId).run();
-    await env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(dId, D_GUEST, Date.now()).run();
-    await env.DB.prepare("UPDATE photos SET held = 1, guest_id = ? WHERE id = ?").bind(D_GUEST, D_PHOTO).run();
-    const stateOfD = () => env.DB.prepare("SELECT plan, (SELECT held FROM photos WHERE id = ?2) AS held FROM events WHERE id = ?1").bind(dId, D_PHOTO).first();
+    const planOfD = () => env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(dId).first("plan");
 
-    const body = paidWebhook(dId, "guests_500");
+    const body = paidWebhook(dId);
     const stale = Math.floor(Date.now() / 1000) - 3600;
     const refused: [string, string | null][] = [
       [body, null],
@@ -687,8 +687,8 @@ describe("the Stripe webhook", () => {
       [body, "t=1,v1=00"],
       [body, await stripeSignature(body, "whsec_wrong")],
       [body, await stripeSignature(body, "whsec_test_stub", stale)],
-      [body, await stripeSignature(paidWebhook(aId, "guests_500"), "whsec_test_stub")],
-      [paidWebhook(aId, "guests_500"), await stripeSignature(body, "whsec_test_stub")],
+      [body, await stripeSignature(paidWebhook(aId), "whsec_test_stub")],
+      [paidWebhook(aId), await stripeSignature(body, "whsec_test_stub")],
     ];
     for (const [sent, signature] of refused) {
       const res = await postWebhook(sent, signature);
@@ -697,14 +697,12 @@ describe("the Stripe webhook", () => {
       expect(text).not.toContain(SECRET_NAME);
       expect(text).not.toContain("Free party D");
     }
-    expect(await stateOfD()).toEqual({ plan: "free", held: 1 });
-    expect((await call("GET", `/e/${D_TOKEN}/photos/${D_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(404);
+    expect(await planOfD()).toBe("free");
 
     const signed = await postWebhook(body, await stripeSignature(body, "whsec_test_stub"));
     expect(signed.status).toBe(204);
     expect(await signed.text()).toBe("");
-    expect(await stateOfD()).toEqual({ plan: "guests_500", held: 0 });
-    expect((await call("GET", `/e/${D_TOKEN}/photos/${D_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(200);
+    expect(await planOfD()).toBe("paid");
     const planOfA = await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(aId).first<{ plan: string }>();
     expect(planOfA!.plan).toBe("before_pricing");
     await eventAUnchanged();
@@ -798,6 +796,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/kit-line`],
       ["POST", `/host/events/${aId}/upgrade`],
       ["POST", `/host/events/${aId}/use-prepaid`],
+      ["POST", `/host/events/${aId}/refund`],
       ["POST", `/host/events/${aId}/booking`],
       ["POST", `/host/events/${aId}/leads/${aLead}/delete`],
     ];

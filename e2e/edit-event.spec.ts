@@ -157,7 +157,7 @@ test.describe("without the offline copy, which would answer before the stand-in 
     // Stands in for Stripe's page, which the real answer sends the host to.
     await host.route("**/upgrade", (route) => route.fulfill({ contentType: "text/html", body: `<h1>Checkout for ${route.request().postData()}</h1>` }));
     await plans.locator('form[action$="/upgrade"] button').first().click();
-    await expect(host.getByRole("heading", { name: /^Checkout for tier=/ })).toBeVisible();
+    await expect(host.getByRole("heading", { name: "Checkout for currency=usd" })).toBeVisible();
   });
 });
 

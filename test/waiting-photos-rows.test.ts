@@ -7,7 +7,6 @@ import { requestCountingRows } from "./rows-read";
 async function firstWaits(id: number): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("UPDATE photos SET approved = 0 WHERE id IN (?, ?)").bind(`${id}-3`, `${id}-9`),
-    env.DB.prepare("UPDATE photos SET held = 1 WHERE id = ?").bind(`${id}-12`),
     env.DB.prepare("INSERT INTO photo_reports (photo_id, guest_id, created_at) VALUES (?1, 'a', 1), (?1, 'b', 2), (?2, 'a', 3)").bind(`${id}-20`, `${id}-7`),
     env.DB.prepare("INSERT INTO photo_reports (photo_id, guest_id, created_at, resolved_at) VALUES (?, 'a', 1, 2)").bind(`${id}-30`),
   ]);
@@ -21,7 +20,6 @@ it("finds the photos waiting for the host without reading the whole event", asyn
   const result = await reviewListsStatement(env, id).all();
   const lists = reviewLists(result);
   expect(lists.pending.map((photo) => photo.id)).toEqual([`${id}-9`, `${id}-3`]);
-  expect(lists.held.map((photo) => photo.id)).toEqual([`${id}-12`]);
   expect(lists.reported.map((photo) => [photo.id, photo.reports])).toEqual([[`${id}-20`, 2], [`${id}-7`, 1]]);
   expect(result.meta.rows_read).toBeLessThan(100);
 });

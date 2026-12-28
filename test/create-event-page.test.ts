@@ -2,7 +2,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { eventNameOnSign } from "../src/features/auth/client/_create-event";
 import { EVENT_NAME_MAX } from "../src/features/host-home";
-import { FREE_LIMIT } from "../src/features/plans";
+import { FREE_PHOTOS } from "../src/features/plans";
 import { LONG_NAME_CHARS } from "../src/features/print-kit";
 
 const ORIGIN = "https://example.com";
@@ -21,7 +21,7 @@ describe("the Create your event page", () => {
     const page = await open();
     expect(page).toContain("<h1>Create your event</h1>");
     expect(page).toMatch(/<div class="sign"><b>Your event<\/b><div class="sign-code"><svg/);
-    expect(page).toContain(`<p class="small">Free for up to ${FREE_LIMIT} guests. There’s no password to make up.</p>`);
+    expect(page).toContain(`<p class="small">Free for up to ${FREE_PHOTOS} photos. There’s no password to make up.</p>`);
   });
 
   it("posts only the email and where to go next, never the name", async () => {

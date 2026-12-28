@@ -20,35 +20,40 @@ test("a kind's own page opens on that kind, and a tab moves the address to anoth
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the pricing page lists every price", async ({ page }) => {
+test("the pricing page shows both plans, side by side on a wide screen and one above the other on a phone, without scripts too", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
   await page.goto(`${BASE_URL}/pricing`);
   await expect(page.getByRole("heading", { level: 1, name: "Small events are free. Bigger ones pay once." })).toBeVisible();
-  const sizes = page.locator(".size");
-  await expect(sizes).toHaveText(["10 guests Free", "25 guests $2.49", "50 guests $7.49", "Over 50 guests $22.99"]);
-  await expect(page.locator(".read")).toHaveText([
-    /^Free ?Up to 10 guests add photos, and just looking is free\. Room for 2,000 photos, kept for 30 days\.$/,
-    /^\$2\.49 once ?Up to 25 guests add photos, and just looking is free\. Room for 2,500 photos, kept for 90 days\.$/,
-    /^\$7\.49 once ?Up to 50 guests add photos, and just looking is free\. Room for 5,000 photos, kept for 90 days\.$/,
-    /^\$22\.99 once ?Over 50 guests add photos, and just looking is free\. The most room for photos, kept for 90 days\.$/,
+  const plans = page.locator(".price-plans li");
+  await expect(plans).toHaveText([
+    /^Free\s*Up to 200 photos\s*Kept for 30 days after the event\. Finding your photos with a selfie is included\.$/,
+    /^\$19 once\s*Up to 5,000 photos\s*Kept for 90 days after the event, with every feature\.$/,
   ]);
-  const free = sizes.first();
-  const [guests, cost] = await Promise.all([".who", ".cost"].map((part) => free.locator(part).boundingBox()));
-  expect(cost!.y).toBeGreaterThan(guests!.y);
-  expect(Math.abs(cost!.x - guests!.x)).toBeLessThan(1);
-  expect((await free.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const places = async () => {
+    const [free, paid] = await Promise.all([plans.first().boundingBox(), plans.last().boundingBox()]);
+    return { isBeside: paid!.x >= free!.x + free!.width, isBelow: paid!.y >= free!.y + free!.height };
+  };
+  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(await places()).toEqual({ isBeside: true, isBelow: false });
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 740 });
+    expect(await places(), `${width}px`).toEqual({ isBeside: false, isBelow: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px`).toBe(true);
+  }
+  await context.close();
 });
 
 const LOCAL_PRICES = [
-  { country: "US", sizes: ["Free", "$2.49", "$7.49", "$22.99"], pack: "$65.50 once. That’s $13.10 an event, and you save $49.45." },
-  { country: "AU", sizes: ["Free", "A$3.99", "A$11.49", "A$34.99"], pack: "A$99.70 once. That’s A$19.94 an event, and you save A$75.25." },
+  { country: "US", prices: ["Free", "$19 once"], pack: "$54.15 once. That’s $10.83 an event, and you save $40.85." },
+  { country: "AU", prices: ["Free", "A$29 once"], pack: "A$82.65 once. That’s A$16.53 an event, and you save A$62.35." },
 ];
 
-for (const { country, sizes, pack } of LOCAL_PRICES) {
+for (const { country, prices, pack } of LOCAL_PRICES) {
   test(`a visitor in ${country} sees that country's prices on the landing page and on a pack`, async ({ page }) => {
     await page.setExtraHTTPHeaders(visitFrom(country));
     await page.goto(BASE_URL);
-    await expect(page.locator("section.pricing .price-list .price")).toHaveText(sizes);
+    await expect(page.locator("section.pricing .plan-price")).toHaveText(prices);
     await expect(page.locator("section.several")).toContainText("save 30% to 50%");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.locator("section.several").getByRole("link", { name: "For organisers" }).click();

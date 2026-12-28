@@ -1,6 +1,6 @@
 import { badRequest, requestCountry } from "../../core/html";
 import { messagePage } from "../../pages/not-found";
-import { currencyFor, parseCurrency, type Currency } from "./tiers";
+import { currencyFor, parseCurrency, type Currency } from "./prices";
 
 export function readForm(request: Request): Promise<FormData | null> {
   return request.formData().catch(() => null);
@@ -24,8 +24,8 @@ function paymentFailed(heading: string, explanation: string, back: WayBack): Res
   return new Response(messagePage(heading, heading, explanation, action), { status: 502, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
-export function refundFailed(back: WayBack): Response {
-  return paymentFailed("We couldn’t refund your pack", "Your events are still here. Try again in a moment.", back);
+export function refundFailed(what: string, whatIsKept: string, back: WayBack): Response {
+  return paymentFailed(`We couldn’t refund ${what}`, `${whatIsKept} Try again in a moment.`, back);
 }
 
 export function toCheckout(checkoutUrl: string | null, back: WayBack): Response {

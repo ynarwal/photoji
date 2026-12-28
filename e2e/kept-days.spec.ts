@@ -28,7 +28,7 @@ test("a new free event is kept for 30 days, and its host is pointed to upgrading
   await expect(host.getByRole("button", { name: /^Extend/ })).toHaveCount(0);
   await host.getByRole("button", { name: /^Keep photos longer/ }).click();
   await expect(host.locator("#upgrade-sheet")).toBeVisible();
-  await expect(host.locator("#upgrade-sheet")).toContainText("photos kept for 90 days after the event");
+  await expect(host.locator("#upgrade-sheet")).toContainText("Kept for 90 days after the event’s last day");
 
   runSql(`UPDATE events SET expires_at = ${Date.now() + 5 * DAY} WHERE id = ${id}`);
   await host.goto(`/host/events/${id}`);

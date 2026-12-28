@@ -93,6 +93,8 @@ beforeAll(async () => {
   await addPhoto(lockedId, LOCKED_PHOTO, 1);
   const invitedId = await addEvent(INVITED);
   const doomedId = await addEvent("f6".repeat(16));
+  const freeId = await addEvent("f7".repeat(16));
+  await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(freeId).run();
   for (const [i, photo] of [PHOTO, OLDER_PHOTO, REPORTED_PHOTO, DOOMED_PHOTO].entries()) await addPhoto(id, photo, i);
   for (const photo of [WAITING_PHOTO, OTHER_WAITING_PHOTO]) await addPhoto(id, photo, 1, 0);
   for (const photo of SELECTED) await addPhoto(id, photo, 60);
@@ -184,7 +186,7 @@ beforeAll(async () => {
     { name: "host sets the cover", method: "POST", path: `${p}/cover`, cookie: HOST_AS_GUEST, status: 204, waits: 2 },
     { name: "host deletes ten photos", method: "POST", path: `${e}/photos/delete`, cookie: HOST_AS_GUEST, json: { ids: SELECTED }, status: 200, waits: 7 },
     { name: "host deletes a guest's ten photos", method: "POST", path: `${e}/photos/delete-by`, cookie: HOST_AS_GUEST, json: { name: "Rude" }, status: 200, waits: 8 },
-    { name: "host starts checkout", method: "POST", path: `${h}/upgrade`, cookie: HOST, form: { tier: "guests_500" }, status: 303, waits: 2 },
+    { name: "host starts checkout", method: "POST", path: `/host/events/${freeId}/upgrade`, cookie: HOST, status: 303, waits: 2 },
     { name: "host opens prepaid events", path: "/host/packs", cookie: HOST, status: 200, waits: 1 },
     { name: "host resets the link", method: "POST", path: `/host/events/${doomedId}/revoke`, cookie: HOST, status: 303, waits: 2 },
     { name: "host deletes an event", method: "POST", path: `/host/events/${doomedId}/delete`, cookie: HOST, form: { confirm_name: "party" }, status: 303, waits: 3 },

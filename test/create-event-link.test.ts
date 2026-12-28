@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { hashToken } from "../src/core/host-session";
-import { FREE_LIMIT } from "../src/features/plans";
+import { FREE_PHOTOS } from "../src/features/plans";
 
 const ORIGIN = "https://example.com";
 const COMPANY_ORIGIN = "https://photos.acme.test";
@@ -59,7 +59,7 @@ it("keeps the link off an empty event's first screen", async () => {
 
 it("says what a new event costs, from the free limit itself, and links to how it works in a new tab", async () => {
   const page = await open(`/e/${PERSONAL}`);
-  expect(page).toContain(`<p>Make a page like this for your own event. It’s free for up to ${FREE_LIMIT} guests.</p>`);
+  expect(page).toContain(`<p>Make a page like this for your own event. It’s free for up to ${FREE_PHOTOS} photos.</p>`);
   expect(page).toContain('<a class="how" href="/" target="_blank" rel="noopener">See how it works</a>');
 });
 

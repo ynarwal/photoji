@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "./test";
-import { hostEvent } from "./host-event";
+import { addPhotosToEvent, hostEvent } from "./host-event";
+import { eventPaid, sendStripeEvent } from "./stripe";
 import { distinct, runSql } from "./worker";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -41,8 +42,8 @@ function standInForPicker(isRemembered: boolean): void {
   });
 }
 
-async function photographer(browser: Browser, { isRemembered = false } = {}): Promise<{ host: Page; path: string; id: number }> {
-  const event = await hostEvent(browser, { name: "Folder", settings: PHOTOS_ONLY_FROM_HOST, viewport: LAPTOP });
+async function photographer(browser: Browser, { isRemembered = false, plan = "paid" } = {}): Promise<{ host: Page; path: string; id: number }> {
+  const event = await hostEvent(browser, { name: "Folder", settings: `${PHOTOS_ONLY_FROM_HOST}, plan = '${plan}'`, viewport: LAPTOP });
   await event.host.context().addInitScript(standInForPicker, isRemembered);
   return event;
 }
@@ -264,4 +265,33 @@ test("running out of storage is said out loud, and every photo is still sent", a
   await expect(host.locator("#upload-detail")).toContainText("Keep this page open. If it closes, add the same photos again: the ones already uploaded are skipped.");
   release();
   await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
+});
+
+test("a folder too big for a free event says so, waits for the photographer to pay, and carries on without choosing it again", async ({ browser }) => {
+  const { host, path, id } = await photographer(browser, { plan: "free" });
+  const stored = 195;
+  addPhotosToEvent(path, stored);
+  let release = () => {};
+  const isTold = new Promise<void>((resolve) => (release = resolve));
+  await host.route("**/photos", async (route) => {
+    if (route.request().method() === "POST") await isTold;
+    return route.continue();
+  });
+  await host.goto(path);
+  await fillFolder(host, PHOTOS);
+  await addFolder(host);
+
+  const room = host.locator("#room");
+  await expect(room).toContainText("24 photos to add, and this free event has room for 5. Upgrade once, and the rest carry on by themselves.");
+  release();
+  await expect(room).toContainText("This free event is full, and 19 photos are waiting. Upgrade once, and the rest carry on by themselves.");
+  await expect.poll(() => photosInEvent(id)).toBe(200);
+  const [plans] = await Promise.all([host.context().waitForEvent("page"), room.getByRole("link", { name: "Upgrade for $19" }).click()]);
+  await expect(plans.locator("#upgrade-sheet")).toBeVisible();
+
+  expect(await sendStripeEvent(eventPaid(`folder_${id}`, id))).toBe(204);
+  await plans.close();
+  await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, { timeout: 30_000 });
+  await expect(room).toBeHidden();
+  expect(photosInEvent(id)).toBe(stored + PHOTOS);
 });

@@ -84,14 +84,15 @@ describe("landing sections on the light table", () => {
     const page = landingPage(false);
     expect(LANDING_CSS).not.toMatch(/\.tile|\.chat|\.split|border-radius: 1[46]px/);
     expect(page).not.toMatch(/class="(tile|chat|split)/);
+    expect(LANDING_DEMO_CSS).not.toMatch(/\.price-demo|\.doorway|\.price-list|\.lookers/);
     expect(LANDING_CSS).toMatch(/\.landing \.viewer \{[^}]*background: var\(--photo-ground\);/);
   });
 
   it("reveals each heading and picture over the slow duration on the house curve, 70ms apart", () => {
-    expect(LANDING_CSS).toContain(".landing section.fade :is(h2, .stage, .steps, .tray, .questions) { opacity: 0; transform: translateY(16px); }");
+    expect(LANDING_CSS).toContain(".landing section.fade :is(h2, .stage, .steps, .tray, .price-plans, .questions) { opacity: 0; transform: translateY(16px); }");
     expect(LANDING_CSS).toContain("transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);");
-    expect(LANDING_CSS).toContain(".landing section.fade.shown :is(.stage, .steps, .tray, .questions) { transition-delay: 70ms; }");
-    expect(LANDING_CSS).toContain("@media (prefers-reduced-motion: reduce) { .landing section.fade :is(h2, .stage, .steps, .tray, .questions) { transform: none; } }");
+    expect(LANDING_CSS).toContain(".landing section.fade.shown :is(.stage, .steps, .tray, .price-plans, .questions) { transition-delay: 70ms; }");
+    expect(LANDING_CSS).toContain("@media (prefers-reduced-motion: reduce) { .landing section.fade :is(h2, .stage, .steps, .tray, .price-plans, .questions) { transform: none; } }");
   });
 
   it("fades the rest of a section in with its heading, not at once", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_KINDS } from "../src/features/demo";
-import { GUEST_LIMITS } from "../src/features/plans";
+import { FREE_PHOTOS } from "../src/features/plans";
 import { landingPage } from "../src/pages/landing";
 import { HERO_LEAD, HERO_TITLE } from "../src/pages/landing-copy";
 import { LANDING_CSS } from "../src/pages/landing-styles";
@@ -80,7 +80,7 @@ describe("landing hero", () => {
         const start = page.indexOf('<div class="ctas hero-create">');
         const hero = page.slice(start, page.indexOf('<div class="hero-play">', start)).replace(/<svg.*?<\/svg>|<[^>]*>/gs, "");
         const button = isHost ? "Your events" : "Create an event";
-        expect(hero.trim(), shown).toBe(`${button}\nFree for up to ${GUEST_LIMITS.free} guests. Pay once for more. Guests never pay.`);
+        expect(hero.trim(), shown).toBe(`${button}\nFree for up to ${FREE_PHOTOS} photos. Pay once for more. Guests never pay.`);
       }
     }
   });

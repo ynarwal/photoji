@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { cardsShown, useOf, wordsAfterLeft } from "../src/features/demo/client/_event-fan";
-import { START_PACK } from "../src/features/plans";
+import { START_COUNT } from "../src/features/plans";
 import { eventFan } from "../src/pages/event-fan";
 import { FAN_CSS } from "../src/pages/event-fan-styles";
 import { landingPage } from "../src/pages/landing";
@@ -9,7 +9,7 @@ const cardsIn = (markup: string) => [...markup.matchAll(/<button type="button" c
 
 it("deals the whole pack the picker starts on, with no event used, before any script runs", () => {
   const cards = cardsIn(eventFan());
-  expect(cards.filter(({ isHidden }) => !isHidden)).toHaveLength(START_PACK.events);
+  expect(cards.filter(({ isHidden }) => !isHidden)).toHaveLength(START_COUNT);
   expect(cards.map(({ isUsed }) => isUsed)).toEqual(cards.map(() => false));
   expect(cards.every(({ isDisabled }) => isDisabled)).toBe(true);
   for (const { card, isUsed } of cards) expect(card).toContain(`<small>${useOf(isUsed)}</small>`);
@@ -44,6 +44,6 @@ it("sits on the landing page between the prices and the questions, and leads to 
   expect(places.every((place) => place > 0)).toBe(true);
   expect(places).toEqual([...places].sort((a, b) => a - b));
   const several = page.slice(places[1], places[2]);
-  expect(several).toContain("Buy any size, from 3 events, and save 30% to 50%.");
+  expect(several).toContain("Buy 3 events or more and save 30% to 50%.");
   expect(several).toContain('<a class="offer-act" href="/organisers">For organisers</a>');
 });

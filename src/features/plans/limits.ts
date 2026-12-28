@@ -5,150 +5,59 @@ import { withSiteTheme } from "../../core/queries";
 import type { Plan } from "../../core/event";
 import { PAID_KEPT_DAYS } from "../../core/kept-days";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
-import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
-import { releaseLimitEmail, releasePhotoLimitEmail, takeFailedLimitEmails, type LimitEmailClaim } from "./limit-retry/queries";
-import { claimPhotoLimitEmail } from "./photo-limit/queries";
-import { FREE_LIMIT, HELD_PAST, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS, upgradeOffers } from "./tiers";
+import { releasePhotoLimitEmail, takeFailedLimitEmails } from "./limit-retry/queries";
+import { claimPhotoLimitEmail, type PhotoLimitEvent } from "./photo-limit/queries";
+import { canUpgrade, nearPhotoLimit, PAID_PHOTOS, photoLimit } from "./plan";
 
-// Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
-// already reached when they were first counted. The first guests up to the limit are never held.
-// Only a newly counted guest changes the count, so only they can trip a limit email, and only on a plan with a limit.
-// The caller sends the emails with emailHostAtLimits after the response when canTripLimitEmail is true.
-export async function countUploader(env: Env, eventId: number, guestId: string): Promise<{ visibility: "shown" | "held"; canTripLimitEmail: boolean }> {
-  const row = await countAndRankGuest(env, eventId, guestId);
-  if (!row) return { visibility: "shown", canTripLimitEmail: false };
-  const limit = HELD_PAST[row.plan];
-  const canTripLimitEmail = row.isNew && limit !== null;
-  const isPastLimit = limit !== null && row.ahead >= limit;
-  return { visibility: isPastLimit ? "held" : "shown", canTripLimitEmail };
-}
-
-type HostEmail = { eventId: number; subject: string; content: EmailContent };
-
-const UPGRADE_LINE = `Upgrade from your phone and everyone sees every photo, and the event is kept for ${PAID_KEPT_DAYS} days after its last day. You pay once, with no subscription.`;
-
-function upgradeButton(event: LimitEvent): EmailContent["button"] {
-  return { label: "Upgrade your event", url: `${SHARE_ORIGIN}/host/events/${event.id}/upgrade` };
-}
-
-function nearLimitEmail(event: LimitEvent): HostEmail {
-  return {
-    eventId: event.id,
-    subject: `Close to the free limit: ${event.name}`,
-    content: {
-      preheader: `A free event includes ${FREE_LIMIT} guests.`,
-      eventName: event.name,
-      paragraphs: [
-        `${NEAR_FREE_LIMIT} guests have now added photos to "${event.name}". A free event includes ${FREE_LIMIT} guests.`,
-        `Nobody is turned away after that. Guests past the ${FREE_LIMIT}th can still join and add photos, but their photos are held for you, and other guests won’t see them.`,
-        UPGRADE_LINE,
-      ],
-      button: upgradeButton(event),
-    },
-  };
-}
-
-function pastLimitEmail(event: LimitEvent): HostEmail {
-  return {
-    eventId: event.id,
-    subject: `Photos held for you: ${event.name}`,
-    content: {
-      preheader: `${event.name} has passed the free limit of ${FREE_LIMIT} guests.`,
-      eventName: event.name,
-      paragraphs: [
-        `More than ${FREE_LIMIT} guests have now added photos to "${event.name}", which is past the free limit.`,
-        "New guests can still join and add photos. Their photos are held for you: only you can see them, along with the guest who took each one.",
-        UPGRADE_LINE,
-      ],
-      button: upgradeButton(event),
-    },
-  };
-}
-
-function pastTierEmail(event: TierLimitEvent): HostEmail {
-  return {
-    eventId: event.id,
-    subject: `Photos held for you: ${event.name}`,
-    content: {
-      preheader: `${event.name} has passed its plan’s ${event.guests} guests.`,
-      eventName: event.name,
-      company: emailCompany(withSiteTheme(event)),
-      paragraphs: [
-        `More than ${event.guests} guests have now added photos to "${event.name}". Your plan includes ${event.guests} guests.`,
-        "Nobody was turned away. Photos from the newer guests are held for you: only you can see them, along with the guest who took each one. Other guests can’t see them yet.",
-        "Move up to a bigger plan from your phone and everyone sees every photo. You pay only the difference from what you’ve already paid.",
-      ],
-      button: upgradeButton(event),
-    },
-  };
-}
-
-// Emails the host of a free event once when it reaches 8 guests and once when it passes 10, and the host of a paid event
-// once each time it passes its tier's limit. Call after counting a guest. A failed send never fails the guest's upload;
-// its claim is released so the next guest's contribution, or retryFailedLimitEmails, tries again.
-export async function emailHostAtLimits(env: Env, eventId: number): Promise<void> {
-  const { near, past, pastTier } = await claimLimitEmails(env, eventId);
-  const emails: { email: HostEmail; claim: LimitEmailClaim }[] = [
-    ...near.map((event) => ({ email: nearLimitEmail(event), claim: { kind: "near" as const, eventId } })),
-    ...past.map((event) => ({ email: pastLimitEmail(event), claim: { kind: "past" as const, eventId } })),
-    ...pastTier.map((event) => ({ email: pastTierEmail(event), claim: { kind: "tier" as const, eventId, plan: event.plan } })),
-  ];
-  for (const { email, claim } of emails) {
-    const isSent = await sendLimitEmail(env, email);
-    if (!isSent) await releaseLimitEmail(env, claim);
-  }
-}
-
-// Tries again the limit emails that failed to send, so the host hears even when no other guest or photo arrives.
-// The claims still decide what goes, so an email that got through since, or is about a plan the event has left, is never sent.
-export async function retryFailedLimitEmails(env: Env): Promise<void> {
-  for (const { eventId, plan } of await takeFailedLimitEmails(env)) {
-    await emailHostAtLimits(env, eventId);
-    await emailHostNearPhotoLimit(env, eventId, plan);
-  }
-}
-
-async function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Promise<boolean> {
-  const cover = await findEmailCover(env, eventId);
-  return sendHostEmail(env, "guest-limit", eventId, { subject, ...emailBody({ ...content, cover }) }).catch(() => false);
-}
-
-// What to tell someone adding a photo to an event that has no room for it, or null when it has.
-export function fullEventMessage(plan: Plan, photoCount: number): string | null {
-  const limit = PHOTO_LIMITS[plan];
-  if (limit === null || photoCount < limit) return null;
-  const waysToMakeRoom = upgradeOffers(plan).length > 0 ? "upgrade it or delete photos" : "delete photos";
-  return `This event is full, with ${formatCount(limit)} photos. The host can ${waysToMakeRoom} to make room.`;
+// What to tell someone adding a photo to an event with no room for it. Only a host hears how to make room.
+export function fullEventMessage(plan: Plan, isHost: boolean): string {
+  if (!isHost) return "This event is full. The host can make room for more photos.";
+  if (canUpgrade(plan)) return `This event is full. A free event has room for ${formatCount(photoLimit(plan) ?? 0)} photos. Upgrade it for room for ${formatCount(PAID_PHOTOS)}, or delete photos you don’t need.`;
+  return `This event is full. A paid event has room for ${formatCount(PAID_PHOTOS)} photos. To add more, delete photos you don’t need.`;
 }
 
 export function isNearPhotoLimit(plan: Plan, photoCount: number): boolean {
-  const limit = PHOTO_LIMITS[plan];
+  const limit = photoLimit(plan);
   return limit !== null && photoCount >= nearPhotoLimit(limit);
 }
 
-// Emails the host once per plan when the event has used most of its room for photos. Call after storing a photo.
-export async function emailHostNearPhotoLimit(env: Env, eventId: number, plan: Plan): Promise<void> {
-  const limit = PHOTO_LIMITS[plan];
-  if (limit === null) return;
-  const near = nearPhotoLimit(limit);
-  const event = await claimPhotoLimitEmail(env, eventId, plan, near);
-  if (!event) return;
-  const canUpgrade = upgradeOffers(plan).length > 0;
-  const email: HostEmail = {
-    eventId: event.id,
+function nearLimitEmail(event: PhotoLimitEvent, limit: number): { subject: string; content: EmailContent } {
+  const isFree = canUpgrade(event.plan);
+  const room = `room for ${formatCount(limit)}`;
+  const eventUrl = `${SHARE_ORIGIN}/host/events/${event.id}`;
+  return {
     subject: `Running out of room for photos: ${event.name}`,
     content: {
-      preheader: `Your event can hold ${formatCount(limit)} photos.`,
+      preheader: `Your event has ${room} photos.`,
       eventName: event.name,
       company: emailCompany(withSiteTheme(event)),
       paragraphs: [
-        `"${event.name}" has reached ${formatCount(near)} photos, and your plan holds ${formatCount(limit)}.`,
+        `"${event.name}" has reached ${formatCount(nearPhotoLimit(limit))} photos, and a ${isFree ? "free" : "paid"} event has ${room}.`,
         "Once it’s full, nobody can add another photo until there’s room. The photos already there are safe.",
-        canUpgrade ? "To make room, move up to a bigger plan or delete photos you don’t need." : "You’re on the biggest plan, so to make room, delete photos you don’t need.",
+        isFree
+          ? `Upgrade it once and it holds up to ${formatCount(PAID_PHOTOS)} photos and is kept for ${PAID_KEPT_DAYS} days after its last day. Or delete photos you don’t need.`
+          : "To make room, delete photos you don’t need.",
       ],
-      button: canUpgrade ? upgradeButton(event) : { label: "Open your event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
+      button: isFree ? { label: "Upgrade your event", url: `${eventUrl}/upgrade` } : { label: "Open your event", url: eventUrl },
     },
   };
-  const isSent = await sendLimitEmail(env, email);
+}
+
+// Emails the host once per plan when the event has used most of its room for photos. Call after storing a photo.
+// A failed send never fails the upload. Its claim is released, so the next photo or retryFailedLimitEmails tries again.
+export async function emailHostNearPhotoLimit(env: Env, eventId: number, plan: Plan): Promise<void> {
+  const limit = photoLimit(plan);
+  if (limit === null) return;
+  const event = await claimPhotoLimitEmail(env, eventId, plan, nearPhotoLimit(limit));
+  if (!event) return;
+  const { subject, content } = nearLimitEmail(event, limit);
+  const cover = await findEmailCover(env, eventId);
+  const isSent = await sendHostEmail(env, "photo-limit", eventId, { subject, ...emailBody({ ...content, cover }) }).catch(() => false);
   if (!isSent) await releasePhotoLimitEmail(env, eventId, plan);
+}
+
+// Tries again the emails that failed to send, so the host hears even when no other photo arrives.
+// The claim still decides what goes, so an email that got through since, or is about a plan the event has left, is never sent.
+export async function retryFailedLimitEmails(env: Env): Promise<void> {
+  for (const { eventId, plan } of await takeFailedLimitEmails(env)) await emailHostNearPhotoLimit(env, eventId, plan);
 }

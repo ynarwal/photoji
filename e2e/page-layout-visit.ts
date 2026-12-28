@@ -24,7 +24,7 @@ const GUESTS = ["Ana", "Ben", LONG_NAME, "Zoë 🎉", "محمد", "Jo"];
 const EMPTY_ALBUMS = ["The best outfit", "Someone laughing", "The first dance", "A selfie with the couple", "The cake", "The view"];
 const SHAPES = [[1600, 1200], [1200, 1600], [1080, 1080], [2400, 1000]] as const;
 
-type Wanted = { name?: string; plan?: string; photos?: number; mine?: number; pending?: number; held?: number; albums?: string[]; talk?: boolean; settings?: string };
+type Wanted = { name?: string; plan?: string; photos?: number; mine?: number; pending?: number; albums?: string[]; talk?: boolean; settings?: string };
 
 const EVENTS: Record<EventKind, Wanted> = {
   new: {},
@@ -39,7 +39,7 @@ const EVENTS: Record<EventKind, Wanted> = {
     talk: true,
     settings: "booking_name = 'Lena Park Photography', booking_shown = 1, faces_enabled = 1, approval_required = 1, welcome_note = 'So happy you are here. Add everything you take!', welcome_signature = 'Lena and Tom'",
   },
-  full: { photos: 14, mine: 1, held: 5, settings: `expires_at = ${Date.now() + 3 * DAY_MS}` },
+  full: { photos: 200, mine: 1, settings: `expires_at = ${Date.now() + 3 * DAY_MS}` },
   "long words": {
     plan: "guests_50",
     name: "Donaudampfschifffahrtsgesellschaftskapitänsgeburtstagsfeier with everyone we know",
@@ -58,7 +58,7 @@ const EVENTS: Record<EventKind, Wanted> = {
 type People = { host: string; guest: string };
 
 function makeEvent(kind: EventKind, { host, guest }: People, server: TestServer): Place {
-  const { name = `Sam’s ${kind} party`, plan = "free", photos = 0, mine = 0, pending = 0, held = 0, albums = [], talk = false, settings } = EVENTS[kind];
+  const { name = `Sam’s ${kind} party`, plan = "free", photos = 0, mine = 0, pending = 0, albums = [], talk = false, settings } = EVENTS[kind];
   const token = randomBytes(16).toString("hex");
   const now = Date.now();
   const thisEvent = `(SELECT id FROM events WHERE share_token = '${token}')`;
@@ -74,12 +74,11 @@ function makeEvent(kind: EventKind, { host, guest }: People, server: TestServer)
     const [width, height] = SHAPES[i % SHAPES.length]!;
     const from = isMine ? `'Me Myself', '${guest}'` : `'${GUESTS[i % GUESTS.length]}', 'guest-${i % GUESTS.length}'`;
     const isPending = i >= photos - pending;
-    const isHeld = i >= photos - held;
     const albumName = albums[i % 4];
     const inAlbum = albumName ? `(SELECT id FROM albums WHERE event_id = ${thisEvent} AND name = '${albumName}')` : "NULL";
     const starredAt = talk && i < 5 ? at : "NULL";
     statements.push(
-      `INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, taken_at, width, height, approved, held, starred_at, album_id) VALUES ('${id}', ${thisEvent}, ${from}, 'image/jpeg', ${at}, ${at}, ${width}, ${height}, ${isPending ? 0 : 1}, ${isHeld ? 1 : 0}, ${starredAt}, ${inAlbum})`,
+      `INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, taken_at, width, height, approved, starred_at, album_id) VALUES ('${id}', ${thisEvent}, ${from}, 'image/jpeg', ${at}, ${at}, ${width}, ${height}, ${isPending ? 0 : 1}, ${starredAt}, ${inAlbum})`,
     );
     if (!talk || i % 3 !== 0) continue;
     statements.push(

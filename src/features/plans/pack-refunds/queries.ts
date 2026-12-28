@@ -1,16 +1,17 @@
-import { currentTier, PACK_REFUND_DAYS, type RefundablePack } from "../tiers";
+import { DAY_MS } from "../../../core/event";
+import { REFUND_DAYS } from "../prices";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export type RefundablePack = { sessionId: string; events: number; daysLeft: number };
 
 function refundCutoff(now: number): number {
-  return now - PACK_REFUND_DAYS * DAY_MS;
+  return now - REFUND_DAYS * DAY_MS;
 }
 
 // A pack is refundable while none of its credits are used and it was bought less than 14 days ago.
 export async function findRefundablePacks(env: Env, tokenHash: string, now: number): Promise<RefundablePack[]> {
   const cutoff = refundCutoff(now);
   const { results } = await env.DB.prepare(
-    `SELECT stripe_session_id, plan, COUNT(*) AS events, MIN(created_at) AS bought FROM pack_credits
+    `SELECT stripe_session_id, COUNT(*) AS events, MIN(created_at) AS bought FROM pack_credits
       WHERE buyer_email = (SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?3)
       GROUP BY stripe_session_id HAVING COUNT(used_at) = 0 AND MIN(created_at) > ?2 ORDER BY bought`,
   )
@@ -19,10 +20,9 @@ export async function findRefundablePacks(env: Env, tokenHash: string, now: numb
   return results.flatMap((row) => {
     const sessionId: unknown = Object(row).stripe_session_id;
     const bought = Number(Object(row).bought);
-    const tier = currentTier(Object(row).plan);
     const events = Number(Object(row).events);
     const daysLeft = Math.max(1, Math.ceil((bought - cutoff) / DAY_MS));
-    return typeof sessionId === "string" && tier ? [{ sessionId, tier, events, daysLeft }] : [];
+    return typeof sessionId === "string" ? [{ sessionId, events, daysLeft }] : [];
   });
 }
 

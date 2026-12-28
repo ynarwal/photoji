@@ -308,18 +308,18 @@ describe("a company's events", () => {
     ]);
     const { text } = await open(`/admin/sites/${id}`);
     expect(text).toContain("Launch party");
-    expect(text).toContain("Up to 50 guests · 0 photos");
+    expect(text).toContain("Paid · 0 photos");
     expect(text).toContain("Before pricing · 0 photos");
     expect(text.match(/class="tag">Expired/g)).toHaveLength(1);
     expect(text).toContain("3 events, 2 paid");
     expect(text).not.toContain(TOKEN);
   });
 
-  it("name the biggest size the same for events that bought a size no longer sold", async () => {
+  it("call an event paid whatever size it was bought as", async () => {
     const id = await newSite("Big events", "photos.big-events.test");
     const insert = env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, site_id, plan) VALUES (?, 'Gala', '2026-06-01', ?, 0, ?, ?)");
-    await env.DB.batch(["guests_100", "guests_250", "guests_500"].map((plan) => insert.bind(HOST, crypto.randomUUID().replaceAll("-", ""), id, plan)));
+    await env.DB.batch(["paid", "guests_100", "guests_250"].map((plan) => insert.bind(HOST, crypto.randomUUID().replaceAll("-", ""), id, plan)));
     const { text } = await open(`/admin/sites/${id}`);
-    expect(text.match(/Over 50 guests · 0 photos/g)).toHaveLength(3);
+    expect(text.match(/Paid · 0 photos/g)).toHaveLength(3);
   });
 });

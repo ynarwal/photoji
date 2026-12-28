@@ -73,16 +73,14 @@ function KeepLongerButton({ event }: { event: OwnedEvent }) {
   );
 }
 
-function EventHeader({ event, counts, parts }: { event: OwnedEvent; counts: EventCounts; parts: HostEventPageParts[] }) {
+function EventHeader({ event, counts }: { event: OwnedEvent; counts: EventCounts }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = counts.guests === 1 ? `1 ${unit}` : `${formatCount(counts.guests)} ${unit}s`;
-  const countLines = parts.flatMap((part) => part.guestCountInHeader?.(event, counts.counted, guests) ?? []);
-  const guestCount = countLines[0] ?? guests;
   const isClose = daysLeft(event.expires_at).soon;
   return (
     <div class="event-header">
       {isClose && !event.extended ? <KeepLongerButton event={event} /> : null}
-      <span class="guest-count">{guestCount}</span>
+      <span class="guest-count">{guests}</span>
     </div>
   );
 }
@@ -254,14 +252,14 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
   }
   return (
     <>
-      <EventHeader event={event} counts={counts} parts={parts} />
+      <EventHeader event={event} counts={counts} />
       {spots.map((spot) => spot.cardAfterHeader)}
-      {parts.map((part) => part.cardAfterHeader?.(event, url, country, counts.counted, spots))}
+      {parts.map((part) => part.cardAfterHeader?.(event, url, country, spots))}
       <ShareGroup event={event} />
       {spots.map((spot) => spot.cardAfterShare)}
       <NotStartedCard event={event} />
       <Checklist event={event} hasPhotos={hasPhotos} />
-      {parts.map((part) => part.cardAfterChecklist?.(event, url, country, counts.counted, spots))}
+      {parts.map((part) => part.cardAfterChecklist?.(event, url, country, spots))}
     </>
   );
 }

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PACK_COUNTS, PACK_DISCOUNTS, packCost, parsePack, percentOff, type Pack } from "../src/features/plans/packs";
-import { CURRENCIES, PAID_TIERS } from "../src/features/plans/tiers";
-
-const everyPack: Pack[] = PAID_TIERS.flatMap((tier) => PACK_COUNTS.map((events) => ({ events, tier })));
+import { PACK_COUNTS, PACK_DISCOUNTS, packCost, parsePackCount, percentOff } from "../src/features/plans/packs";
+import { CURRENCIES, EVENT_PRICES } from "../src/features/plans/prices";
 
 describe("what a pack costs", () => {
   it("sells the agreed counts, at the agreed discounts", () => {
@@ -11,68 +9,49 @@ describe("what a pack costs", () => {
     expect(PACK_DISCOUNTS.every(({ from }) => PACK_COUNTS.includes(from))).toBe(true);
   });
 
-  it("charges 5 events for over 50 guests as the owner agreed", () => {
-    const pack = parsePack("5", "guests_500")!;
-    expect(CURRENCIES.map((currency) => packCost(pack, currency).total)).toEqual([6550, 5125, 5695, 9970]);
+  it("charges 5 events in each currency", () => {
+    expect(CURRENCIES.map((currency) => [currency, packCost(5, currency).total])).toEqual([["usd", 5415], ["gbp", 4275], ["eur", 4845], ["aud", 8265]]);
   });
 
-  it("rounds each event down to the cent, then multiplies", () => {
-    const pack = parsePack("10", "guests_500")!;
-    expect(packCost(pack, "usd")).toEqual({ each: 1264, total: 12640, saved: 10350 });
-    expect(packCost(pack, "aud")).toEqual({ each: 1924, total: 19240, saved: 15750 });
+  it("charges 10 and 50 events", () => {
+    expect(packCost(10, "usd")).toEqual({ each: 1045, total: 10450, saved: 8550 });
+    expect(packCost(50, "usd")).toEqual({ each: 950, total: 47500, saved: 47500 });
   });
 
-  it("matches the rule for every size, count and currency, always saving money", () => {
-    for (const pack of everyPack) {
+  it("rounds each event down to the cent, then multiplies, and always saves money", () => {
+    for (const events of PACK_COUNTS) {
       for (const currency of CURRENCIES) {
-        const single = pack.tier.prices[currency];
-        const { each, total, saved } = packCost(pack, currency);
-        const name = `${pack.events} x ${pack.tier.plan} in ${currency}`;
-        const exact = (single * (100 - percentOff(pack.events))) / 100;
+        const single = EVENT_PRICES[currency];
+        const { each, total, saved } = packCost(events, currency);
+        const name = `${events} in ${currency}`;
+        const exact = (single * (100 - percentOff(events))) / 100;
         expect(Number.isInteger(each), name).toBe(true);
         expect(exact - each, name).toBeGreaterThanOrEqual(0);
         expect(exact - each, name).toBeLessThan(1);
-        expect(total, name).toBe(each * pack.events);
-        expect(total + saved, name).toBe(single * pack.events);
+        expect(total, name).toBe(each * events);
+        expect(total + saved, name).toBe(single * events);
         expect(saved, name).toBeGreaterThan(0);
       }
     }
   });
 
-  it("costs more for more events, and never more for each, in every size and currency", () => {
-    for (const tier of PAID_TIERS) {
-      for (const currency of CURRENCIES) {
-        const costs = PACK_COUNTS.map((events) => packCost({ events, tier }, currency));
-        costs.slice(1).forEach((cost, i) => {
-          const name = `${PACK_COUNTS[i + 1]} x ${tier.plan} in ${currency}`;
-          expect(cost.total, name).toBeGreaterThan(costs[i]!.total);
-          expect(cost.each, name).toBeLessThanOrEqual(costs[i]!.each);
-        });
-      }
-    }
-  });
-
-  it("costs more for a bigger size at the same count, in every currency", () => {
-    for (const events of PACK_COUNTS) {
-      for (const currency of CURRENCIES) {
-        const totals = PAID_TIERS.map((tier) => packCost({ events, tier }, currency).total);
-        expect(new Set(totals).size).toBe(totals.length);
-        expect(totals).toEqual([...totals].sort((a, b) => a - b));
-      }
+  it("costs more for more events, and never more for each", () => {
+    for (const currency of CURRENCIES) {
+      const costs = PACK_COUNTS.map((events) => packCost(events, currency));
+      costs.slice(1).forEach((cost, i) => {
+        expect(cost.total, `${PACK_COUNTS[i + 1]} in ${currency}`).toBeGreaterThan(costs[i]!.total);
+        expect(cost.each, `${PACK_COUNTS[i + 1]} in ${currency}`).toBeLessThanOrEqual(costs[i]!.each);
+      });
     }
   });
 });
 
-describe("reading a pack's count and size", () => {
-  it("reads every pack on sale", () => {
-    for (const { events, tier } of everyPack) expect(parsePack(String(events), tier.plan)).toEqual({ events, tier });
+describe("reading how many events a pack has", () => {
+  it("reads every count on sale", () => {
+    for (const events of PACK_COUNTS) expect(parsePackCount(String(events))).toBe(events);
   });
 
-  it.each([null, undefined, "", "0", "1", "2", "11", "49", "51", "100", "-5", "5.0", " 5", "05", "5e0", "five", 5])("refuses %j events", (events) => {
-    expect(parsePack(events, "guests_500")).toBeNull();
-  });
-
-  it.each([null, undefined, "", "free", "before_pricing", "guests_100", "guests_250", "guests_1000", "GUESTS_100", "100", 100])("refuses the size %j", (plan) => {
-    expect(parsePack("5", plan)).toBeNull();
+  it.each([null, undefined, "", "0", "1", "2", "11", "49", "51", "100", "-5", "5.0", " 5", "05", "5e0", "five", 5])("refuses %j", (events) => {
+    expect(parsePackCount(events)).toBeNull();
   });
 });

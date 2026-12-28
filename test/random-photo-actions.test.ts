@@ -2,11 +2,12 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addPhoto, deleteAsGuest, expectedSurfaces, findFile, findPhoto, newModel, removeAlbum, removePhoto, upgrade,
+  addPhoto, deleteAsGuest, expectedSurfaces, findFile, findPhoto, hasRoomFor, newModel, removeAlbum, removePhoto, upgrade,
   type Model, type Reveal, type Surfaces, type Viewer,
 } from "./photo-model";
 import { signedGuestCookie } from "./guest-cookie";
 import { imageOfSize } from "./fake-images";
+import { checkoutDone, eventSession, sendWebhook } from "./stripe-events";
 
 const FIRST_SEED = 1;
 const RUNS = 12;
@@ -17,13 +18,12 @@ const ORIGIN = "https://example.com";
 const HOUR = 3600_000;
 const FILES = [1, 2, 3];
 const REVEALS: Reveal[] = ["now", "now", "never", "past", "future"];
-const TIER = { plan: "guests_25", guests: 25 };
-const NEXT_TIER = { plan: "guests_50", guests: 50 };
-// Either way one tier has room for only two more guests, so the third one to add a photo is past its limit.
-const EARLIER_GUESTS = [TIER.guests - 2, NEXT_TIER.guests - 2];
+const PHOTO_LIMITS = { free: 200, paid: 5_000 };
+// Uploads on their way take up the rest, so a third different file is turned away. Paying for a free event makes room.
+const ROOM = FILES.length - 1;
 
 type Guest = { name: string; id: string; cookie: string };
-type World = { eventId: number; token: string; hostCookie: string; contributors: Guest[]; onlyLooks: Guest; model: Model; isUpgraded: boolean };
+type World = { eventId: number; token: string; hostCookie: string; contributors: Guest[]; onlyLooks: Guest; model: Model };
 type Random = () => number;
 type Action = { name: string; weight: number; run: (world: World, random: Random) => Promise<string> };
 
@@ -59,20 +59,23 @@ function postForm(path: string, cookie: string, fields: Record<string, string | 
 
 const postJson = (path: string, cookie: string, data: unknown) => call("POST", path, cookie, JSON.stringify(data));
 
-async function makeWorld(seed: number, random: Random): Promise<World> {
+async function makeWorld(seed: number): Promise<World> {
   const email = `random-${seed}@example.com`;
   const token = crypto.randomUUID().replaceAll("-", "");
+  const plan = seed % 2 === 0 ? "free" : "paid";
   const event = await env.DB.prepare(
     "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES (?, 'Party', '2026-06-01', ?, ?, ?, ?) RETURNING id",
   )
-    .bind(email, token, Date.now(), Date.now() + 24 * HOUR, TIER.plan)
+    .bind(email, token, Date.now(), Date.now() + 24 * HOUR, plan)
     .first<{ id: number }>();
   const eventId = event!.id;
   const session = crypto.randomUUID();
-  const earlierGuests = Array.from({ length: pick(random, EARLIER_GUESTS) }, () => crypto.randomUUID());
   await env.DB.batch([
     env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(await sha256(new TextEncoder().encode(session)), email, Date.now() + HOUR),
-    ...earlierGuests.map((id) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, id, Date.now())),
+    env.DB.prepare(
+      `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, created_at)
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2) SELECT 'random-' || ?1 || '-' || i, ?1, 'someone', 'image/png', ?3 FROM n`,
+    ).bind(eventId, PHOTO_LIMITS[plan] - ROOM, Date.now()),
   ]);
   const guest = async (name: string): Promise<Guest> => {
     const id = crypto.randomUUID();
@@ -84,8 +87,7 @@ async function makeWorld(seed: number, random: Random): Promise<World> {
     hostCookie: `session=${session}`,
     contributors: await Promise.all(["Ann", "Bob", "Cat"].map(guest)),
     onlyLooks: await guest("Dee"),
-    model: newModel(earlierGuests, TIER.guests),
-    isUpgraded: false,
+    model: newModel(ROOM, plan === "paid"),
   };
 }
 
@@ -106,6 +108,11 @@ async function upload(world: World, random: Random): Promise<string> {
     album: album === null ? "" : String(album),
   });
   const action = `${guest.name} uploads file ${file}${albumLabel(album)}`;
+  if (!hasRoomFor(model, file)) {
+    expect(response.status, action).toBe(403);
+    await response.body?.cancel();
+    return `${action}, and the event is full`;
+  }
   expect(response.status, action).toBe(201);
   const saved = (await response.json()) as { id: string; pending: boolean; album?: string };
   const photo = addPhoto(model, guest.id, file, album, saved.id);
@@ -169,6 +176,10 @@ async function approveEveryPhoto(world: World): Promise<string> {
 async function switchApproval(world: World): Promise<string> {
   const needsApproval = !world.model.needsApproval;
   const response = await postForm(`/host/events/${world.eventId}/approval`, world.hostCookie, { approval: needsApproval ? "1" : "0" });
+  if (!world.model.isPaid) {
+    expect(response.status).toBe(403);
+    return "the host can't turn approval on before paying";
+  }
   expect(response.status).toBe(303);
   world.model.needsApproval = needsApproval;
   return `the host turns approval ${needsApproval ? "on" : "off"}`;
@@ -213,24 +224,20 @@ function revealForm(reveal: Reveal): Record<string, string> {
 async function changeReveal(world: World, random: Random): Promise<string> {
   const reveal = pick(random, REVEALS);
   const response = await postForm(`/host/events/${world.eventId}/reveal`, world.hostCookie, revealForm(reveal));
+  if (!world.model.isPaid && reveal !== "now") {
+    expect(response.status).toBe(403);
+    return "the host can't hide photos before paying";
+  }
   expect(response.status).toBe(303);
   world.model.reveal = reveal;
   return `the host sets the reveal to ${reveal}`;
 }
 
-async function payForNextTier(world: World): Promise<string> {
-  if (world.isUpgraded) return "skipped an upgrade, already paid";
-  const session = { id: `cs_random_${world.eventId}`, amount_total: 500, currency: "usd", payment_status: "paid", metadata: { event_id: String(world.eventId), plan: NEXT_TIER.plan } };
-  const body = JSON.stringify({ type: "checkout.session.completed", data: { object: session } });
-  const timestamp = Math.floor(Date.now() / 1000);
-  const encode = (text: string) => new TextEncoder().encode(text);
-  const key = await crypto.subtle.importKey("raw", encode("whsec_test_stub"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signature = toHex(await crypto.subtle.sign("HMAC", key, encode(`${timestamp}.${body}`)));
-  const response = await exports.default.fetch(`${ORIGIN}/stripe/webhook`, { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${signature}` }, body });
-  expect(response.status).toBe(204);
-  upgrade(world.model, NEXT_TIER.guests);
-  world.isUpgraded = true;
-  return `the host pays for ${NEXT_TIER.guests} guests`;
+async function pay(world: World): Promise<string> {
+  if (world.model.isPaid) return "skipped an upgrade, already paid";
+  expect(await sendWebhook(checkoutDone(eventSession(`random_${world.eventId}`, world.eventId)))).toBe(204);
+  upgrade(world.model);
+  return "the host pays for the event";
 }
 
 async function makeNewLink(world: World): Promise<string> {
@@ -262,7 +269,7 @@ const ACTIONS: Action[] = [
   { name: "remove album", weight: 4, run: deleteAlbum },
   { name: "move to album", weight: 4, run: moveToAlbum },
   { name: "change reveal", weight: 4, run: changeReveal },
-  { name: "upgrade", weight: 3, run: payForNextTier },
+  { name: "upgrade", weight: 3, run: pay },
   { name: "new link", weight: 1, run: makeNewLink },
 ];
 const WEIGHTED_ACTIONS = ACTIONS.flatMap((action) => Array.from({ length: action.weight }, () => action));
@@ -326,7 +333,7 @@ async function checkWorld(world: World): Promise<void> {
 
 async function runSeed(seed: number): Promise<void> {
   const random = generator(seed);
-  const world = await makeWorld(seed, random);
+  const world = await makeWorld(seed);
   const log: string[] = [];
   let current = "";
   try {

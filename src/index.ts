@@ -51,7 +51,7 @@ import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
 import { startPageReads } from "./features/event-page";
 import { currencyFor } from "./features/plans";
 import { FEATURES } from "./features";
-import type { AppEnv, Emit } from "./core/feature";
+import type { AppEnv } from "./core/feature";
 import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 
 export { formatEventDate, formatEventDates } from "./core/html";
@@ -62,7 +62,6 @@ const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", 
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
 const EARLY_STARTS = [startPageReads(EVENT_PAGE_PARTS), ...FEATURES.flatMap((feature) => feature.earlyStarts ?? [])];
-const REACTIONS = FEATURES.flatMap((feature) => feature.on ?? []);
 const STYLESHEET_CSS = SHARED_CSS + HOST_LAYOUT_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
 const STYLESHEET_URL = setStylesheet(STYLESHEET_CSS);
 
@@ -170,18 +169,6 @@ app.use(siteGate(EARLY_STARTS));
 app.use(async (c, next) => {
   c.set("hostEventPageParts", HOST_EVENT_PAGE_PARTS);
   c.set("eventPageParts", EVENT_PAGE_PARTS);
-  // Reactions run after the response, so one that throws is logged and never fails the request.
-  const emit: Emit = (name, payload) => {
-    for (const reactions of REACTIONS) {
-      const react = reactions[name];
-      if (!react) continue;
-      const reaction = Promise.resolve()
-        .then(() => react(c.env, payload))
-        .catch((error: unknown) => console.error(`reaction ${name} failed: ${error instanceof Error ? error.message : "unknown error"}`));
-      c.executionCtx.waitUntil(reaction);
-    }
-  };
-  c.set("emit", emit);
   await next();
 });
 

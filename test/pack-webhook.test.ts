@@ -1,131 +1,108 @@
-import { env } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PACK_COUNTS, packCost } from "../src/features/plans/packs";
-import { packMetadata } from "../src/features/plans/stripe";
-import { CURRENCIES, PAID_TIERS } from "../src/features/plans/tiers";
+import { packMetadata, parseFullRefund } from "../src/features/plans/stripe";
+import { addEvent, chargeRefunded, checkoutDone, creditsOf, disputeClosed, OUR_SITE, packSession, pageText, planOf, post, quiet, refundsIn, sendWebhook, signIn, stubStripe } from "./stripe-events";
 
-type Session = { amount?: unknown; currency?: unknown; metadata: Record<string, unknown> };
-
-function checkout(sessionId: string, { amount, currency = "usd", metadata }: Session) {
-  const session = { id: sessionId, amount_total: amount, currency, payment_status: "paid", payment_intent: `pi_${sessionId}`, metadata };
-  return { type: "checkout.session.completed", data: { object: session } };
-}
-
-async function send(event: object, secret = "whsec_test_stub") {
-  const body = JSON.stringify(event);
-  const timestamp = Math.floor(Date.now() / 1000);
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${body}`));
-  const signature = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
-  return (await exports.default.fetch("https://example.com/stripe/webhook", { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${signature}` }, body })).status;
-}
-
-async function creditsOf(sessionId: string) {
-  return (await env.DB.prepare("SELECT buyer_email, plan, COUNT(*) AS events FROM pack_credits WHERE stripe_session_id = ? GROUP BY buyer_email, plan").bind(sessionId).all()).results;
-}
-
-const HOST = "sized@example.com";
-const tenBig = { kind: "sized_pack", host_email: HOST, events: "10", plan: "guests_500" };
-const oldPack = { kind: "pack", host_email: HOST };
-const quiet = (level: "warn" | "error") => vi.spyOn(console, level).mockImplementation(() => {});
-
+let logs: ReturnType<typeof quiet>;
+beforeEach(() => {
+  logs = quiet();
+});
 afterEach(() => vi.restoreAllMocks());
 
-describe("the webhook for a pack of any size and count", () => {
-  it("adds as many events as were paid for, at the size paid for", async () => {
-    const warn = quiet("warn");
-    for (const [i, events] of PACK_COUNTS.entries()) {
-      const tier = PAID_TIERS[i % PAID_TIERS.length]!;
-      const currency = CURRENCIES[i % CURRENCIES.length]!;
-      const pack = { events, tier };
-      expect(await send(checkout(`cs_any_${events}`, { amount: packCost(pack, currency).total, currency, metadata: packMetadata(pack, HOST) }))).toBe(204);
-      expect(await creditsOf(`cs_any_${events}`)).toEqual([{ buyer_email: HOST, plan: tier.plan, events }]);
-    }
-    expect(warn).not.toHaveBeenCalled();
+const buyer = (name: string) => `pack-webhook-${name}@example.com`;
+
+describe("a pack that is paid for", () => {
+  it.each(PACK_COUNTS)("adds %i paid events, once, however often Stripe reports it", async (events) => {
+    const calls = stubStripe();
+    const email = buyer(`count-${events}`);
+    const paid = checkoutDone(packSession(`count_${events}`, email, { amount: packCost(events, "usd").total, metadata: packMetadata(events, email) }));
+    expect(await Promise.all([sendWebhook(paid), sendWebhook(paid)])).toEqual([204, 204]);
+    expect(await sendWebhook(paid)).toBe(204);
+    const credits = await creditsOf(email);
+    expect(credits).toHaveLength(events);
+    expect(new Set(credits.map(({ plan }) => plan))).toEqual(new Set(["paid"]));
+    expect(calls).toEqual([]);
   });
 
-  it("adds 50 events once, however often Stripe sends them", async () => {
-    const fifty = checkout("cs_fifty", { amount: packCost({ events: 50, tier: PAID_TIERS[0]! }, "usd").total, metadata: { ...tenBig, events: "50", plan: "guests_25" } });
-    expect(await Promise.all([send(fifty), send(fifty)])).toEqual([204, 204]);
-    expect(await send(fifty)).toBe(204);
-    expect(await creditsOf("cs_fifty")).toEqual([{ buyer_email: HOST, plan: "guests_25", events: 50 }]);
-  });
-
-  it("adds nothing without Stripe's signature", async () => {
-    expect(await send(checkout("cs_sized_forged", { amount: 12640, metadata: tenBig }), "whsec_wrong")).toBe(400);
-    expect(await creditsOf("cs_sized_forged")).toEqual([]);
-  });
-
-  it.each([
-    ["a cent too little", { amount: 12639 }],
-    ["the price of 5", { amount: 6550 }],
-    ["the right number in a weaker currency", { amount: 12640, currency: "aud" }],
-    ["nothing", { amount: 0 }],
-  ])("adds nothing when %s was paid, and logs it", async (name, paid) => {
-    const warn = quiet("warn");
-    const sessionId = `cs_short_${name}`;
-    expect(await send(checkout(sessionId, { ...paid, metadata: tenBig }))).toBe(204);
-    expect(await creditsOf(sessionId)).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${sessionId} of 10 for guests_500 paid`));
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("so no events were added"));
-  });
-
-  it("adds the events when more was paid than they cost, and logs it", async () => {
-    const warn = quiet("warn");
-    expect(await send(checkout("cs_over", { amount: 12641, metadata: tenBig }))).toBe(204);
-    expect(await creditsOf("cs_over")).toEqual([{ buyer_email: HOST, plan: "guests_500", events: 10 }]);
-    expect(warn).toHaveBeenCalledWith("pack cs_over of 10 for guests_500 paid $126.41, more than its $126.40");
-  });
-
-  it.each<[string, Partial<Session>]>([
-    ["a count that isn't sold", { metadata: { ...tenBig, events: "11" } }],
-    ["a count written another way", { metadata: { ...tenBig, events: "10.0" } }],
-    ["a size that isn't sold", { metadata: { ...tenBig, plan: "guests_1000" } }],
-    ["the free size", { metadata: { ...tenBig, plan: "free" } }],
-    ["no count", { metadata: { ...tenBig, events: undefined } }],
-    ["no size", { metadata: { ...tenBig, plan: undefined } }],
-    ["neither", { metadata: { ...oldPack, kind: "sized_pack" } }],
-    ["a count alone on an older purchase", { metadata: { ...oldPack, events: "10" } }],
-    ["a size alone on an older purchase", { metadata: { ...oldPack, plan: "guests_100" } }],
-    ["an unknown currency", { currency: "chf" }],
-    ["an unknown currency on an older purchase", { currency: "chf", metadata: oldPack }],
-    ["no amount", { amount: undefined }],
-    ["part of a cent", { amount: 99999.5 }],
-  ])("refuses a paid pack with %s, so Stripe sends it again, and logs it", async (name, change) => {
-    const error = quiet("error");
-    const sessionId = `cs_unread_${name}`;
-    expect(await send(checkout(sessionId, { amount: 999999, metadata: tenBig, ...change }))).toBe(500);
-    expect(await creditsOf(sessionId)).toEqual([]);
-    expect(error).toHaveBeenCalledWith(expect.stringContaining(sessionId));
+  it.each<[string, Parameters<typeof packSession>[2]]>([
+    ["a count that isn't sold", { metadata: { events: "11" } }],
+    ["a count written another way", { metadata: { events: "5.0" } }],
+    ["no count", { metadata: { events: "" } }],
+    ["nobody's email", { metadata: { host_email: "someone" } }],
+    ["another kind", { metadata: { kind: "sized_pack" } }],
+    ["a currency we don't sell in", { currency: "chf" }],
+    ["part of a cent", { amount: 5415.5 }],
+  ])("is sent again when it has %s, and logged", async (name, change) => {
+    const email = buyer("unread");
+    const sessionName = `unread_${name.replaceAll(" ", "_")}`;
+    expect(await sendWebhook(checkoutDone(packSession(sessionName, email, change)))).toBe(500);
+    expect(await creditsOf(email)).toEqual([]);
+    expect(logs.error).toHaveBeenCalledWith(expect.stringContaining(`cs_${sessionName}`));
   });
 });
 
-describe("a pack bought before sizes and counts were sold", () => {
-  it.each([
-    ["usd", 17900],
-    ["gbp", 13900],
-    ["eur", 15500],
-    ["aud", 27500],
-  ])("is 5 events for 250 guests at its own price in %s", async (currency, amount) => {
-    const warn = quiet("warn");
-    expect(await send(checkout(`cs_old_${currency}`, { amount, currency, metadata: oldPack }))).toBe(204);
-    expect(await creditsOf(`cs_old_${currency}`)).toEqual([{ buyer_email: HOST, plan: "guests_250", events: 5 }]);
-    expect(warn).not.toHaveBeenCalled();
-    expect(await send(checkout(`cs_old_short_${currency}`, { amount: amount - 1, currency, metadata: oldPack }))).toBe(204);
-    expect(await creditsOf(`cs_old_short_${currency}`)).toEqual([]);
-    expect(warn).toHaveBeenCalledTimes(1);
+describe.each([["refunded", chargeRefunded], ["lost to a dispute", disputeClosed]])("a pack %s at Stripe", (how, takenBack) => {
+  const slug = how.split(" ")[0]!;
+
+  it("loses its unused events, once, and a late repeat of the purchase adds none back", async () => {
+    const calls = stubStripe();
+    const email = buyer(`${slug}-unused`);
+    const cookie = await signIn(email);
+    const { id } = await addEvent(email);
+    const paid = checkoutDone(packSession(`${slug}_unused`, email));
+    await sendWebhook(paid);
+    expect(await pageText("/host", cookie)).toContain("5 prepaid events left");
+    expect(await pageText(`/host/events/${id}`, cookie)).toContain("/use-prepaid");
+    for (const body of [takenBack(`${slug}_unused`), takenBack(`${slug}_unused`), paid]) expect(await sendWebhook(body)).toBe(204);
+    expect(await creditsOf(email)).toEqual([]);
+    expect(await pageText("/host", cookie)).not.toMatch(/prepaid events? left/);
+    expect(await pageText(`/host/events/${id}`, cookie)).not.toContain("/use-prepaid");
+    expect(refundsIn(calls)).toEqual([]);
+  });
+
+  it("keeps the event it was used on, and the photographer's other packs", async () => {
+    stubStripe();
+    const email = buyer(`${slug}-used`);
+    const cookie = await signIn(email);
+    const { id } = await addEvent(email);
+    await sendWebhook(checkoutDone(packSession(`${slug}_used`, email)));
+    expect((await post(`/host/events/${id}/use-prepaid`, cookie)).status).toBe(303);
+    await sendWebhook(checkoutDone(packSession(`${slug}_other`, email)));
+    expect(await sendWebhook(takenBack(`${slug}_used`))).toBe(204);
+    const credits = await creditsOf(email);
+    expect(credits.filter((credit) => credit.stripe_session_id === `cs_${slug}_used`)).toEqual([{ stripe_session_id: `cs_${slug}_used`, plan: "paid", event_id: id }]);
+    expect(credits.filter((credit) => credit.stripe_session_id === `cs_${slug}_other`)).toHaveLength(5);
+    expect(await planOf(id)).toBe("paid");
   });
 });
 
-describe("refunding a pack whose purchase never reached us", () => {
-  it.each(["sized_pack", "pack"])("remembers the refund of a %s, so a late purchase adds nothing", async (kind) => {
-    const sessionId = `cs_missed_${kind}`;
-    const metadata = kind === "pack" ? oldPack : tenBig;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ data: [{ id: sessionId, metadata }] }));
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(await send({ type: "charge.refunded", data: { object: { payment_intent: `pi_${sessionId}`, refunded: true } } })).toBe(204);
-    expect(await send(checkout(sessionId, { amount: 17900, metadata }))).toBe(204);
-    expect(await creditsOf(sessionId)).toEqual([]);
+describe("a refund that doesn't name a pack we know", () => {
+  it("leaves the events alone when only part was given back", async () => {
+    stubStripe();
+    const email = buyer("partial");
+    await sendWebhook(checkoutDone(packSession("pack_partial", email)));
+    expect(await sendWebhook(chargeRefunded("pack_partial", { isFull: false }))).toBe(204);
+    expect(await creditsOf(email)).toHaveLength(5);
   });
+
+  it("is looked up at Stripe, and sent again when Stripe can't say", async () => {
+    const calls = stubStripe({ lookup: () => Response.json({}, { status: 500 }) });
+    expect(await sendWebhook(chargeRefunded("pack_unknown"))).toBe(500);
+    expect(calls).toEqual([{ method: "GET", path: "/v1/checkout/sessions", sent: { payment_intent: "pi_pack_unknown", limit: "1" } }]);
+    stubStripe({ lookup: () => { throw new Error("network down"); } });
+    expect(await sendWebhook(chargeRefunded("pack_unknown"))).toBe(500);
+  });
+});
+
+it("reads only a payment given back in full as a refund", () => {
+  const charge = { payment_intent: "pi_1", refunded: true, metadata: { site: OUR_SITE } };
+  const event = (type: string, object: object) => JSON.stringify({ type, data: { object } });
+  expect(parseFullRefund(event("charge.refunded", charge))).toEqual({ paymentIntent: "pi_1", mayBeOurs: true });
+  expect(parseFullRefund(event("charge.refunded", { ...charge, metadata: {} }))).toEqual({ paymentIntent: "pi_1", mayBeOurs: false });
+  expect(parseFullRefund(event("charge.refunded", { ...charge, refunded: false }))).toBeNull();
+  expect(parseFullRefund(event("charge.updated", charge))).toBeNull();
+  expect(parseFullRefund(event("charge.dispute.closed", { payment_intent: "pi_1", status: "lost" }))).toEqual({ paymentIntent: "pi_1", mayBeOurs: true });
+  for (const status of ["won", "needs_response", "warning_closed"]) expect(parseFullRefund(event("charge.dispute.closed", { payment_intent: "pi_1", status }))).toBeNull();
+  expect(parseFullRefund(event("charge.dispute.created", { payment_intent: "pi_1", status: "lost" }))).toBeNull();
+  expect(parseFullRefund("not json")).toBeNull();
 });

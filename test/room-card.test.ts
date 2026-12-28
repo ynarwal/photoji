@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { hasRoom, nextCheckMs, parseRoom, roomWords, type Room } from "../src/features/event-page/client/_room";
+
+const UPGRADE = { price: "$19", left: 4_800 };
+const free = (left: number): Room => ({ left, upgrade: UPGRADE });
+const paid = (left: number): Room => ({ left, upgrade: null });
+
+describe("what the page says when an event has no room for every photo", () => {
+  it("says nothing while everything fits, or the event has no limit", () => {
+    expect(roomWords(free(200), 200, true)).toBeNull();
+    expect(roomWords(paid(5_000), 5_000, true)).toBeNull();
+    expect(roomWords({ left: null, upgrade: null }, 9_000, true)).toBeNull();
+  });
+
+  it("tells a photographer adding 2,000 photos to a free event before it fills up", () => {
+    expect(roomWords(free(200), 201, true)).toBe("201 photos to add, and this free event has room for 200. Upgrade once, and the rest carry on by themselves.");
+    expect(roomWords(free(200), 2_000, true)).toBe("2,000 photos to add, and this free event has room for 200. Upgrade once, and the rest carry on by themselves.");
+    expect(roomWords(free(1), 4_801, true)).toContain("this free event has room for 1. Upgrade once, and it has room for 4,800 of them. Put the others in another event.");
+  });
+
+  it("says how many are waiting once it is full", () => {
+    expect(roomWords(free(0), 1_800, true)).toBe("This free event is full, and 1,800 photos are waiting. Upgrade once, and the rest carry on by themselves.");
+    expect(roomWords(free(0), 1, true)).toContain("This free event is full, and 1 photo is waiting.");
+  });
+
+  it("offers no upgrade on a paid event", () => {
+    expect(roomWords(paid(5_000), 6_000, true)).toBe("6,000 photos to add, and this event has room for 5,000. Put the others in another event, or delete photos you don’t need.");
+    expect(roomWords(paid(0), 1_000, true)).toBe("This event is full, and 1,000 photos are waiting. Put them in another event, or delete photos you don’t need.");
+  });
+
+  it("asks nothing of a guest", () => {
+    expect(roomWords(paid(0), 3, false)).toBe("This event is full, and 3 photos are waiting. Keep this page open, and they’re sent once the host makes room.");
+    expect(roomWords(paid(2), 3, false)).toBe("3 photos to add, and this event has room for 2. Keep this page open, and the rest are sent once the host makes room.");
+  });
+});
+
+describe("asking for room again", () => {
+  it("sends the waiting photos once any fit", () => {
+    expect(hasRoom(paid(0))).toBe(false);
+    expect(hasRoom(paid(1))).toBe(true);
+    expect(hasRoom({ left: null, upgrade: null })).toBe(true);
+  });
+
+  it("asks every 10 seconds for 10 minutes, then every minute", () => {
+    expect(nextCheckMs(0)).toBe(10_000);
+    expect(nextCheckMs(59)).toBe(10_000);
+    expect(nextCheckMs(60)).toBe(60_000);
+  });
+
+  it("reads only an answer it knows", () => {
+    expect(parseRoom({ left: 3, upgrade: UPGRADE })).toEqual({ left: 3, upgrade: UPGRADE });
+    expect(parseRoom({ left: null, upgrade: null })).toEqual({ left: null, upgrade: null });
+    for (const wrong of [null, "full", {}, { left: "3", upgrade: null }, { left: 3 }, { left: 3, upgrade: { price: 19, left: 3 } }]) expect(parseRoom(wrong)).toBeNull();
+  });
+});

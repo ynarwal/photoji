@@ -12,7 +12,6 @@ import {
   PHOTO_MAX_BYTES,
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT,
-  countSender,
   freeGivenUpRoom,
   parseSender,
   pixelCount,
@@ -108,7 +107,6 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
   }
   const contentHash = await sha256Hex(files.original);
 
-  const guest = countSender(env, event, sender);
   const checks = await uploadChecks(env, event.id, null, 0, pending.album_id, contentHash);
   const upload = {
     id,
@@ -121,7 +119,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     readCopies: () => readCopies(env, event.id, id),
   };
   if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
-  return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
+  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
 }
 
 function refuseWrongSize({ original, thumb, display }: UploadedSizes): Response | null {

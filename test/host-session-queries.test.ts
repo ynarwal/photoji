@@ -19,7 +19,7 @@ async function everythingFor(token: string) {
     findRefundablePacks(env, hash, Date.now()),
     findMemberSites(env, hash),
   ]);
-  return { events: events.length, credits: credits.sizes.length, refundable: refundable.length, sites: sites.length };
+  return { events: events.length, credits: credits.left, refundable: refundable.length, sites: sites.length };
 }
 
 beforeAll(async () => {

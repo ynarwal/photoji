@@ -46,7 +46,7 @@ describe("landing claims match pricing", () => {
     expect(page).not.toContain("nothing to pay");
     expect(page).not.toContain("no cap on guests");
     expect(page).not.toContain("photos or guests");
-    expect(page).toContain("no guest is stopped");
+    expect(page).toContain("up to 5,000 photos");
   });
 
   it("never says photos are unlimited on any public page, its search description or its link preview", async () => {
@@ -60,17 +60,18 @@ describe("landing claims match pricing", () => {
 
   it("answers the refund question on the pricing page with what the terms promise", async () => {
     const terms = await (await exports.default.fetch("https://example.com/terms")).text();
-    expect(terms).toContain("Email us within 14 days of paying and we’ll refund you in full, as long as no more than 10 guests have added photos to the event.");
+    expect(terms).toContain("Within 14 days of paying for an event, choose “Refund this event” on its page, or email us, and you get everything you paid back.");
+    expect(terms).toContain("We don’t delete any of its photos because of a refund: they stay until the event expires, and new ones can be added once it holds fewer than 200.");
     expect(terms).toContain("A pack of events can be refunded in full within 14 days of paying, as long as none of its events have been");
     const pricing = await (await exports.default.fetch("https://example.com/pricing")).text();
     expect(pricing).toContain(
-      "<summary>Can I get a refund?</summary><p>Yes: email us within 14 days of paying for an event and we’ll refund you in full, as long as no more than 10 guests have added photos. A pack is refunded in full within 14 days if none of its events have been used.</p>",
+      "<summary>Can I get a refund?</summary><p>Yes, in full, for 14 days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there. A pack is refunded in full within 14 days if none of its events have been used.</p>",
     );
   });
 
   it("mentions the 30-day keep for free events and the 90-day keep for paid ones", async () => {
     const page = await landing();
-    expect(await pricingPage()).toMatch(/Room for 2,000 photos, kept for 30 days\..*The most room for photos, kept for 90 days\./s);
+    expect(await pricingPage()).toMatch(/Up to 200 photos<\/p><p>Kept for 30 days after the event\..*Up to 5,000 photos<\/p><p>Kept for 90 days after the event/s);
     const { free, paid } = await pricingLists();
     expect(free).toContain("Kept for at least 30 days");
     expect(paid).toContain("Kept for 90 days: Three times as long as a free event.");
@@ -118,9 +119,9 @@ describe("landing claims match pricing", () => {
     }
   });
 
-  it("calls paying for more guests an upgrade, as the app does", async () => {
-    expect(await pricingPage()).toContain("their photos wait for you until you upgrade.");
+  it("calls paying for more photos an upgrade, as the app does", async () => {
+    expect(await pricingPage()).toContain("Upgrade, and the rest of your photos carry on by themselves.");
     const streetParties = await (await exports.default.fetch(`https://example.com${KIND_PATHS.street}`)).text();
-    expect(section(streetParties, "faq")).toContain("New neighbours still join and add photos, which wait for you until you upgrade.");
+    expect(section(streetParties, "faq")).toContain("A free event has room for 200 photos, and you can upgrade it for 5,000.");
   });
 });

@@ -9,6 +9,7 @@ import { newFiles } from "./_picked-files";
 import { afterClosing, uploadDetail } from "./_upload-detail";
 import { setUpFolderUploads, type AddOptions } from "./dom/folder-uploads";
 import { setUpPickFiles } from "./dom/pick-files";
+import { setUpRoomCard } from "./dom/room-card";
 import type { UploadState } from "./_tile-state";
 import { createKeptFiles } from "./_kept-files";
 import { createUnsentStore } from "./dom/unsent-store";
@@ -17,7 +18,7 @@ import { createWakeLock } from "./_wake-lock";
 import { createUploadStatus } from "./_upload-status";
 import { createUploadSlots } from "./_upload-slots";
 import { startsAgain, waitingForSignal } from "./_signal";
-import { heldBack } from "./_queue-stop";
+import { heldBack, isWaitingForRoom, whyStopped } from "./_queue-stop";
 import { connectionDropped, findKnown, permanent, sendPhoto, uploadRoute, type Saved, type UploadError } from "./dom/send-photo";
 import { createItem, handOverThumb, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
 import { createUnsentSheet } from "./dom/unsent-sheet";
@@ -59,6 +60,12 @@ function retryAllFailed(): void {
   retryItems(retried);
 }
 
+const roomCard = setUpRoomCard({
+  token,
+  waiting: () => unsent.filter((i) => i.state !== "failed" || isWaitingForRoom(i)).length,
+  carryOn: () => retryItems(unsent.filter(isWaitingForRoom)),
+});
+
 const renderStatus = createUploadStatus({
   status, bar: byId("bar"),
   announcer: uploadAnnounce,
@@ -71,8 +78,6 @@ const renderStatus = createUploadStatus({
 });
 
 function showStatus(): void {
-  const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
-  const isEventFull = unsent.some((i) => i.state === "failed" && i.full);
   const isStalled = isSending() && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
   const waiting = waitingForSignal({
     isOnline: navigator.onLine,
@@ -80,7 +85,7 @@ function showStatus(): void {
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  const counts = { total, finished, failed, blocked, waitingOnLimit, isEventFull, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting };
+  const counts = { total, finished, failed, blocked, ...whyStopped(unsent), slow: isStalled, waitingForSignal: waiting };
   renderStatus(counts);
   const detail = uploadDetail(counts, uploadedEarlier, afterClosing(unsent));
   detailLine.hidden = detail === null;
@@ -191,6 +196,7 @@ function handleFailure(item: Item, err: UploadError): void {
     stopTrying(other, err.message, false);
   }
   if (held.length > 0) showStatus();
+  if (err.full) void roomCard.check();
 }
 
 function scheduleRetry(item: Item): void {
@@ -316,13 +322,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function addToQueue(files: File[], options: AddOptions): void {
-  if (finished === total) {
-    total = 0;
-    finished = 0;
-    failed = 0;
-    blocked = 0;
-    uploadedEarlier = 0;
-  }
+  if (finished === total) total = finished = failed = blocked = uploadedEarlier = 0;
   total += options.uploadedEarlier;
   finished += options.uploadedEarlier;
   uploadedEarlier += options.uploadedEarlier;
@@ -332,6 +332,7 @@ function addToQueue(files: File[], options: AddOptions): void {
   }
   showStatus();
   pump();
+  void roomCard.check();
 }
 
 const folders = setUpFolderUploads({ token, add: addToQueue, hasLostName: asksForName });
@@ -351,6 +352,7 @@ async function restoreUnsent(): Promise<void> {
   }
   showStatus();
   pump();
+  void roomCard.check();
 }
 
 void restoreUnsent();

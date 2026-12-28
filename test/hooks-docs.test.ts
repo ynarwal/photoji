@@ -4,7 +4,7 @@ const FEATURE_SOURCE = Object.values(import.meta.glob<string>("../src/core/featu
 const ARCHITECTURE = Object.values(import.meta.glob<string>("../docs/architecture.md", { query: "?raw", import: "default", eager: true }))[0]!;
 
 const NOT_HOOKS = ["name"];
-const TYPE_NAMES = ["Feature", "HostEventPageParts", "HostEventPageSpots", "EventPageParts", "EventPageSpots", "Announcements"];
+const TYPE_NAMES = ["Feature", "HostEventPageParts", "HostEventPageSpots", "EventPageParts", "EventPageSpots"];
 
 function fieldsOf(source: string, typeName: string): string[] {
   const lines = source.split("\n");
@@ -44,9 +44,6 @@ function hookProblems(source: string, doc: string): string[] {
 }
 
 const FIXTURE_SOURCE = [
-  "export type Announcements = {",
-  "  guestContributed: { eventId: number };",
-  "};",
   "export type EventPageParts = {",
   "  section?: (event: OpenEvent) => Child;",
   "};",
@@ -72,8 +69,6 @@ const FIXTURE_DOC = [
   "- `css`: d.",
   "### EventPageParts",
   "- `section`: e.",
-  "### Announcements",
-  "- `guestContributed`: f.",
   "## Rules",
 ].join("\n");
 
@@ -111,6 +106,6 @@ describe("docs/architecture.md hooks", () => {
   });
 
   it("fails when the doc has no Hooks section", () => {
-    expect(hookProblems(FIXTURE_SOURCE, "## Rules")).toHaveLength(6);
+    expect(hookProblems(FIXTURE_SOURCE, "## Rules")).toHaveLength(5);
   });
 });

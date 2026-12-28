@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Plan } from "../src/core/event";
-import { PACK_COUNTS, PACK_DISCOUNTS, packCost, parsePack } from "../src/features/plans/packs";
-import { BIG_TIER, CURRENCIES, PAID_TIERS, currencyFor, price, upgradeOffers } from "../src/features/plans/tiers";
+import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
+import { PACK_COUNTS, PACK_DISCOUNTS, packCost } from "../src/features/plans/packs";
+import { FREE_PHOTOS, PAID_PHOTOS } from "../src/features/plans/plan";
+import { CURRENCIES, currencyFor, EVENT_PRICES, eventPrice, parseCurrency, price, REFUND_DAYS } from "../src/features/plans/prices";
 
 const PRODUCT = Object.values(import.meta.glob<string>("../PRODUCT.md", { query: "?raw", import: "default", eager: true }))[0]!;
 
@@ -15,66 +16,41 @@ describe("currencyFor", () => {
   });
 
   it("gives US dollars everywhere else, and when the country is unknown", () => {
-    expect(currencyFor("US")).toBe("usd");
-    expect(currencyFor("CA")).toBe("usd");
-    expect(currencyFor("CH")).toBe("usd");
-    expect(currencyFor(undefined)).toBe("usd");
-    expect(currencyFor("")).toBe("usd");
+    for (const country of ["US", "CA", "CH", undefined, ""]) expect(currencyFor(country)).toBe("usd");
+  });
+
+  it("reads only the currencies we sell in", () => {
+    for (const currency of CURRENCIES) expect(parseCurrency(currency)).toBe(currency);
+    for (const other of ["chf", "USD", "", null, undefined]) expect(parseCurrency(other)).toBeNull();
   });
 });
 
 describe("prices", () => {
-  it("writes each currency with its symbol", () => {
-    expect(price(1399, "gbp")).toBe("£13.99");
-    expect(price(229, "eur")).toBe("€2.29");
-    expect(price(10799, "aud")).toBe("A$107.99");
-    expect(price(500, "usd")).toBe("$5.00");
+  it("is one price in each currency", () => {
+    expect(EVENT_PRICES).toEqual({ usd: 1900, gbp: 1500, eur: 1700, aud: 2900 });
+    expect(CURRENCIES.map(eventPrice)).toEqual(["$19", "£15", "€17", "A$29"]);
   });
 
-  it("writes a pack's price with its pence, as Stripe charges it", () => {
-    const pack = parsePack("5", "guests_500")!;
-    expect(price(packCost(pack, "usd").total, "usd")).toBe("$65.50");
-    expect(price(packCost(pack, "gbp").total, "gbp")).toBe("£51.25");
-    expect(price(packCost(pack, "eur").total, "eur")).toBe("€56.95");
-    expect(price(packCost(pack, "aud").total, "aud")).toBe("A$99.70");
+  it("writes cents only when there are some", () => {
+    expect([price(1900, "usd"), price(1083, "usd"), price(5415, "usd"), price(1050, "gbp"), price(47500, "aud")]).toEqual(["$19", "$10.83", "$54.15", "£10.50", "A$475"]);
+  });
+});
+
+describe("PRODUCT.md", () => {
+  it("has the prices, limits and days the code has", () => {
+    const [usd, gbp, eur, aud] = CURRENCIES.map(eventPrice);
+    expect(PRODUCT).toContain(`- Free: up to ${FREE_PHOTOS} photos, kept for ${FREE_KEPT_DAYS} days.`);
+    expect(PRODUCT).toContain(`- Paid: ${usd}, ${gbp}, ${eur} or ${aud} for each event, up to ${PAID_PHOTOS.toLocaleString("en")} photos, kept for ${PAID_KEPT_DAYS} days.`);
+    expect(PRODUCT).toContain(`A paid event is refunded in full within ${REFUND_DAYS} days`);
   });
 
-  it("lists every tier in each currency and the pack's counts and discounts, as PRODUCT.md has them", () => {
-    for (const tier of PAID_TIERS) {
-      const [usd, gbp, eur, aud] = CURRENCIES.map((currency) => price(tier.prices[currency], currency));
-      const size = tier === BIG_TIER ? "Over 50 guests" : `Up to ${tier.guests} guests`;
-      expect(PRODUCT).toContain(`${size}: ${usd}, ${gbp}, ${eur} or ${aud}.`);
-    }
+  it("has the pack's counts and discounts", () => {
     const [first, second, third, fourth] = PACK_DISCOUNTS;
-    expect(PRODUCT).toContain(`can buy a pack: ${PACK_COUNTS.slice(0, -1).join(", ")} or ${PACK_COUNTS.at(-1)} events of one guest size, paid once.`);
-    expect(PRODUCT).toContain(`${first.percent}% off from ${first.from} events, ${second.percent}% off from ${second.from}, ${third.percent}% off from ${third.from} and ${fourth.percent}% off from ${fourth.from}.`);
+    expect(PRODUCT).toContain(`can buy a pack: ${PACK_COUNTS.slice(0, -1).join(", ")} or ${PACK_COUNTS.at(-1)} paid events, paid once.`);
+    expect(PRODUCT).toContain(`${first.percent}% off from ${first.from} events, ${second.percent}% off from ${second.from}, ${third.percent}% off from ${third.from} and ${fourth.percent}% off from ${fourth.from}`);
   });
+});
 
-  it("costs more for each bigger tier in every currency, so every upgrade charges something", () => {
-    for (const currency of CURRENCIES) {
-      const amounts = PAID_TIERS.map((tier) => tier.prices[currency]);
-      expect(amounts).toEqual([...amounts].sort((a, b) => a - b));
-      for (const plan of ["free", ...PAID_TIERS.map((tier) => tier.plan)] as const) {
-        for (const offer of upgradeOffers(plan)) expect(offer.due[currency]).toBeGreaterThan(0);
-      }
-    }
-  });
-
-  it("charges an upgrade the difference between the two tiers in each currency", () => {
-    const due = (plan: Plan) => upgradeOffers(plan).map((offer) => [offer.plan, offer.due]);
-    expect(due("guests_25")).toEqual([
-      ["guests_50", { usd: 500, gbp: 400, eur: 420, aud: 750 }],
-      ["guests_500", { usd: 2050, gbp: 1600, eur: 1770, aud: 3100 }],
-    ]);
-    expect(due("guests_50")).toEqual([["guests_500", { usd: 1550, gbp: 1200, eur: 1350, aud: 2350 }]]);
-  });
-
-  it("saves money on the pack in every currency", () => {
-    const pack = parsePack("5", "guests_500")!;
-    for (const currency of CURRENCIES) {
-      const { total, saved } = packCost(pack, currency);
-      expect(saved).toBe(pack.events * pack.tier.prices[currency] - total);
-      expect(saved).toBeGreaterThan(0);
-    }
-  });
+it("writes a pack's price with its pence, as Stripe charges it", () => {
+  expect(CURRENCIES.map((currency) => price(packCost(5, currency).total, currency))).toEqual(["$54.15", "£42.75", "€48.45", "A$82.65"]);
 });

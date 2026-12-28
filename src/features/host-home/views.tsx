@@ -3,7 +3,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage } from "../../core/layout";
 import type { EventRow, Plan } from "../../core/event";
 import { daysLeft } from "../expiry";
-import { planName, upgradeOffers } from "../plans";
+import { canUpgrade, planName } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
@@ -17,7 +17,7 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
   const isExpired = event.expires_at <= Date.now();
   const left = daysLeft(event.expires_at);
   const plan = isExpired ? null : planName(event.plan);
-  const canUpgrade = !isExpired && upgradeOffers(event.plan).length > 0;
+  const offersUpgrade = !isExpired && canUpgrade(event.plan);
   const hostPath = `/host/events/${event.id}`;
   const cardPath = isExpired ? hostPath : `/e/${event.share_token}`;
   return (
@@ -44,7 +44,7 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
           {isExpired ? <small class="stamp">Expired</small> : null}
           {left.soon && !isExpired ? <small class="soon">{left.text}</small> : null}
         </div>
-        {canUpgrade ? (
+        {offersUpgrade ? (
           <a class="upgrade" href={`${hostPath}/upgrade`} aria-label={`Upgrade ${event.name}`}>
             Upgrade
           </a>
