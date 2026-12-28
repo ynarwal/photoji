@@ -1,6 +1,5 @@
 import { countedPhotos } from "../../../core/counted-photos";
 
-// left is null when the event has no limit. upgrade is what the host could pay for, and the room it brings.
 export type Room = { left: number | null; upgrade: { price: string; left: number } | null };
 
 const QUICK_CHECKS = 60;
@@ -35,7 +34,6 @@ function wayOut({ left, upgrade }: Room, toAdd: number, isHost: boolean): string
   return `Upgrade once, and it has room for ${upgrade.left.toLocaleString("en")} of them. Put the others in another event.`;
 }
 
-// Null while every photo fits.
 export function roomWords(room: Room, toAdd: number, isHost: boolean): string | null {
   if (room.left === null || toAdd <= room.left) return null;
   return `${situation(room, toAdd)} ${wayOut(room, toAdd, isHost)}`;

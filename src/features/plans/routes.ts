@@ -55,7 +55,6 @@ async function usePrepaidEvent(env: Env, event: OwnedEvent): Promise<Response> {
   return seeOther(`/host/events/${event.id}?checkout=prepaid`);
 }
 
-// Stripe refunds a payment only once, so a second tap can't give back more than was paid.
 async function refundEvent(env: Env, event: OwnedEvent): Promise<Response> {
   const payment = await findRefundablePayment(env, event.id, Date.now());
   if (!payment) return badRequest(`This event can’t be refunded. An event is refunded only within ${REFUND_DAYS} days of paying for it.`);
@@ -122,7 +121,6 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
   return toCheckout(checkoutUrl, BACK_TO_PACKS);
 }
 
-// Stripe also sends the payments of other sites that share the account. Those are answered 204 and change nothing.
 async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   const body = await request.text();
   const isSigned = await isSignedByStripe(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET, Date.now());
@@ -148,7 +146,6 @@ function logEventRefund(refunded: RefundedPayment | null): void {
 }
 
 // A refunded pack loses its unused credits, and a refunded event payment moves its event back to free.
-// A payment we have recorded is ours whatever its mark, so one made before a change of address can still be refunded.
 async function applyRefund(env: Env, { paymentIntent, mayBeOurs }: FullRefund): Promise<Response> {
   const done = new Response(null, { status: 204 });
   const creditSession = await findCreditSession(env, paymentIntent);

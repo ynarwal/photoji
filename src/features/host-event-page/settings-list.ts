@@ -143,16 +143,24 @@ const DANGER: Setting[] = [
 
 export type EventSettings = { look: Setting[]; settings: Setting[]; danger: Setting[] };
 
+export function canSetWhoJoins(event: OwnedEvent): boolean {
+  const isLimited = event.protected === 1 || event.invite_only === 1;
+  return hasPaidFeatures(event.plan) || isLimited;
+}
+
+export function canSetApproval(event: OwnedEvent): boolean {
+  const isOffered = hasPaidFeatures(event.plan) || event.approval_required === 1;
+  return isOffered && event.just_me !== 1;
+}
+
 export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[]): EventSettings {
-  const hasHostControls = hasPaidFeatures(event.plan);
-  const canApprove = hasHostControls && event.just_me !== 1;
   const settings = [
     detailsSetting(event),
     keptSetting(event),
-    hasHostControls ? joinSetting(event) : null,
+    canSetWhoJoins(event) ? joinSetting(event) : null,
     ...parts.map((part) => part.settingAfterJoin?.(event)),
-    canApprove ? approvalSetting(event) : null,
-    hasHostControls ? null : PAID_CONTROLS,
+    canSetApproval(event) ? approvalSetting(event) : null,
+    hasPaidFeatures(event.plan) ? null : PAID_CONTROLS,
     ...parts.map((part) => part.settingBeforeJustMe?.(event)),
     reactionsSetting(event),
     justMeSetting(event),

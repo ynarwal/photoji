@@ -11,7 +11,6 @@ export function refundDaysLeft(paidAt: number, now: number): number {
   return Math.ceil((paidAt - refundCutoff(now)) / DAY_MS);
 }
 
-// The payment that upgraded event ?1, while it can still be given back. ?2 is the refund cutoff.
 export const REFUNDABLE_PAYMENT_SQL = `FROM payments JOIN payment_refunds USING (stripe_session_id) JOIN events ON events.id = payments.event_id
   WHERE payments.event_id = ?1 AND payments.applied = 1 AND payments.plan = events.plan
     AND payment_refunds.payment_intent IS NOT NULL AND payment_refunds.refunded_at IS NULL AND payments.created_at > ?2

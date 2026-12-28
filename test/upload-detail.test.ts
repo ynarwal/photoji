@@ -3,7 +3,7 @@ import { afterClosing, uploadDetail } from "../src/features/event-page/client/_u
 import { LAPTOP_SCREEN } from "../src/features/event-page/short-screen";
 import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 
-const counts = (some: { total: number; finished?: number; failed?: number; blocked?: number }) => ({ finished: 0, failed: 0, blocked: 0, waitingOnLimit: false, ...some });
+const counts = (some: { total: number; finished?: number; failed?: number; blocked?: number; waitingForRoom?: number }) => ({ finished: 0, failed: 0, blocked: 0, waitingOnLimit: false, ...some });
 const inFolder = { id: undefined, isInKeptFolder: true };
 const kept = { id: 1, isInKeptFolder: false };
 const notKept = { id: undefined, isInKeptFolder: false };
@@ -16,6 +16,11 @@ describe("the line under a big upload", () => {
     });
     expect(uploadDetail(counts({ total: 20 }), 0, "by itself")).toEqual({ counts: "20 left", advice: "If you close this page, the upload carries on when you open it again." });
     expect(uploadDetail(counts({ total: 20 }), 0, "stay")!.advice).toBe("Keep this page open. If it closes, add the same photos again: the ones already uploaded are skipped.");
+  });
+
+  it("counts photos waiting for room as left, since they are still to be sent", () => {
+    expect(uploadDetail(counts({ total: 2000, finished: 200, failed: 1800, waitingForRoom: 1800 }), 0, "continue")!.counts).toBe("1,800 left");
+    expect(uploadDetail(counts({ total: 2000, finished: 200, failed: 1795, blocked: 5, waitingForRoom: 1790 }), 0, "continue")!.counts).toBe("1,790 left, 10 didn’t upload");
   });
 
   it("stays away for a few photos, and once nothing is left", () => {

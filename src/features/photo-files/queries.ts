@@ -123,7 +123,6 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
   return copyStatement(env, eventId, contentHash).first<PhotoCopy>();
 }
 
-// The photos an event holds and those on their way straight to R2, as SQL. eventId and since are parameters such as ?1.
 export function roomTakenSql(eventId: string, since: string): string {
   return `((SELECT COUNT(*) FROM photos WHERE event_id = ${eventId} AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ${eventId} AND created_at > ${since} AND room_freed_at IS NULL))`;
 }
@@ -132,7 +131,6 @@ export async function roomTaken(env: Env, eventId: number, since: number): Promi
   return Number(await env.DB.prepare(`SELECT ${roomTakenSql("?1", "?2")} AS taken`).bind(eventId, since).first("taken"));
 }
 
-// Guests are counted for the host's page and emails, never for the price.
 export async function countGuest(env: Env, eventId: number, guestId: string): Promise<void> {
   await env.DB.prepare("INSERT OR IGNORE INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, guestId, Date.now()).run();
 }

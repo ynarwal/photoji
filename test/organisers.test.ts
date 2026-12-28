@@ -38,6 +38,10 @@ describe("packs on the organisers page", () => {
     }
   });
 
+  it("starts at five events", async () => {
+    expect(sectionOf(await pageFrom(), "packs")).toMatch(/<input type="radio" name="events" value="5" checked/);
+  });
+
   it("sends a visitor's choice through sign-in, and a signed-in host straight to payment", async () => {
     expect(sectionOf(await pageFrom(), "packs")).toContain('<form method="get" action="/host/packs" class="picker">');
     await signIn();

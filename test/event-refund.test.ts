@@ -95,4 +95,31 @@ describe("refunding an event from its page", () => {
     expect(await planOf(id)).toBe("paid");
     expect(calls).toEqual([]);
   });
+
+  it("leaves paid settings on, so nothing private opens up, and lets the host turn each one off", async () => {
+    stubStripe();
+    const { id, cookie } = await paidEvent("settings_on");
+    const turnOn = [["password", { protect: "1", password: "open sesame" }], ["invite-only", { invite_only: "1" }], ["reveal", { reveal: "never" }], ["approval", { approval: "1" }], ["flag-photos", { flag_photos: "1" }]] as const;
+    const turnOff = [["password", {}], ["invite-only", {}], ["reveal", { reveal: "now" }], ["approval", { approval: "0" }], ["flag-photos", { flag_photos: "0" }]] as const;
+    const sheets = ["join-sheet", "reveal-sheet", "approval-sheet", "flag-photos-sheet"];
+    const settings = () => pageText(`/host/events/${id}/settings`, cookie);
+    const edit = () => pageText(`/host/events/${id}/edit`, cookie);
+    const stored = () => env.DB.prepare("SELECT password_hash IS NOT NULL AS password, invite_only, reveal_mode, approval_required, flag_photos FROM events WHERE id = ?").bind(id).first();
+    for (const [path, form] of turnOn) expect((await post(`/host/events/${id}/${path}`, cookie, form)).status, path).toBe(303);
+    const isOn = { password: 1, invite_only: 1, reveal_mode: "never", approval_required: 1, flag_photos: 1 };
+    expect(await stored()).toEqual(isOn);
+
+    expect((await refund(id, cookie)).status).toBe(303);
+    expect(await planOf(id)).toBe("free");
+    expect(await stored()).toEqual(isOn);
+    const [settingsPage, editPage] = [await settings(), await edit()];
+    for (const sheet of sheets) expect(settingsPage, sheet).toContain(`<dialog id="${sheet}"`);
+    for (const control of ['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'name="approval"', 'name="flag_photos"']) expect(editPage, control).toContain(control);
+
+    for (const [path, form] of turnOff) expect((await post(`/host/events/${id}/${path}`, cookie, form)).status, path).toBe(303);
+    expect(await stored()).toEqual({ password: 0, invite_only: 0, reveal_mode: "now", approval_required: 0, flag_photos: 0 });
+    const after = await settings();
+    for (const sheet of sheets) expect(after, sheet).not.toContain(sheet);
+    for (const [path, form] of turnOn) expect((await post(`/host/events/${id}/${path}`, cookie, form)).status, path).toBe(403);
+  });
 });

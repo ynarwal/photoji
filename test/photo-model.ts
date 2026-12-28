@@ -25,7 +25,6 @@ export const findFile = (model: Model, file: number) => model.photos.find((photo
 
 const isUploader = (photo: Photo, guest: string) => photo.owner === guest || photo.coUploaders.includes(guest);
 
-// A full event still takes a file it already has, since that needs no room.
 export function hasRoomFor(model: Model, file: number): boolean {
   return findFile(model, file) !== undefined || model.photos.length < model.room;
 }

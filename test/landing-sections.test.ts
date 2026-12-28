@@ -84,6 +84,7 @@ describe("landing sections on the light table", () => {
     const page = landingPage(false);
     expect(LANDING_CSS).not.toMatch(/\.tile|\.chat|\.split|border-radius: 1[46]px/);
     expect(page).not.toMatch(/class="(tile|chat|split)/);
+    expect(LANDING_DEMO_CSS).not.toMatch(/\.price-demo|\.doorway|\.price-list|\.lookers/);
     expect(LANDING_CSS).toMatch(/\.landing \.viewer \{[^}]*background: var\(--photo-ground\);/);
   });
 

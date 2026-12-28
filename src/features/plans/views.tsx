@@ -130,7 +130,7 @@ export function RefundSheet({ event }: { event: OwnedEvent }) {
         <h2 id="refund-title">Refund this event?</h2>
       </SheetHeader>
       <p class="note" id="refund-note">
-        You get back everything you paid for it, and it goes back to the free plan. No photo is deleted: they all stay until {formatEventDate(expiryDate(event))}. While it holds {FREE_PHOTOS} photos or more, nobody can add another.
+        You get back everything you paid for it, and it goes back to the free plan. No photo is deleted: they all stay until {formatEventDate(expiryDate(event))}. While it holds {FREE_PHOTOS} photos or more, nobody can add another. The slideshow stops, and a password or any other paid setting stays on until you turn it off.
       </p>
       <form method="post" action={`/host/events/${event.id}/refund`}>
         <button type="submit" class="danger">

@@ -94,7 +94,6 @@ test.describe("without the service worker, which would send the payment past the
     const sheet = host.locator("#refund-sheet");
     await expect(sheet).toContainText("No photo is deleted");
     expect(await fits(host)).toBe(true);
-    // Stands in for the refund Stripe makes, and the webhook it sends.
     await host.route(`**/host/events/${id}/refund`, async (route) => {
       expect(await sendStripeEvent(fullyRefunded(payment))).toBe(204);
       await route.fulfill({ status: 303, headers: { location: `/host/events/${id}?refunded` } });

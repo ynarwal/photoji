@@ -12,7 +12,6 @@ async function askForRoom(token: string): Promise<Room | null> {
   }
 }
 
-// Says so when the event can't hold every photo in the queue, and sends the rest once there is room, such as after the host pays in another tab.
 export function setUpRoomCard({ token, waiting, carryOn }: Queue): { check(): Promise<void> } {
   const card = byId("room");
   const words = byId("room-words");

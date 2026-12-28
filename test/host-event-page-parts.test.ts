@@ -112,10 +112,11 @@ describe("host event page parts", () => {
     expect(spots.joinSheetSection!.indexOf("zed@example.com")).toBeLessThan(spots.joinSheetSection!.indexOf("amy@example.com"));
   });
 
-  it("lets reveal add its row and sheet after Who can join, only for an event with paid features", async () => {
+  it("lets reveal add its row and sheet after Who can join, for an event with paid features or one refunded while photos were still hidden", async () => {
     const paid = await makeEvent("guests_50", { revealAt: LATER });
     const beforePricing = await makeEvent("before_pricing");
-    const free = await makeEvent("free", { revealAt: LATER });
+    const free = await makeEvent("free");
+    const refunded = await makeEvent("free", { revealAt: LATER });
     const part = reveal.hostEventPage!;
 
     expect(part.css).toContain("form.reveal fieldset.mode .reveal-time");
@@ -125,6 +126,8 @@ describe("host event page parts", () => {
     expect(String(part.sheetAfterJoin!(beforePricing))).toContain('<form method="post" action="/host/events/');
     expect(part.settingAfterJoin!(free)).toBeNull();
     expect(part.sheetAfterJoin!(free)).toBeNull();
+    expect(rowOf(part.settingAfterJoin!(refunded))).toContain("data-reveal-time");
+    expect(String(part.sheetAfterJoin!(refunded))).toContain('<dialog id="reveal-sheet"');
   });
 
   it("lets faces add its row before the guest uploads row and its sheet before that sheet, whoever adds the photos", async () => {

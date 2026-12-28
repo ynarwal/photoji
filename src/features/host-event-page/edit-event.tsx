@@ -6,10 +6,9 @@ import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import type { OnPart, Setting, SettingSwitch } from "../../core/setting";
-import { hasPaidFeatures } from "../../core/event";
 import { CoverSheet } from "./cover-sheet";
 import { EDIT_EVENT_CSS } from "./edit-styles";
-import { eventSettings } from "./settings-list";
+import { canSetWhoJoins, eventSettings } from "./settings-list";
 import { DeleteEventSheet, DetailsSheet, ExtendSheet, JoinSheet, RevokeSheet, WelcomeSheet } from "./settings-sheets";
 
 const MORE_GROUPS = [
@@ -171,7 +170,7 @@ export function EditEvent({ event, hasPhotos, storedPhotos, url, country, parts,
           <CoverForm event={event} />
         </CoverSheet>
       ) : null}
-      {hasPaidFeatures(event.plan) ? <JoinSheet event={event} spots={spots} /> : null}
+      {canSetWhoJoins(event) ? <JoinSheet event={event} spots={spots} /> : null}
       {parts.map((part) => (opensSheet(part.settingAfterJoin?.(event)) ? part.sheetAfterJoin?.(event) : null))}
       {parts.map((part) => (opensSheet(part.settingBeforeJustMe?.(event)) ? part.sheetBeforeJustMe?.(event) : null))}
       <ExtendSheet event={event} />

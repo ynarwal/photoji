@@ -9,7 +9,6 @@ export async function sendStripeEvent(event: object): Promise<number> {
   return (await fetch(`${BASE_URL}/stripe/webhook`, { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${signature}` }, body })).status;
 }
 
-// Every payment made here carries the site's hostname, since other sites can share the Stripe account.
 const OUR_SITE = "localhost";
 
 function paidCheckout(name: string, amount: number, metadata: Record<string, string>): object {

@@ -40,7 +40,6 @@ async function sendPhoto(): Promise<string> {
 const count = (table: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE event_id = ?`).bind(eventId).first<number>("n");
 const storedFiles = async () => (await env.PHOTOS.list({ prefix: `events/${eventId}/` })).objects.map(({ key }) => key.split("/").pop()).sort();
 
-// The database, losing every write run on its own whose SQL starts with `sql`.
 function losing(sql: string): Env {
   const db = new Proxy(env.DB, {
     get(target, property) {

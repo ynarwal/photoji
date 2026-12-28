@@ -26,7 +26,6 @@ export type HostEventPageSpots = {
   plan?: PlanUse;
 };
 
-// prepaidLeft counts the host's unused events from packs. refundDaysLeft is null when the event's payment can't be refunded.
 export type PlanUse = { photos: number; prepaidLeft: number; refundDaysLeft: number | null };
 
 export type EventPageViewer = { event: SeenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };

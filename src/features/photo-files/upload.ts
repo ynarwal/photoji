@@ -86,8 +86,6 @@ export function roomFor(event: OpenEvent): Room {
   return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS };
 }
 
-// Lets the page say what won't fit before it sends anything, and carry on once the host makes room.
-// An event that hasn't started names no limit, because it takes only a few photos whatever its plan.
 export async function tellRoom(request: Request, env: Env, event: OpenEvent): Promise<Response> {
   const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
