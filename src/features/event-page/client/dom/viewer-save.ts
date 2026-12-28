@@ -1,10 +1,10 @@
 import { byId } from "../../../../client/dom/find";
-import { fetchOriginal } from "./fetch-original";
+import { canShareFiles } from "../../../../client/dom/can-share-files";
+import { fetchOriginal } from "../../../../client/dom/fetch-original";
 
 type SaveHost = { photoUrl(id: string): string; originalUrl(id: string): string; current(): HTMLElement | undefined };
 
 export function setUpSave({ photoUrl, originalUrl, current }: SaveHost): { showSave(tile: HTMLElement): void } {
-  const canShareFiles = "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
   const downloadLink = byId("download", HTMLAnchorElement);
   let isSaving = false;
   let startedFetch: { id: string; response: Promise<Response> } | null = null;
@@ -30,13 +30,13 @@ export function setUpSave({ photoUrl, originalUrl, current }: SaveHost): { showS
 
   downloadLink.addEventListener("pointerdown", () => {
     const id = current()?.dataset.id;
-    if (canShareFiles && id && !isSaving) startFetch(id);
+    if (canShareFiles() && id && !isSaving) startFetch(id);
   });
 
   downloadLink.addEventListener("click", async (e) => {
     const tile = current();
     const id = tile?.dataset.id;
-    if (!canShareFiles || !tile || !id) return;
+    if (!canShareFiles() || !tile || !id) return;
     e.preventDefault();
     if (isSaving) return;
     isSaving = true;

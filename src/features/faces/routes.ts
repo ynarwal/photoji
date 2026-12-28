@@ -8,9 +8,9 @@ import { badRequest, notFound } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { KEY_ID_PATTERN } from "../../core/face-key";
 import { seesEveryone } from "../../core/reveal";
-import { claimFaceKey, faceRecordsPage, guestFaces, guestFacesStatement, photosWithoutRecord, saveFaceOptin, saveFaceRecords, saveFaces } from "./queries";
+import { type FaceViewer, claimFaceKey, faceRecordsPage, guestFaces, guestFacesStatement, photosWithoutRecord, saveFaceOptin, saveFaceRecords, saveFaces } from "./queries";
 import { parseCursor, parseSealedPhotos, writeCursor } from "./sealed-photos";
-import { FacesTabParts } from "./views";
+import { FacesTabParts } from "./found-section";
 import { backToHostPage } from "../../core/host-pages";
 
 export const routes = new Hono<AppEnv>();
@@ -62,11 +62,14 @@ async function etagOf(text: string): Promise<string> {
   return `"${toHex(new Uint8Array(digest).slice(0, 12))}"`;
 }
 
+async function faceViewer(request: Request, env: Env, event: OpenEvent): Promise<FaceViewer> {
+  return { guestId: guestId(request, event.share_token) ?? "", seesEveryone: await seesEveryone(request, env, event) };
+}
+
 async function faceRecords(request: Request, env: Env, event: OpenEvent): Promise<Response> {
-  const gid = guestId(request, event.share_token) ?? "";
-  const { enabled } = guestFaces(await guestFacesStatement(env, event.id, gid).run());
+  const viewer = await faceViewer(request, env, event);
+  const { enabled } = guestFaces(await guestFacesStatement(env, event.id, viewer).run());
   if (!enabled) return notFound();
-  const viewer = { guestId: gid, seesEveryone: await seesEveryone(request, env, event) };
   const { photos, next } = await faceRecordsPage(env, event.id, viewer, parseCursor(new URL(request.url).searchParams.get("after")));
   const text = JSON.stringify({ photos: photos.map(({ id, record }) => [id, record]), next: next && writeCursor(next) });
   const etag = await etagOf(text);
@@ -76,18 +79,21 @@ async function faceRecords(request: Request, env: Env, event: OpenEvent): Promis
   return new Response(text, { headers: { ...headers, "content-type": "application/json" } });
 }
 
+export function showsOwnPhotosFirst({ just_me }: Pick<OpenEvent, "just_me">, isHost: boolean): boolean {
+  return just_me === 1 && !isHost;
+}
+
 export function asksForName({ just_me }: Pick<OpenEvent, "just_me">): boolean {
   return just_me !== 1;
 }
 
 // The tab and its section for a guest who gave their name after the page loaded.
 async function facesTab(request: Request, env: Env, event: OpenEvent): Promise<Response> {
-  const gid = guestId(request, event.share_token) ?? "";
-  const { enabled, opted } = guestFaces(await guestFacesStatement(env, event.id, gid).run());
+  const { enabled, opted } = guestFaces(await guestFacesStatement(env, event.id, await faceViewer(request, env, event)).run());
   if (!enabled) return notFound();
   const mustGiveName = asksForName(event) && (await actingName(request, env, event)) === null;
   if (mustGiveName) return badRequest("Enter your name first.", 403);
-  return renderPage(FacesTabParts({ token: event.share_token, eventId: event.id, opted }));
+  return renderPage(FacesTabParts({ event, opted, isFirst: false }));
 }
 
 async function setGuestFaces(request: Request, env: Env, event: OpenEvent): Promise<Response> {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { crc32 as nativeCrc32 } from "../src/core/zip";
-import { crc32, sampleFileName, zipAsk, zipBlob } from "../src/features/demo/client/_sample-zip";
+import { crc32, zipBlob } from "../src/client/_zip-blob";
+import { sampleFileName, zipAsk } from "../src/features/demo/client/_sample-zip";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -19,6 +20,21 @@ describe("the zip the sample makes in the page", () => {
     const zip = new TextDecoder("latin1").decode(await blob.arrayBuffer());
     expect([...zip.matchAll(/PK\x03\x04/g)]).toHaveLength(2);
     for (const [name, text] of Object.entries(files)) expect(zip).toContain(name + text);
+  });
+
+  it("holds a file bigger than what it keeps in memory at once", async () => {
+    const big = new Uint8Array(9 * 1024 * 1024).fill(7);
+    const blob = await zipBlob([
+      { name: "big.jpg", time: 0, open: async () => new Blob([big]).stream() },
+      { name: "gone.jpg", time: 0, open: async () => null },
+      { name: "small.jpg", time: 0, open: async () => new Blob(["small"]).stream() },
+    ]);
+    const zip = new Uint8Array(await blob.arrayBuffer());
+    const start = new TextDecoder("latin1").decode(zip.subarray(0, 100)).indexOf("big.jpg") + "big.jpg".length;
+    expect(zip.subarray(start, start + big.length).every((byte) => byte === 7)).toBe(true);
+    const text = new TextDecoder("latin1").decode(zip.subarray(start + big.length));
+    expect(text).toContain("small.jpgsmall");
+    expect(text).not.toContain("gone.jpg");
   });
 
   it("answers only the links to this sample's zip", () => {

@@ -31,6 +31,7 @@ export type PlanUse = { photos: number; prepaidLeft: number; refundDaysLeft: num
 export type EventPageViewer = { event: SeenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
 
 export type EventPageSpots = {
+  firstTab?: { tab: Child; isOpen: boolean };
   tabAfterMine?: Child;
   section?: Child;
   strip?: Child;

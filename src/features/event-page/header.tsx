@@ -131,7 +131,8 @@ export function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) 
     <>
       <div id="toolbar">
         <nav id="tabs" aria-label="Photos" hidden={!showTabs}>
-          <button type="button" class="tab" data-album="" aria-pressed="true">
+          {p.firstTab?.tab}
+          <button type="button" class="tab" data-album="" aria-pressed={String(p.firstTab?.isOpen !== true)}>
             All photos
           </button>
           {p.viewOnly ? null : (

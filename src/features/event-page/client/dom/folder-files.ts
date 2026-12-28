@@ -1,5 +1,5 @@
 import { showNotice } from "../../../../client/dom/toast";
-import { mapFewAtATime } from "../_few-at-a-time";
+import { mapFewAtATime } from "../../../../client/_few-at-a-time";
 import { folderNote, photosInFolder, readWholeFolder } from "../_folder-photos";
 
 export const CANT_READ_FOLDER = "Couldn’t read that folder. Open it and drop the photos inside instead.";

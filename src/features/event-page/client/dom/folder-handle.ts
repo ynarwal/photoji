@@ -1,4 +1,4 @@
-import { mapFewAtATime } from "../_few-at-a-time";
+import { mapFewAtATime } from "../../../../client/_few-at-a-time";
 
 type ReadOnly = { mode: "read" };
 type PickedFolder = { handle: FileSystemDirectoryHandle; album: string };

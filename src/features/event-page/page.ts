@@ -68,6 +68,7 @@ export type PageProps = {
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };
   logo: Child;
+  firstTab?: { tab: Child; isOpen: boolean } | undefined;
   tabsAfterMine: Child[];
   hasTabWithoutPhotos: boolean;
   strips: Child[];

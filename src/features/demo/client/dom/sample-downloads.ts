@@ -3,10 +3,11 @@ import { fromServer } from "../../../../client/dom/server-html";
 import { hideToast, showError } from "../../../../client/dom/toast";
 import type { ZipEntry } from "../../../../core/zip-format";
 import type { OwnPhoto } from "../_sample-event";
-import { sampleFileName, zipAsk, zipBlob, type ZipAsk } from "../_sample-zip";
+import { zipBlob } from "../../../../client/_zip-blob";
+import { saveFile } from "../../../../client/dom/save-file";
+import { sampleFileName, zipAsk, type ZipAsk } from "../_sample-zip";
 
 const CANT_START = "Couldn’t start the download. Try again.";
-const ADDRESS_LASTS_MS = 60_000;
 
 type Host = {
   token: string;
@@ -14,14 +15,6 @@ type Host = {
   // Every photo in the sample, the visitor's included, as the server's tiles.
   everyTile(): Promise<string>;
 };
-
-function saveFile(file: Blob, name: string): void {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), ADDRESS_LASTS_MS);
-}
 
 export function setUpSampleDownloads({ token, photo, everyTile }: Host): void {
   async function fileOf(button: HTMLElement): Promise<ZipEntry> {

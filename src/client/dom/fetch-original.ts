@@ -1,4 +1,6 @@
-import { usesDirectStorage } from "./send-direct";
+export function usesDirectStorage(): boolean {
+  return document.getElementById("pick")?.dataset.direct === "1";
+}
 
 // Reads the original straight from R2 when that is switched on, and through the Worker when it is off or doesn't work.
 export async function fetchOriginal(url: string): Promise<Response> {

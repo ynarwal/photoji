@@ -1,43 +1,54 @@
 // The event's photos as this person's grid shows them, so the face check only ever sees photos they may already open.
 
-const IDS_PER_PAGE = 600;
+const PHOTOS_PER_PAGE = 600;
+
+export type EventTiles = { everyId(): Promise<string[]>; take(ids: readonly string[], show: (tiles: HTMLElement[]) => void): Promise<void> };
 
 function parse(html: string): Document {
   return new DOMParser().parseFromString(html, "text/html");
 }
 
-// Every photo id in the grid, newest first.
-export async function visiblePhotoIds(token: string): Promise<string[]> {
-  const ids: string[] = [];
-  let after = "";
-  for (;;) {
-    const cursor = after ? `&after=${encodeURIComponent(after)}` : "";
-    const response = await fetch(`/e/${token}?fragment=1&limit=${IDS_PER_PAGE}${cursor}`);
-    if (!response.ok) throw new Error("Couldn’t load this event’s photos.");
-    const page = parse(await response.text());
-    for (const button of page.querySelectorAll<HTMLElement>("#grid button.open")) {
-      if (button.dataset.id) ids.push(button.dataset.id);
-    }
-    after = page.getElementById("grid-end")?.dataset.cursor ?? "";
-    if (!after) return ids;
-  }
+function idOf(tile: Element): string | undefined {
+  return tile.querySelector<HTMLElement>("button.open")?.dataset.id;
 }
 
-// More ids than this won't fit in Cloudflare's URL limit.
-const IDS_PER_TILE_REQUEST = 300;
+export function createEventTiles(token: string): EventTiles {
+  const tiles = new Map<string, HTMLElement>();
+  let cursor: string | null = "";
+  let lastPage: Promise<void> = Promise.resolve();
 
-// The grid's own tiles for these photos, newest first. A photo deleted or hidden since has no tile.
-export async function tilesFor(token: string, ids: readonly string[]): Promise<HTMLElement[]> {
-  const tiles: HTMLElement[] = [];
-  for (let start = 0; start < ids.length; start += IDS_PER_TILE_REQUEST) {
-    const batch = ids.slice(start, start + IDS_PER_TILE_REQUEST).map(encodeURIComponent).join(",");
-    const response = await fetch(`/e/${token}?fragment=1&ids=${batch}`).catch(() => null);
-    if (!response?.ok) continue;
-    for (const tile of parse(await response.text()).querySelectorAll<HTMLElement>("#grid figure")) {
-      const image = tile.querySelector("img");
-      image?.addEventListener("load", () => image.classList.add("loaded"), { once: true });
-      tiles.push(tile);
+  async function loadPage(): Promise<void> {
+    if (cursor === null) return;
+    const after = cursor && `&after=${encodeURIComponent(cursor)}`;
+    const response = await fetch(`/e/${token}?fragment=1&limit=${PHOTOS_PER_PAGE}${after}`);
+    if (!response.ok) throw new Error(`The event’s photos answered ${response.status}.`);
+    const page = parse(await response.text());
+    for (const tile of page.querySelectorAll<HTMLElement>("#grid figure")) {
+      const id = idOf(tile);
+      if (id) tiles.set(id, tile);
     }
+    cursor = page.getElementById("grid-end")?.dataset.cursor || null;
   }
-  return tiles;
+
+  function nextPage(): Promise<void> {
+    lastPage = lastPage.catch(() => {}).then(loadPage);
+    return lastPage;
+  }
+
+  return {
+    async everyId() {
+      while (cursor !== null) await nextPage();
+      return [...tiles.keys()];
+    },
+    async take(ids, show) {
+      let wanted = [...ids];
+      while (wanted.length > 0) {
+        const ready = wanted.flatMap((id) => tiles.get(id) ?? []);
+        wanted = wanted.filter((id) => !tiles.has(id));
+        if (ready.length > 0) show(ready);
+        if (wanted.length === 0 || cursor === null) return;
+        await nextPage();
+      }
+    },
+  };
 }

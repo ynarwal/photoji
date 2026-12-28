@@ -20,6 +20,7 @@ const EVENTS: Record<string, string> = {
   "on the free plan": "plan = 'free'",
   "on a paid plan": "plan = 'guests_25'",
   "only the host adds photos to": "just_me = 1",
+  "that opens on the guest's own photos": "just_me = 1, faces_enabled = 1",
   "with approval": "approval_required = 1",
   "with photos of me": "faces_enabled = 1",
   "revealed later": `reveal_mode = 'at', reveal_at = ${Date.now() + 3600_000}`,
@@ -34,7 +35,7 @@ const SITE_PAGES = ["/", "/demo", "/demo?kind=trip", "/login", "/host", "/host/n
 const TAGS: Record<string, string> = {
   HTMLAnchorElement: "a", HTMLAudioElement: "audio", HTMLButtonElement: "button", HTMLCanvasElement: "canvas", HTMLDialogElement: "dialog", HTMLDivElement: "div",
   HTMLFieldSetElement: "fieldset", HTMLFormElement: "form", HTMLImageElement: "img", HTMLInputElement: "input", HTMLLabelElement: "label", HTMLLIElement: "li",
-  HTMLOListElement: "ol", HTMLOutputElement: "output", HTMLParagraphElement: "p", HTMLSelectElement: "select", HTMLSpanElement: "span", HTMLTemplateElement: "template",
+  HTMLOListElement: "ol", HTMLOutputElement: "output", HTMLParagraphElement: "p", HTMLProgressElement: "progress", HTMLSelectElement: "select", HTMLSpanElement: "span", HTMLTemplateElement: "template",
   HTMLTextAreaElement: "textarea", HTMLUListElement: "ul", SVGElement: "svg",
 };
 const IMPORT = /(?:from|import)\s*"(\.[^"]+)"/g;

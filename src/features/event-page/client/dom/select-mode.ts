@@ -2,11 +2,11 @@ import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { announceOnPage } from "./page-announce";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
-import { mapFewAtATime } from "../_few-at-a-time";
-import { MOST_SHARED } from "../_zip-hint";
-import { afterShareFailed, heldFor, shareLabel, type HeldFiles } from "../_share-selection";
-import { fetchOriginal } from "./fetch-original";
+import { mapFewAtATime } from "../../../../client/_few-at-a-time";
+import { afterShareFailed, heldFor, MOST_SHARED, shareLabel, type HeldFiles } from "../../../../client/_share-selection";
+import { fetchOriginal } from "../../../../client/dom/fetch-original";
 import { countedPhotos } from "../../../../core/counted-photos";
+import { canShareFiles } from "../../../../client/dom/can-share-files";
 import { hideToast, showError, showToast } from "../../../../client/dom/toast";
 
 const CANT_DELETE = "Couldn’t delete the photos. Try again.";
@@ -32,7 +32,6 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   const selectBar = byId("selectbar");
   const selectToggle = byId("select-toggle");
   const shareButton = byId("selected-share", HTMLButtonElement);
-  const canShareFiles = !!(navigator.canShare && typeof navigator.share === "function" && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
   let heldFiles: HeldFiles<File> | null = null;
   const deleteButton = byId("selected-delete", HTMLButtonElement);
   const bulkDeleteSheet = byId("bulk-delete-sheet", HTMLDialogElement);
@@ -58,7 +57,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     downloadButton.disabled = n === 0;
     downloadButton.textContent = downloadLabel;
     downloadButton.setAttribute("aria-label", downloadLabel);
-    const canShareSelection = canShareFiles && n > 0 && n <= MOST_SHARED;
+    const canShareSelection = canShareFiles() && n > 0 && n <= MOST_SHARED;
     shareButton.hidden = !canShareSelection;
     heldFiles = heldFor(heldFiles, selectedIds());
     if (!shareButton.disabled) shareButton.textContent = shareLabel(heldFiles);

@@ -1,13 +1,10 @@
+import { usesDirectStorage } from "../../../../client/dom/fetch-original";
 import { parseLinks, parseSaved, sentPercent, startOutcome, type WriteLink } from "../_direct-upload";
 import { giveUp, tellGivenUp } from "./given-up";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
 import { errorFor, watchedRequest } from "./watched-request";
 
 export type DirectResult = { kind: "saved"; saved: Saved } | { kind: "switched-off" } | { kind: "failed" };
-
-export function usesDirectStorage(): boolean {
-  return document.getElementById("pick")?.dataset.direct === "1";
-}
 
 // Throws when the server turned the photo down, which sending it another way wouldn't change.
 export async function sendDirect(token: string, photo: Photo, { activity, progress, filesSent, meter, measured }: SendWatch): Promise<DirectResult> {

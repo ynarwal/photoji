@@ -155,6 +155,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 
 ### EventPageSpots
 
+- `firstTab`: a tab before "All photos", and whether the page opens on it. The part's own script opens its view, so without scripts the gallery shows. Only one part may use it.
 - `tabAfterMine`: a tab right after "Mine", for a tab that depends on the part's loaded data. It shows the row of tabs even before the event has photos.
 - `section`: a section after the parts' own sections, for one that depends on the part's loaded data.
 - `strip`: a strip below the band and cover.

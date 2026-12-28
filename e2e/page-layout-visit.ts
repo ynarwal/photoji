@@ -52,7 +52,7 @@ const EVENTS: Record<EventKind, Wanted> = {
   hidden: { plan: "guests_50", photos: 12, mine: 2, settings: "reveal_mode = 'at', reveal_at = 1893456000000" },
   password: { plan: "guests_50", settings: "password_hash = 'h', password_salt = 's'" },
   "invite-only": { plan: "guests_50", settings: "invite_only = 1" },
-  "just me": { plan: "guests_25", photos: 6, settings: "just_me = 1, booking_name = 'Lena Park Photography', booking_shown = 1" },
+  "just me": { plan: "guests_25", photos: 6, settings: "just_me = 1, faces_enabled = 1, booking_name = 'Lena Park Photography', booking_shown = 1" },
 };
 
 type People = { host: string; guest: string };

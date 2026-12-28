@@ -55,6 +55,7 @@ test("a viewer of an event only the host adds photos to gives a name on their fi
   await expect(host.locator("#grid figure")).toHaveCount(1);
 
   await page.goto(path);
+  await page.getByRole("button", { name: "Browse the gallery" }).click();
   await page.locator("button.open").click();
   await page.locator("#like-full").click();
   const sheet = page.locator("#name-sheet");

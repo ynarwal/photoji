@@ -18,6 +18,40 @@ export function progressText(checked: number, total: number): string {
   return `Checked ${checked} of ${total}`;
 }
 
+export type Looking = "checking" | "unfinished" | "done";
+
+const NONE_FOUND: Record<Looking, string> = { checking: "Looking for you…", unfinished: "Not every photo is checked yet", done: "No photos of you yet" };
+
+export function foundTitle(found: number, looking: Looking): string {
+  if (found === 0) return NONE_FOUND[looking];
+  const photos = found === 1 ? "1 photo" : `${found} photos`;
+  return looking === "done" ? `You’re in ${photos}` : `You’re in ${photos} so far`;
+}
+
+export function addedSince(visible: readonly string[], checkedBefore: readonly string[]): string[] {
+  const known = new Set(checkedBefore);
+  const newestKnown = visible.findIndex((id) => known.has(id));
+  return newestKnown === -1 ? [] : visible.slice(0, newestKnown);
+}
+
+export function newPhotosText(count: number): string {
+  if (count === 0) return "";
+  return `${count === 1 ? "1 new photo" : `${count} new photos`} of you since last time`;
+}
+
+const FEWEST_WORTH_SAYING = 20;
+
+export function isQuarter(checked: number, total: number): boolean {
+  const isLongCheck = total >= FEWEST_WORTH_SAYING;
+  return isLongCheck && checked < total && checked % Math.ceil(total / 4) === 0;
+}
+
+const LOOK_AGAIN_AFTER_MS = 60_000;
+
+export function shouldLookAgain({ now, lastLooked }: { now: number; lastLooked: number }): boolean {
+  return now - lastLooked >= LOOK_AGAIN_AFTER_MS;
+}
+
 export type SearchMeans = { hasKeyId: boolean; hasKey: boolean; unprepared: number; total: number };
 
 export function slowReason({ hasKeyId, hasKey, unprepared, total }: SearchMeans): string | null {

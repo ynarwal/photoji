@@ -1,8 +1,9 @@
 import type { Feature } from "../../core/feature";
-import { asksForName, routes } from "./routes";
+import { asksForName, routes, showsOwnPhotosFirst } from "./routes";
 import { guestFaces, guestFacesStatement } from "./queries";
 import { EventLinks, MissingKeyNote } from "../../core/face-key-parts";
-import { FACES_CSS, FACES_TAB_CSS, FacesAfterName, FacesSection, FacesSheet, FacesTab, ForgetFaces, OptinSwitch, PrepareFaces, facesSetting } from "./views";
+import { FACES_TAB_CSS, FacesAfterName, FacesSection, FacesTab, ForgetFaces, OpenOwnPhotos } from "./found-section";
+import { FACES_CSS, FacesSheet, OptinSwitch, PrepareFaces, facesSetting } from "./views";
 
 export const faces: Feature = {
   name: "faces",
@@ -14,10 +15,10 @@ export const faces: Feature = {
     sheetBeforeJustMe: (event) => FacesSheet({ eventId: event.id, enabled: event.faces_enabled === 1 }),
   },
   eventPage: {
-    load: (env, { event, isHost, guestId, hasName }) => ({
-      statement: guestFacesStatement(env, event.id, guestId),
+    load: (env, { event, isHost, guestId, seesEveryone, hasName }) => ({
+      statement: guestFacesStatement(env, event.id, { guestId, seesEveryone }),
       render: (result) => {
-        const { enabled, opted, keyId } = guestFaces(result);
+        const { enabled, opted, keyId, hasPhotos } = guestFaces(result);
         const [eventId, token] = [event.id, event.share_token];
         const links = EventLinks({ event: { id: eventId, share_token: token, face_key_id: keyId }, makesKey: isHost && enabled });
         if (!enabled) return { section: [ForgetFaces({ eventId }), links] };
@@ -25,7 +26,10 @@ export const faces: Feature = {
         const always = { ...hostStrip, settingInYourName: OptinSwitch({ token, opted }) };
         const mustGiveName = asksForName(event) && !hasName;
         if (mustGiveName) return { ...always, section: [links, ForgetFaces({ eventId }), FacesAfterName({ token })] };
-        return { ...always, tabAfterMine: FacesTab(), section: [links, FacesSection({ token, eventId, opted })] };
+        const isFirst = showsOwnPhotosFirst(event, isHost);
+        const section = [links, FacesSection({ event, opted, isFirst })];
+        if (!isFirst) return { ...always, tabAfterMine: FacesTab({ isOpen: false }), section };
+        return { ...always, strip: OpenOwnPhotos({ hasPhotos }), firstTab: { tab: FacesTab({ isOpen: hasPhotos }), isOpen: hasPhotos }, section };
       },
     }),
   },

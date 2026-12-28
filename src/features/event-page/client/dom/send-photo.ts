@@ -5,7 +5,8 @@ import { createTurns } from "../_turns";
 import { WORKER_MAX_AT_ONCE, type Route } from "../_upload-speed";
 import { tellGivenUp } from "./given-up";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
-import { sendDirect, usesDirectStorage } from "./send-direct";
+import { usesDirectStorage } from "../../../../client/dom/fetch-original";
+import { sendDirect } from "./send-direct";
 import { errorFor, watchedRequest } from "./watched-request";
 
 export type { Saved } from "./photo-details";
