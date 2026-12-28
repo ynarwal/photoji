@@ -126,10 +126,11 @@ export function WelcomeNote({ event, note, signature, filtered }: { event: Event
 export function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
   const hasHighlights = p.hasHighlights;
   const showFilter = hasPhotos || p.isHost;
+  const showTabs = hasPhotos || p.albums.length > 0 || p.hasTabWithoutPhotos;
   return (
     <>
       <div id="toolbar">
-        <nav id="tabs" aria-label="Photos" hidden={!hasPhotos && p.albums.length === 0}>
+        <nav id="tabs" aria-label="Photos" hidden={!showTabs}>
           <button type="button" class="tab" data-album="" aria-pressed="true">
             All photos
           </button>

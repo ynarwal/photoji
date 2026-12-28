@@ -163,7 +163,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 ### EventPageParts
 
 - `cssAfterStylesheet`: rules for the guest event page, inline in its head after the stylesheet.
-- `tabAfterMine`: a tab between Mine and Highlights.
+- `tabAfterMine`: a tab between Mine and Highlights, for an event with photos. It doesn't bring up the row of tabs in an empty event.
 - `section`: a section of the guest event page.
 - `settingInYourName`: a setting in the "Your name" sheet that needs nothing from the database.
 - `sheetAfterYourName`: a sheet after the "Your name" sheet.
@@ -171,7 +171,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 
 ### EventPageSpots
 
-- `tabAfterMine`: a tab right after "Mine", for a tab that depends on the part's loaded data.
+- `tabAfterMine`: a tab right after "Mine", for a tab that depends on the part's loaded data. It shows the row of tabs even before the event has photos.
 - `section`: a section after the parts' own sections, for one that depends on the part's loaded data.
 - `strip`: a strip below the band and cover.
 - `settingInYourName`: a setting in the "Your name" sheet, after the invite button, shown only to a viewer with a name.

@@ -120,6 +120,26 @@ test("a new guest gets the tab as soon as they give their name, without a reload
   await expect(page.locator("body")).toHaveAttribute("data-same-page", "");
 });
 
+test("in an event with no photos yet, a new guest gets the tab once they give their name, and can leave it again", async ({ page }) => {
+  const event = makeEvent("No photos yet", true);
+  await page.goto(event.path);
+  const tabs = page.locator("#tabs");
+  await expect(tabs).toBeHidden();
+  await joinAs(page, "Fay");
+  await tabs.getByRole("button", { name: "Photos I’m in" }).click();
+  const sheet = page.locator("#selfie-sheet");
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("#found")).toBeVisible();
+  await page.waitForFunction(() => !history.state?.sheet);
+
+  await page.reload();
+  await expect(page.locator("#found")).toBeVisible();
+  await tabs.getByRole("button", { name: "All photos" }).click();
+  await expect(page.locator("#found")).toBeHidden();
+  await expect(page.locator("#empty")).toBeVisible();
+});
+
 test("closing the page partway loses nothing: found photos show straight away, only unchecked photos are checked, and turning it off leaves nothing on the phone", async ({ page, context }) => {
   const event = makeEvent("Resume", true);
   await page.goto(event.path);

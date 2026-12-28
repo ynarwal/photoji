@@ -14,6 +14,7 @@ async function bringTab(): Promise<void> {
   script.type = "module";
   script.src = find(parts, "script[src]", HTMLScriptElement).src;
   document.querySelector('#tabs .tab[data-album="mine"]')?.after(find(parts, "#found-tab"));
+  byId("tabs").hidden = false;
   later.replaceWith(find(parts, "#found"), sheet, script);
   sheet.dispatchEvent(new Event("sheet-added", { bubbles: true }));
 }

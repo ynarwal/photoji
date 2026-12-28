@@ -513,8 +513,8 @@ function showCount(): void {
   const waitingMessage = document.querySelector<HTMLElement>("#empty.to-shutter");
   if (waitingMessage) waitingMessage.textContent = activeAlbum === "" ? "Add your first photo" : "No photos here yet";
   byId("filter-btn").hidden = !canActOnPhotos && !IS_HOST;
-  const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
-  byId("tabs").hidden = !eventHasPhotos && !hasAlbumTab;
+  const hasTabWithoutPhotos = !!document.querySelector('#tabs .tab:not([data-album=""]):not(.needs-photos)');
+  byId("tabs").hidden = !eventHasPhotos && !hasTabWithoutPhotos;
 }
 
 // Tiles
