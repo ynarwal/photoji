@@ -1,6 +1,7 @@
 import { mapFewAtATime } from "../_few-at-a-time";
 
 type ReadOnly = { mode: "read" };
+type PickedFolder = { handle: FileSystemDirectoryHandle; album: string };
 
 // Only Chrome, Edge and other Chromium browsers on a computer have these, so TypeScript's own types leave them out.
 declare global {
@@ -14,6 +15,9 @@ declare global {
     queryPermission?(access: ReadOnly): Promise<PermissionState>;
     requestPermission?(access: ReadOnly): Promise<PermissionState>;
   }
+  interface DocumentEventMap {
+    "folder-picked": CustomEvent<PickedFolder>;
+  }
 }
 
 const READ_AT_ONCE = 20;
@@ -26,7 +30,7 @@ export function canPickFolderHandle(): boolean {
 // Null when the photographer closes the picker without choosing.
 export async function pickFolderHandle(): Promise<FileSystemDirectoryHandle | null> {
   try {
-    return await window.showDirectoryPicker!({ ...READ_ONLY, id: "photos" });
+    return (await window.showDirectoryPicker?.({ ...READ_ONLY, id: "photos" })) ?? null;
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return null;
     throw error;

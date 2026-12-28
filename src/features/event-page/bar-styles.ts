@@ -41,7 +41,7 @@ body.event #progress { position: absolute; left: var(--space-md); right: var(--s
 @media ${FLOATING_BAR_SCREEN} { body.event #progress { left: auto; right: 0; align-items: flex-end; width: max-content; max-width: calc(100vw - 48px); } }
 body.event #progress > * { pointer-events: auto; }
 #carry-on { display: grid; grid-template-columns: auto auto; gap: var(--space-sm); }
-#carry-on, #upload-detail { max-width: 21rem; margin: 0; padding: 12px 16px; border-radius: var(--radius-control); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--shadow-2); }
+#carry-on, #upload-detail { order: -1; max-width: 21rem; margin: 0; padding: 12px 16px; border-radius: var(--radius-control); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--shadow-2); }
 #carry-on button { margin: 0; }
 #carry-on-words { grid-column: 1 / -1; margin: 0; color: var(--fg); font: 400 14px/20px var(--font); }
 #upload-detail { display: none; color: var(--muted); font: 400 13px/18px var(--font); font-variant-numeric: tabular-nums; text-wrap: pretty; }

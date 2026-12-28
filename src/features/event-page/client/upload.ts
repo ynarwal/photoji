@@ -3,7 +3,6 @@
 import { byId } from "../../../client/dom/find";
 import { showNotice } from "../../../client/dom/toast";
 import { createPreparer } from "./dom/preparer";
-import { FileGone, type Prepared } from "./_prepare";
 import { cantOpenMessage, fileGoneMessage, refusalMessage } from "./_refusal";
 import { createReadyPhotos, isReady, NOT_READY, preparedAtOnce } from "./_ready-photos";
 import { newFiles } from "./_picked-files";
@@ -12,7 +11,7 @@ import { setUpFolderUploads, type AddOptions } from "./dom/folder-uploads";
 import { setUpPickFiles } from "./dom/pick-files";
 import type { UploadState } from "./_tile-state";
 import { createKeptFiles } from "./_kept-files";
-import { createUnsentStore, isReadable } from "./dom/unsent-store";
+import { createUnsentStore } from "./dom/unsent-store";
 import { readPhotoDetails } from "./_exif";
 import { createWakeLock } from "./_wake-lock";
 import { createUploadStatus } from "./_upload-status";
@@ -91,14 +90,6 @@ function showStatus(): void {
 const atOnce = preparedAtOnce({ cores: navigator.hardwareConcurrency, hasMouse: matchMedia("(pointer: fine)").matches });
 const prepare = createPreparer(prepareWorkerUrl, heicUrl, atOnce);
 
-async function makeCopies(file: File): Promise<Prepared> {
-  try {
-    return await prepare(file);
-  } catch (error) {
-    throw (await isReadable(file)) ? error : new FileGone();
-  }
-}
-
 const kept = createKeptFiles({ store: createUnsentStore(token), token, unsent, onCantKeepAll: () => showNotice(CANT_KEEP_ALL) });
 
 function addUnsent(picked: Picked): Item {
@@ -113,7 +104,7 @@ function addUnsent(picked: Picked): Item {
 
 const getNextReady = createReadyPhotos<Item>({
   unsent,
-  makeCopies: async (item) => (await kept.copiesOf(item)) ?? (await makeCopies(item.file)),
+  makeCopies: async (item) => (await kept.copiesOf(item)) ?? (await prepare(item.file)),
   findKnown: async (item, original) => (refusalMessage(item.file, maxBytes) ? null : findKnown(token, original, item.album)),
   onPrepared: (item) => {
     kept.keepCopies(item);
@@ -345,13 +336,7 @@ function addToQueue(files: File[], options: AddOptions): void {
 
 const folders = setUpFolderUploads({ token, add: addToQueue, hasLostName: asksForName });
 
-function addPicked(files: File[], album: string): void {
-  const add = (fresh: File[]) => addToQueue(fresh, { album, isInKeptFolder: false, uploadedEarlier: files.length - fresh.length });
-  if (files.some(folders.isSent)) void folders.notUploaded(files, album).then(add);
-  else add(files);
-}
-
-setUpPickFiles({ pick, hasReducedMotion: () => reducedMotion.matches, waitingFiles: () => unsent.map((i) => i.file), add: addPicked });
+setUpPickFiles({ pick, hasReducedMotion: () => reducedMotion.matches, waitingFiles: () => unsent.map((i) => i.file), add: folders.addPicked });
 
 async function restoreUnsent(): Promise<void> {
   const mine = await kept.readKept();

@@ -1,5 +1,5 @@
 import { byId } from "../../../../client/dom/find";
-import { showError, showNotice } from "../../../../client/dom/toast";
+import { hideToast, showError, showNotice } from "../../../../client/dom/toast";
 import { cantReachWords, goneWords, keysLeft, leftWords, photosToCarryOn, withoutUploaded } from "../_folder-job";
 import { createStorageKeeper } from "../_keep-storage";
 import { fileKey } from "../_picked-files";
@@ -69,6 +69,7 @@ export function setUpFolderUploads({ token, add, hasLostName }: Queue) {
       return [];
     });
     if (photos.length === 0) return;
+    hideToast(CANT_READ_FOLDER);
     keepStorage();
     void warnIfBatteryLow(photos.length);
     await forgetSameFolder(handle);
@@ -159,11 +160,14 @@ export function setUpFolderUploads({ token, add, hasLostName }: Queue) {
     }
   }
 
-  document.addEventListener("folder-picked", (event) => {
-    const { handle, album } = (event as CustomEvent<{ handle: FileSystemDirectoryHandle; album: string }>).detail;
-    void addFolder(handle, album);
-  });
+  function addPicked(files: File[], album: string): void {
+    const addFresh = (fresh: File[]) => add(fresh, { album, isInKeptFolder: false, uploadedEarlier: files.length - fresh.length });
+    if (files.some(isSent)) void notUploaded(files, album).then(addFresh);
+    else addFresh(files);
+  }
+
+  document.addEventListener("folder-picked", ({ detail }) => void addFolder(detail.handle, detail.album));
   void offerWhatIsLeft();
 
-  return { isSent, notUploaded, photoDone };
+  return { addPicked, photoDone };
 }

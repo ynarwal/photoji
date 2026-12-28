@@ -545,13 +545,11 @@ async function addUploadedPhoto(id: string, tile: HTMLElement, preview: string):
   if (!figure.hidden) shownCount++;
   refreshOnce();
 }
-let isRefreshDue = false;
+let refreshTimer = 0;
 // Tiles arrive in batches, and one refresh does for all of them.
 function refreshOnce(): void {
-  if (isRefreshDue) return;
-  isRefreshDue = true;
-  setTimeout(() => {
-    isRefreshDue = false;
+  clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(() => {
     renderDays();
     showCount();
   });

@@ -1,6 +1,6 @@
 import { setUpDropPhotos } from "./drop-photos";
 import { nameSubmitLabel } from "../_name-sheet";
-import { showError } from "../../../../client/dom/toast";
+import { hideToast, showError } from "../../../../client/dom/toast";
 import { canPickFolderHandle, pickFolderHandle } from "./folder-handle";
 
 const CANT_OPEN_PICKER = "Couldn’t open the folder picker. Drop the folder onto this page instead.";
@@ -43,7 +43,9 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
       showError(CANT_OPEN_PICKER);
       return null;
     });
-    if (handle) handOverFolder(handle);
+    if (!handle) return;
+    hideToast(CANT_OPEN_PICKER);
+    handOverFolder(handle);
   }
 
   function openPicker(source: PhotoSource): void {

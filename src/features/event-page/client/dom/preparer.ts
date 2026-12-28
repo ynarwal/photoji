@@ -1,6 +1,7 @@
 import { canPrepareInWorker, createWorkerPreparer } from "./prepare-in-worker";
 import { createHeicLoader } from "../_heic-loader";
-import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "../_prepare";
+import { FileGone, isHeic, prepare as prepareFile, type Prepared, type Tools } from "../_prepare";
+import { isReadable } from "./unsent-store";
 
 function readImageSize(file: Blob): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {
@@ -51,5 +52,11 @@ export function createPreparer(prepareWorkerUrl: string, heicUrl: string, worker
     return prepareFile(browserTools, file);
   }
 
-  return prepare;
+  return async (file) => {
+    try {
+      return await prepare(file);
+    } catch (error) {
+      throw (await isReadable(file)) ? error : new FileGone();
+    }
+  };
 }
