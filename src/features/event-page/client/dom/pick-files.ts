@@ -14,7 +14,7 @@ type PickHost = {
   add(files: File[], album: string): void;
 };
 
-async function warnIfBatteryLow(fileCount: number): Promise<void> {
+export async function warnIfBatteryLow(fileCount: number): Promise<void> {
   const battery = await readBattery(navigator);
   if (shouldWarnLowBattery(battery, fileCount)) showToast(LOW_BATTERY_MESSAGE);
 }

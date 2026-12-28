@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createKeptFiles } from "../src/features/event-page/client/_kept-files";
+import { createKeptFiles, KEPT_MAX_BYTES } from "../src/features/event-page/client/_kept-files";
 import type { Prepared } from "../src/features/event-page/client/_prepare";
 import type { UnsentEntry } from "../src/features/event-page/client/_unsent";
 
@@ -82,5 +82,63 @@ describe("keeping thousands of photos until they are sent", () => {
     expect((await kept.readKept()).map(({ id }) => id)).toEqual([1, 3]);
     expect(await kept.copiesOf({ ...photo("1"), id: 1 })).toBe(PREPARED);
     expect(await kept.copiesOf({ ...photo("3"), id: 3 })).toBeNull();
+  });
+});
+
+describe("a browser that can't keep every photo", () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const sized = (name: string, size: number): Item => {
+    const item = photo(name);
+    Object.defineProperty(item.file, "size", { value: size });
+    return item;
+  };
+
+  function setUpStore(unsent: Item[], hasRoom: () => boolean = () => true) {
+    const saved: string[] = [];
+    let timesTold = 0;
+    const store = {
+      async saveUnsent(file: File) {
+        if (!hasRoom()) throw new DOMException("full", "QuotaExceededError");
+        saved.push(file.name);
+        return file.name;
+      },
+      saveCopies: () => {},
+      readCopies: async () => null,
+      forgetUnsent: (id: number | string | undefined) => void saved.splice(saved.indexOf(String(id)), 1),
+      readUnsent: async () => [],
+    };
+    const kept = createKeptFiles<number | string, Item>({ store, token: TOKEN, unsent, onCantKeepAll: () => timesTold++ });
+    return { saved, kept, timesTold: () => timesTold };
+  }
+
+  it("says so once when it runs out of room, and saves the next photo when one has been sent", async () => {
+    const unsent = [photo("a"), photo("b"), photo("c"), photo("d")];
+    let room = 2;
+    const { saved, kept, timesTold } = setUpStore(unsent, () => room-- > 0);
+    for (const item of unsent) kept.keep(item);
+    await settle();
+    expect(saved).toEqual(["a", "b"]);
+    expect(timesTold()).toBe(1);
+
+    room = 5;
+    kept.forget(unsent.shift()!);
+    kept.forget(unsent.shift()!);
+    await settle();
+    expect(saved).toEqual(["c"]);
+    expect(timesTold()).toBe(1);
+  });
+
+  it("copies only the next 2 GB of a wedding, so the photographer's disk doesn't fill up", async () => {
+    const each = KEPT_MAX_BYTES / 4 + 1;
+    const unsent = ["a", "b", "c", "d", "e"].map((name) => sized(name, each));
+    const { saved, kept, timesTold } = setUpStore(unsent);
+    for (const item of unsent) kept.keep(item);
+    await settle();
+    expect(saved).toEqual(["a", "b", "c"]);
+    expect(timesTold()).toBe(1);
+
+    kept.forget(unsent.shift()!);
+    await settle();
+    expect(saved).toEqual(["b", "c", "d"]);
   });
 });

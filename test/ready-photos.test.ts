@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import type { Prepared } from "../src/features/event-page/client/_prepare";
-import { createReadyPhotos, isReady, NOT_READY, type Readiness } from "../src/features/event-page/client/_ready-photos";
+import { ConverterMissing, FileGone, type Prepared } from "../src/features/event-page/client/_prepare";
+import { createReadyPhotos, isReady, NOT_READY, preparedAtOnce, type Readiness } from "../src/features/event-page/client/_ready-photos";
 
 type Item = Readiness & { name: string; state: string };
 type Answer = Readiness["known"];
@@ -13,7 +13,7 @@ function copiesOf(name: string): Prepared {
   return { original: blob, originalName: name, thumb: blob, display: blob, width: 1, height: 1 };
 }
 
-function setUp(names: string[]) {
+function setUp(names: string[], options: { atOnce?: number } = {}) {
   const unsent: Item[] = names.map((name) => ({ name, state: "waiting", ...NOT_READY }));
   const preparing: string[] = [];
   const asked: string[] = [];
@@ -35,6 +35,7 @@ function setUp(names: string[]) {
     onUnreadable: ({ name }) => unreadable.push(name),
     isOnline: () => phone.isOnline,
     onChange: () => getNextReady(),
+    ...options,
   });
   const prepared = async (name: string) => {
     copies.get(name)!.resolve();
@@ -122,4 +123,37 @@ it("lets a photo it can't open through, so its error shows", async () => {
   expect(queue.unreadable).toEqual(["a"]);
   expect(isReady(queue.unsent[0]!)).toBe(true);
   expect(queue.asked).toEqual([]);
+});
+
+it("prepares several side by side on a computer, and keeps one more than that waiting", async () => {
+  const queue = setUp(["a", "b", "c", "d", "e", "f"], { atOnce: 3 });
+  queue.getNextReady();
+  queue.getNextReady();
+  expect(queue.preparing).toEqual(["a", "b", "c"]);
+  await queue.prepared("b");
+  expect(queue.preparing).toEqual(["a", "b", "c", "d"]);
+  for (const name of ["a", "c", "d"]) await queue.prepared(name);
+  expect(queue.preparing).toEqual(["a", "b", "c", "d"]);
+  expect(queue.asked).toEqual(["b", "a", "c", "d"]);
+  queue.unsent[0]!.state = "uploading";
+  queue.getNextReady();
+  expect(queue.preparing).toEqual(["a", "b", "c", "d", "e"]);
+});
+
+it("makes copies side by side only on a computer, on half its cores and never more than four", () => {
+  expect(preparedAtOnce({ cores: 8, hasMouse: false })).toBe(1);
+  expect(preparedAtOnce({ cores: 1, hasMouse: true })).toBe(1);
+  expect(preparedAtOnce({ cores: 6, hasMouse: true })).toBe(3);
+  expect(preparedAtOnce({ cores: 16, hasMouse: true })).toBe(4);
+});
+
+it.each([
+  [new FileGone(), "file gone"],
+  [new ConverterMissing(), "no converter"],
+  [new Error("broken"), "unreadable"],
+])("tells a photo whose file is gone from one it can't open", async (error, failure) => {
+  const item = { name: "a", state: "waiting", ...NOT_READY };
+  createReadyPhotos({ unsent: [item], makeCopies: () => Promise.reject(error), findKnown: async () => null, onPrepared: () => {}, onUnreadable: () => {}, isOnline: () => true, onChange: () => {} })();
+  await settle();
+  expect(item.prepareFailure).toBe(failure);
 });

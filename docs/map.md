@@ -388,12 +388,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_turns.ts`: running only so many jobs at a time, which keeps uploads through the Worker to three.
 - `src/features/event-page/client/_upload-slots.ts`: which photos are sending and which only wait for the server, and whether another can start.
 - `src/features/event-page/client/_refusal.ts`: why a picked file can't be shared.
-- `src/features/event-page/client/_ready-photos.ts`: getting the next photos ready while others send: their copies, and whether the event already has them.
+- `src/features/event-page/client/_ready-photos.ts`: getting the next photos ready while others send: their copies, several at once on a computer, and whether the event already has them.
 - `src/features/event-page/client/_upload-speed.ts`: measuring the whole connection's upload speed, and how many photos to upload at once for it.
 - `src/features/event-page/client/_upload-status.ts`: the upload status line and its retry button.
+- `src/features/event-page/client/_upload-detail.ts`: the counts under the status of a big upload, and what happens to it if the page is closed.
 - `src/features/event-page/client/_wake-lock.ts`: keeps the screen awake while photos upload.
 - `src/features/event-page/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
-- `src/features/event-page/client/dom/preparer.ts`: picks whether to prepare photos in a worker or on the page.
+- `src/features/event-page/client/dom/preparer.ts`: prepares photos in a few workers, or on the page where there are none.
 - `src/features/event-page/client/dom/send-photo.ts`: sending one photo, straight to R2 or through the server, and asking whether a file is already there.
 - `src/features/event-page/client/dom/send-direct.ts`: sending one photo's files straight to R2 when that is switched on.
 - `src/features/event-page/client/dom/photo-details.ts`: what is sent about a photo besides its files, and what comes back once it is saved.
@@ -408,6 +409,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/pick-files.ts`: hands each batch of picked files, or a picked folder's photos, to the upload queue.
 - `src/features/event-page/client/_folder-photos.ts`: which files in a folder are photos, what the page says about the ones it skips, and listing a dropped folder to its end.
 - `src/features/event-page/client/dom/folder-files.ts`: reads the files in dropped folders and the folders inside them, and says what was skipped.
+- `src/features/event-page/client/_folder-job.ts`: a folder whose upload carries on after the page is closed: what is left of it, which photos to skip when it is added again, and what the page says about it.
+- `src/features/event-page/client/dom/folder-handle.ts`: opens a folder in Chrome and Edge so it can be read again on a later visit, and asks permission to read it.
+- `src/features/event-page/client/dom/folder-store.ts`: remembers in IndexedDB which folders are still uploading and which photos this browser has sent, never the photos themselves.
+- `src/features/event-page/client/dom/folder-uploads.ts`: adds folders to the queue, and offers to continue one the photographer left unfinished.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets and new-photo checks.
@@ -419,6 +424,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
 - `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
+- `src/features/event-page/client/_gather.ts`: puts requests for single tiles together, so a big upload asks for them in batches.
 - `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
 - `src/features/event-page/client/_after-upload.ts`: which offers show after an upload: the digest, the home screen sheet and the first-upload message, and why a digest address wasn't saved.
 - `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
@@ -430,7 +436,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
 - `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
-- `src/features/event-page/client/_kept-files.ts`: keeps unsent photos on the phone, saving one at a time, and reads them back after a reload.
+- `src/features/event-page/client/_kept-files.ts`: keeps up to 2 GB of unsent photos in the browser, saving one at a time, says when it can't keep them all, and reads them back after a reload.
 - `src/features/event-page/client/dom/name-sheet.ts`: the sheet that asks for the guest's name, and tells the rest of the page once it has it.
 - `src/features/event-page/client/dom/photo-picker.ts`: the shutter, camera and folder buttons, and which picker each opens after the album and name sheets.
 - `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping them, or folders of them, onto the guest page, or pasting them.
@@ -544,6 +550,12 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
 - `src/client/_toast.ts`: how long a short message stays, when a failure goes away, and which open sheet it sits in.
 - `src/client/dom/toast.ts`: shows a short message on the page or in the sheet that is open, and puts it away when it is dismissed.
+
+## bench/
+
+- `bench/folder-upload.bench.ts`: how long a photographer's folder takes, and what the browser spends on it. Run one case in Docker with `node scripts/e2e-in-docker.ts --config=playwright.bench.config.ts -g "2,000 photos of 10 MB"`; the tables are in the log the script names. CI doesn't run it.
+- `bench/photo-folder.ts`: makes the folder, with any number of photos of any size.
+- `bench/stand-in.ts`: a server between the page and the real one that can swallow uploads, and slow them to a given connection.
 
 ## e2e/
 
