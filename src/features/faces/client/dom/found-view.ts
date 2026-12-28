@@ -1,5 +1,5 @@
 import { byId } from "../../../../client/dom/find";
-import { foundTitle, newPhotosText, uncheckedText } from "../_photos-im-in";
+import { foundTitle, newPhotosText, uncheckedText, type Looking } from "../_photos-im-in";
 import { emptyGrid, isGridEmpty, shownPhotos } from "./found-grid";
 import { showKeep } from "./keep-found";
 
@@ -56,9 +56,9 @@ export function focusTitle(): void {
   title.focus({ preventScroll: true });
 }
 
-export function showFound(isChecking: boolean): void {
-  title.textContent = foundTitle(shownPhotos().length, isChecking);
-  showKeep(isChecking);
+export function showFound(looking: Looking): void {
+  title.textContent = foundTitle(shownPhotos().length, looking);
+  showKeep(looking === "checking");
 }
 
 export function showProgress(words: string, checked = 0, total = 0): void {
@@ -79,17 +79,19 @@ export function showSlow(reason: string | null): void {
 
 export function showStopped(error: unknown): void {
   console.error("The face check stopped", error);
+  showFound("unfinished");
   showProgress(STOPPED);
   announce(STOPPED);
 }
 
 export function showOutcome({ total, missed, added }: { total: number; missed: number; added: ReadonlySet<string> }): void {
   slow.hidden = true;
+  showFound(missed > 0 ? "unfinished" : "done");
   if (missed > 0) showProgress(uncheckedText(missed));
   none.hidden = missed > 0 || !isGridEmpty();
   noneWhy.hidden = total === 0;
   newPhotos.textContent = newPhotosText(shownPhotos().filter(({ id }) => added.has(id)).length);
   newPhotos.hidden = newPhotos.textContent === "";
   const problem = missed > 0 || total === 0 ? progress.textContent : "";
-  announce([newPhotos.textContent, foundTitle(shownPhotos().length, false), problem].filter(Boolean).join(". "));
+  announce([newPhotos.textContent, title.textContent, problem].filter(Boolean).join(". "));
 }

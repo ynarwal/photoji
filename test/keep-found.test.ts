@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchingLabel, fitsOnPhone, keepWays, missingText, nextTurn, readyLabel, sharedName, shareTurnLabel } from "../src/features/faces/client/_keep-found";
+import { fetchingLabel, fitsOnPhone, keepWays, leftOutText, nextTurn, readyLabel, sharedName, shareTurnLabel } from "../src/features/faces/client/_keep-found";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15";
@@ -78,8 +78,10 @@ describe("the files themselves", () => {
     expect(sharedName("lina-and-omar-0a1b2c3d.jpg", "application/unknown")).toBe("lina-and-omar-0a1b2c3d.jpg");
   });
 
-  it("says how many photos were left out", () => {
-    expect(missingText(1)).toBe("1 photo isn’t ready at full size yet, so try again later for it.");
-    expect(missingText(2)).toBe("2 photos aren’t ready at full size yet, so try again later for them.");
+  it("says which photos came smaller or not at all, and nothing when every one came whole", () => {
+    expect(leftOutText({ smaller: 0, missing: 0 })).toBe("");
+    expect(leftOutText({ smaller: 1, missing: 0 })).toBe("1 photo is a smaller copy, because its full size hasn’t arrived yet.");
+    expect(leftOutText({ smaller: 0, missing: 2 })).toBe("2 photos were left out, because the event no longer has them.");
+    expect(leftOutText({ smaller: 3, missing: 1 })).toBe("3 photos are smaller copies, because their full sizes haven’t arrived yet. 1 photo was left out, because the event no longer has it.");
   });
 });

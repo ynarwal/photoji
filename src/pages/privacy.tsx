@@ -65,7 +65,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
           A guest’s phone downloads the locked lists, unlocks them with the key from the link, keeps the photos that look like them and forgets the rest. If the link came without the key, or a photo has
           no face data yet, the phone looks for faces in the photos themselves, which takes longer. So a long check can carry on later, the phone keeps the numbers that describe the guest’s own face and
           which photos it has checked and found, for that event only. It never keeps the selfie. The browser may keep a copy of the locked lists, and the key, so it doesn’t have to fetch them again.
-          Showing, downloading or sharing the photos it found means asking us for each one, so we can see which photos a phone asks for, as with any photo a guest opens.
+          Showing, downloading or sharing the photos it found means asking us for them, so we could work out which ones it found.
         </p>
         <p>
           About a guest who uses the search, we only store that they turned it on. Turning it off deletes that, and the numbers and results on the phone. If the host turns it off, we delete the event’s

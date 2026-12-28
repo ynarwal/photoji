@@ -98,10 +98,15 @@ describe("every other event", () => {
 
 describe("what the guest's own photos say", () => {
   it("counts the photos of them, while checking and after", () => {
-    expect(foundTitle(0, true)).toBe("Looking for you…");
-    expect(foundTitle(1, true)).toBe("You’re in 1 photo so far");
-    expect(foundTitle(12, false)).toBe("You’re in 12 photos");
-    expect(foundTitle(0, false)).toBe("No photos of you yet");
+    expect(foundTitle(0, "checking")).toBe("Looking for you…");
+    expect(foundTitle(1, "checking")).toBe("You’re in 1 photo so far");
+    expect(foundTitle(12, "done")).toBe("You’re in 12 photos");
+    expect(foundTitle(0, "done")).toBe("No photos of you yet");
+  });
+
+  it("never says there are none after a check that didn't finish", () => {
+    expect(foundTitle(0, "unfinished")).toBe("Not every photo is checked yet");
+    expect(foundTitle(2, "unfinished")).toBe("You’re in 2 photos so far");
   });
 
   it("counts as new only the photos added since the phone last looked", () => {

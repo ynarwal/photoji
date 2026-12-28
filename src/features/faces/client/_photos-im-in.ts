@@ -18,10 +18,14 @@ export function progressText(checked: number, total: number): string {
   return `Checked ${checked} of ${total}`;
 }
 
-export function foundTitle(found: number, isChecking: boolean): string {
-  if (found === 0) return isChecking ? "Looking for you…" : "No photos of you yet";
+export type Looking = "checking" | "unfinished" | "done";
+
+const NONE_FOUND: Record<Looking, string> = { checking: "Looking for you…", unfinished: "Not every photo is checked yet", done: "No photos of you yet" };
+
+export function foundTitle(found: number, looking: Looking): string {
+  if (found === 0) return NONE_FOUND[looking];
   const photos = found === 1 ? "1 photo" : `${found} photos`;
-  return isChecking ? `You’re in ${photos} so far` : `You’re in ${photos}`;
+  return looking === "done" ? `You’re in ${photos}` : `You’re in ${photos} so far`;
 }
 
 export function addedSince(visible: readonly string[], checkedBefore: readonly string[]): string[] {

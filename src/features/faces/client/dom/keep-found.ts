@@ -7,13 +7,15 @@ import { fetchOriginal } from "../../../../client/dom/fetch-original";
 import { byId } from "../../../../client/dom/find";
 import { saveFile } from "../../../../client/dom/save-file";
 import { hideToast, showError, showToast } from "../../../../client/dom/toast";
-import { fetchingLabel, fitsOnPhone, keepWays, missingText, nextTurn, readyLabel, sharedName, shareTurnLabel } from "../_keep-found";
+import type { ZipEntry } from "../../../../core/zip-format";
+import { fetchingLabel, fitsOnPhone, keepWays, leftOutText, nextTurn, readyLabel, sharedName, shareTurnLabel } from "../_keep-found";
 import { downloadLabel } from "../_photos-im-in";
 import { shownPhotos, type FoundPhoto } from "./found-grid";
 
 const CANT_DOWNLOAD = "Couldn’t download the photos. Check your signal and try again.";
 const FETCHES_AT_ONCE = 3;
-const NOT_THERE = [404, 409];
+const GONE = 404;
+const STILL_ARRIVING = 409;
 
 const keep = byId("found-keep");
 const form = byId("found-download", HTMLFormElement);
@@ -63,48 +65,58 @@ export function showKeep(isCheckRunning: boolean): void {
 
 const photoUrl = ({ id }: FoundPhoto) => `${form.action.replace(/\.zip$/, "")}/${id}`;
 
-async function fetchCopy(photo: FoundPhoto, copy: "original" | "display"): Promise<Response | null> {
-  const response = await (copy === "original" ? fetchOriginal(`${photoUrl(photo)}/original`) : fetch(`${photoUrl(photo)}/display`));
-  if (response.ok) return response;
-  if (NOT_THERE.includes(response.status)) return null;
-  throw new Error(`A found photo answered ${response.status}.`);
+type Copy = { response: Response; isSmaller: boolean };
+type Wanted = "original" | "display";
+
+async function fetchCopy(photo: FoundPhoto, wanted: Wanted): Promise<Copy | null> {
+  const response = await (wanted === "original" ? fetchOriginal(`${photoUrl(photo)}/original`) : fetch(`${photoUrl(photo)}/display`));
+  if (response.ok) return { response, isSmaller: false };
+  if (response.status === GONE) return null;
+  if (wanted === "display" || response.status !== STILL_ARRIVING) throw new Error(`A found photo answered ${response.status}.`);
+  const smaller = await fetchCopy(photo, "display");
+  return smaller && { ...smaller, isSmaller: true };
 }
 
-function sayMissing(count: number): void {
-  if (count > 0) showToast(missingText(count));
+function sayLeftOut(copies: readonly (Copy | null)[]): void {
+  const words = leftOutText({ smaller: copies.filter((copy) => copy?.isSmaller).length, missing: copies.filter((copy) => copy === null).length });
+  if (words !== "") showToast(words);
 }
+
+const nameOf = ({ saveName }: FoundPhoto, { response }: Copy) => sharedName(saveName, response.headers.get("content-type") ?? "");
 
 async function saveOne(photo: FoundPhoto): Promise<void> {
-  const response = await fetchCopy(photo, "original");
-  if (response) saveFile(await response.blob(), photo.saveName);
-  else sayMissing(1);
+  const copy = await fetchCopy(photo, "original");
+  if (copy) saveFile(await copy.response.blob(), nameOf(photo, copy));
+  sayLeftOut([copy]);
 }
 
 async function saveZip(photos: readonly FoundPhoto[]): Promise<void> {
   const [newest, ...others] = photos;
   if (!newest) return;
   const first = await fetchCopy(newest, "original");
-  const firstBytes = Number(first?.headers.get("content-length") ?? 0);
-  const isTooBig = !fitsOnPhone(photos.length, firstBytes);
+  const isTooBig = !fitsOnPhone(photos.length, Number(first?.response.headers.get("content-length") ?? 0));
   if (isTooBig) {
-    await first?.body?.cancel();
+    await first?.response.body?.cancel();
     form.submit();
     return;
   }
-  let fetched = 0;
-  let missing = 0;
-  const opened = (response: Response | null) => {
-    zipButton.textContent = fetchingLabel(++fetched, photos.length);
-    if (!response) missing++;
-    return response?.body ?? null;
+  const copies: (Copy | null)[] = [];
+  const entryOf = (photo: FoundPhoto, fetching: () => Promise<Copy | null>): ZipEntry => {
+    const entry: ZipEntry = {
+      name: photo.saveName,
+      time: photo.takenAt,
+      async open() {
+        const copy = await fetching();
+        zipButton.textContent = fetchingLabel(copies.push(copy), photos.length);
+        if (copy) entry.name = nameOf(photo, copy);
+        return copy?.response.body ?? null;
+      },
+    };
+    return entry;
   };
-  const entries = [
-    { name: newest.saveName, time: newest.takenAt, open: async () => opened(first) },
-    ...others.map((photo) => ({ name: photo.saveName, time: photo.takenAt, open: async () => opened(await fetchCopy(photo, "original")) })),
-  ];
-  const zip = await zipBlob(entries);
-  if (missing < photos.length) saveFile(zip, form.dataset.zip ?? "photos.zip");
-  sayMissing(missing);
+  const zip = await zipBlob([entryOf(newest, async () => first), ...others.map((photo) => entryOf(photo, () => fetchCopy(photo, "original")))]);
+  if (copies.some((copy) => copy !== null)) saveFile(zip, form.dataset.zip ?? "photos.zip");
+  sayLeftOut(copies);
 }
 
 form.addEventListener("submit", async (event) => {
@@ -126,13 +138,23 @@ form.addEventListener("submit", async (event) => {
 async function filesOf(photos: readonly FoundPhoto[]): Promise<File[]> {
   let fetched = 0;
   shareButton.textContent = fetchingLabel(fetched, photos.length);
+  const copies: (Copy | null)[] = [];
   const files = await mapFewAtATime([...photos], FETCHES_AT_ONCE, async (photo) => {
-    const response = await fetchCopy(photo, ways.sharedCopy);
-    const file = await response?.blob();
+    const copy = await fetchCopy(photo, ways.sharedCopy);
+    const file = await copy?.response.blob();
+    copies.push(copy);
     shareButton.textContent = fetchingLabel(++fetched, photos.length);
-    return file ? new File([file], sharedName(photo.saveName, file.type), { type: file.type }) : null;
+    return copy && file ? new File([file], nameOf(photo, copy), { type: file.type }) : null;
   });
+  sayLeftOut(copies);
   return files.filter((file) => file !== null);
+}
+
+function finishTurn(ids: readonly string[]): void {
+  heldFiles = null;
+  const isStartingAgain = ids.some((id) => handedOver.has(id));
+  if (isStartingAgain) handedOver.clear();
+  for (const id of ids) handedOver.add(id);
 }
 
 async function shareTurn(): Promise<void> {
@@ -140,8 +162,7 @@ async function shareTurn(): Promise<void> {
   const { ids } = nextTurn(photos.map(({ id }) => id), handedOver);
   const held = heldFor(heldFiles, ids);
   const files = held?.files ?? (await filesOf(photos.filter(({ id }) => ids.includes(id))));
-  const missing = ids.length - files.length;
-  if (files.length === 0) return sayMissing(missing);
+  if (files.length === 0) return finishTurn(ids);
   heldFiles = { ids, files };
   try {
     await navigator.share({ files });
@@ -151,12 +172,8 @@ async function shareTurn(): Promise<void> {
     if (failure === "failed" || wasRefusedOnAFreshTap) throw error;
     return;
   }
-  heldFiles = null;
-  const isStartingAgain = ids.some((id) => handedOver.has(id));
-  if (isStartingAgain) handedOver.clear();
-  for (const id of ids) handedOver.add(id);
+  finishTurn(ids);
   hideToast(CANT_SHARE);
-  sayMissing(missing);
 }
 
 shareButton.addEventListener("click", async () => {

@@ -56,6 +56,8 @@ export function sharedName(saveName: string, contentType: string): string {
   return extension ? saveName.replace(/\.[^.]*$/, `.${extension}`) : saveName;
 }
 
-export function missingText(missing: number): string {
-  return `${missing === 1 ? "1 photo isn’t" : `${missing} photos aren’t`} ready at full size yet, so try again later for ${missing === 1 ? "it" : "them"}.`;
+export function leftOutText({ smaller, missing }: { smaller: number; missing: number }): string {
+  const smallerWords = smaller === 1 ? "1 photo is a smaller copy, because its full size hasn’t arrived yet." : `${smaller} photos are smaller copies, because their full sizes haven’t arrived yet.`;
+  const missingWords = `${missing === 1 ? "1 photo was" : `${missing} photos were`} left out, because the event no longer has ${missing === 1 ? "it" : "them"}.`;
+  return [smaller > 0 ? smallerWords : "", missing > 0 ? missingWords : ""].filter(Boolean).join(" ");
 }

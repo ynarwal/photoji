@@ -72,7 +72,7 @@ const OPEN_FROM_HASH = trusted('if (location.hash === "#found") document.body.cl
 const OPEN_OWN_PHOTOS = trusted(`{
   const { classList } = document.body;
   const hasPhotos = document.currentScript.dataset.photos === "true";
-  const isPlainLink = location.hash === "" && !/[?&](by|mine|sort)=/.test(location.search);
+  const isPlainLink = /^(#k=.*)?$/.test(location.hash) && !/[?&](by|mine|sort)=/.test(location.search);
   const canLook = ["Worker", "WebAssembly", "OffscreenCanvas"].every((name) => name in window);
   classList.add(canLook ? "photos-first" : "no-face-search");
   if (canLook && (location.hash === "#found" || (isPlainLink && hasPhotos))) classList.add("found-open");

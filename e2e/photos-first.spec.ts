@@ -145,6 +145,43 @@ test("a browser that can't look for faces gets the gallery, with nothing about s
   await expect(page.getByRole("button", { name: "Take a selfie" })).toBeHidden();
 });
 
+test("the QR code's link, with the event's key at its end, opens on the guest's photos too", async ({ browser, page }) => {
+  const { path } = await photographed(browser, 1);
+  await page.goto(`${path}#k=${"k".repeat(43)}`);
+  await expect(page.getByRole("heading", { name: "Find your photos" })).toBeVisible();
+  expect(page.url()).not.toContain("k=");
+});
+
+test("a check that missed a photo never says there are none of the guest", async ({ browser, page, context }) => {
+  const { path, photos } = await photographed(browser, 2);
+  await standInFaceWorker(context, [photos[0]!.id]);
+  await context.route(new RegExp(`/photos/${photos[0]!.id}/thumb$`), (route) => (route.request().resourceType() === "fetch" ? route.abort() : route.fallback()));
+  await page.goto(path);
+  await takeFirstSelfie(page);
+  await expect(page.locator("#found-progress")).toContainText("Couldn’t check 1 photo.");
+  await expect(page.locator("#found-title")).toHaveText("Not every photo is checked yet");
+  await expect(page.locator("#found-announce")).toHaveText(/^Not every photo is checked yet\. Couldn’t check 1 photo\./);
+  await expect(page.locator("#found-none")).toBeHidden();
+});
+
+test.describe(() => {
+  test.use({ expectedBrowserErrors: /The face check stopped/ });
+
+  test("a check that stops says how to carry on, and carries on from there", async ({ browser, page, context }) => {
+    const { path, photos } = await photographed(browser, 1);
+    await standInFaceWorker(context, [photos[0]!.id]);
+    await page.goto(path);
+    let isOffline = true;
+    await context.route(/\?fragment=1/, (route) => (isOffline ? route.abort() : route.fallback()));
+    await takeFirstSelfie(page);
+    await expect(page.locator("#found-progress")).toHaveText("The search stopped. Check your signal, then tap Photos I’m in to carry on.");
+    await expect(page.locator("#found-title")).toHaveText("Not every photo is checked yet");
+    isOffline = false;
+    await page.locator("#found-tab").click();
+    await expect(page.locator("#found-title")).toHaveText("You’re in 1 photo");
+  });
+});
+
 test("a link to one photo still opens that photo", async ({ browser, page }) => {
   const { path, photos } = await photographed(browser, 2);
   await page.goto(`${path}#photo-${photos[0]!.id}`);
@@ -249,6 +286,25 @@ test("on an iPhone the main button hands the full-size photos to the share sheet
   expect(await lastShared(page)).toHaveLength(2);
   await expect(page.locator("#found-share")).toHaveText("Save or share 10 of 12");
   await context.close();
+});
+
+test("a photo whose full size hasn't arrived is saved as its smaller copy, and one that has gone is left out", async ({ browser, page, context }) => {
+  const event = await photographed(browser, 3);
+  const [arriving, gone] = event.photos;
+  await context.route(new RegExp(`/photos/${arriving!.id}/original`), (route) => route.fulfill({ status: 409 }));
+  await context.route(new RegExp(`/photos/${gone!.id}/(display|original)`), (route) => route.fulfill({ status: 404 }));
+  await findAllOn(page, event);
+  const words = "1 photo was left out, because the event no longer has it.";
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download all 3" }).click();
+  const stream = await (await download).createReadStream();
+  expect(zipFiles(Buffer.concat(await stream.toArray()))).toHaveLength(2);
+  await expect(page.locator("#toast")).toContainText(`1 photo is a smaller copy, because its full size hasn’t arrived yet. ${words}`);
+
+  await page.locator("#found-share").click();
+  await expect.poll(() => shareCount(page)).toBe(1);
+  expect(await lastShared(page)).toHaveLength(2);
+  await expect(page.locator("#toast")).toContainText(words);
 });
 
 test("a guest can do it all from the keyboard", async ({ browser, page, context }) => {

@@ -75,10 +75,6 @@ function keep(check: SavedCheck): void {
   store.save(check);
 }
 
-function showFound(): void {
-  view.showFound(running !== -1 && running === current);
-}
-
 // Checks only the photos this check hasn't, saving after each one. firstReady settles once the first checker holds the face.
 async function checkPhotos(run: number, check: SavedCheck, { tiles, list }: EventPhotos, checkedBefore: readonly string[], firstReady: GetReady): Promise<void> {
   const [first, second] = checkers;
@@ -92,14 +88,14 @@ async function checkPhotos(run: number, check: SavedCheck, { tiles, list }: Even
   const save = () => keep({ faces: check.faces, checked: [...done], found: ids.filter((id) => matched.has(id)) });
   save();
   keepOnly(matched);
-  showFound();
+  view.showFound("checking");
   const shown: Promise<void>[] = [];
   const showChecked = () => view.showProgress(progressText(done.size, ids.length), done.size, ids.length);
   const showTiles = (foundIds: readonly string[]) =>
     tiles.take(foundIds, (ready) => {
       if (run !== current) return;
       addTiles(ready, ids);
-      showFound();
+      view.showFound("checking");
     });
   showChecked();
   const unchecked = new Set(toCheck);
@@ -123,7 +119,7 @@ async function checkPhotos(run: number, check: SavedCheck, { tiles, list }: Even
       matched.add(id);
       shown.push(showTiles([id]));
     }
-    if (isQuarter(done.size, ids.length)) view.announce(`${progressText(done.size, ids.length)}. ${foundTitle(matched.size, true)}.`);
+    if (isQuarter(done.size, ids.length)) view.announce(`${progressText(done.size, ids.length)}. ${foundTitle(matched.size, "checking")}.`);
     save();
   };
   await scanOnPhone({ token, ids: onPhone, faces: check.faces, checkers: [first, second], firstReady, isCurrent: () => run === current, onScore });
@@ -142,7 +138,6 @@ async function runCheck(run: number, check: SavedCheck, photos: EventPhotos, che
     await checkPhotos(run, check, photos, checkedBefore, firstReady);
   } finally {
     if (running === run) running = -1;
-    if (run === current) showFound();
     await awake?.release();
   }
 }
@@ -163,7 +158,7 @@ async function carryOn(check: SavedCheck, checkedBefore: readonly string[], firs
   await photos.tiles.take(check.found, (ready) => {
     if (run !== current) return;
     addTiles(ready, check.found);
-    showFound();
+    view.showFound("checking");
   });
   if (run !== current) return;
   await runCheck(run, check, photos, checkedBefore, firstReady);
@@ -223,7 +218,7 @@ async function useSelfie(file: File): Promise<void> {
   keep(check);
   view.startOver();
   running = current;
-  showFound();
+  view.showFound("checking");
   leaveSheet();
   await runCheck(current, check, lister.take(), [], () => Promise.resolve());
 }
