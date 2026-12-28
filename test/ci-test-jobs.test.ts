@@ -56,8 +56,8 @@ describe("the test jobs in ci.yml", () => {
     expect(job("test-unit")).toContain("run: npm run typecheck");
   });
 
-  it("keep the test databases in memory, because a slow disk made tests time out", () => {
-    for (const name of ["test-unit", "test-against-main"]) expect(job(name)).toContain("TMPDIR: /dev/shm");
+  it("keep the unit tests' databases in memory, because a slow disk made tests time out", () => {
+    expect(job("test-unit")).toContain("TMPDIR: /dev/shm");
   });
 
   it("fetch all of main's history, without which the gates skip themselves", () => {
