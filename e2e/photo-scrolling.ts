@@ -43,9 +43,14 @@ function screensLoadedAhead(page: Page): Promise<number> {
   });
 }
 
+async function expectLoadedAhead(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+  await expect.poll(() => screensLoadedAhead(page)).toBeGreaterThan(SCREENS_AHEAD);
+}
+
 export async function thumbnailsLoadAhead(page: Page, server: TestServer): Promise<void> {
   await openFullGrid(page, server);
-  await expect.poll(() => screensLoadedAhead(page)).toBeGreaterThan(SCREENS_AHEAD);
+  await expectLoadedAhead(page);
 }
 
 function thumbsAsked(page: Page): Set<string> {
@@ -73,7 +78,7 @@ export async function firstRowLoadsAloneWhenSlow(page: Page, server: TestServer)
   await expect(page.locator("#grid img.thumb").nth(FIRST_ROW)).toBeHidden();
   expect(asked.size).toBe(FIRST_ROW);
   sendPhoto();
-  await expect.poll(() => screensLoadedAhead(page)).toBeGreaterThan(SCREENS_AHEAD);
+  await expectLoadedAhead(page);
 }
 
 export async function fewPhotosHoldNothingBack(page: Page, server: TestServer): Promise<void> {
@@ -96,7 +101,7 @@ export async function firstPhotosLoadAlone(page: Page, server: TestServer): Prom
   await expect(page.locator("#grid img.thumb").nth(FIRST_PHOTOS)).toBeHidden();
   expect(asked.size).toBe(FIRST_PHOTOS);
   sendPhoto();
-  await expect.poll(() => screensLoadedAhead(page)).toBeGreaterThan(SCREENS_AHEAD);
+  await expectLoadedAhead(page);
 }
 
 export async function headerShrinksWithoutMovingPhotos(page: Page, server: TestServer): Promise<void> {

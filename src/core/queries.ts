@@ -206,6 +206,8 @@ export type OwnedEvent = EventRow & {
   invite_only: number;
   reveal_mode: string;
   reveal_at: number | null;
+  booking_name: string | null;
+  booking_shown: number;
   plan: Plan;
   signed_in_email: string;
   site_theme: SiteTheme | null;
@@ -222,7 +224,7 @@ type SignedInHostRow = Omit<OwnedEvent, "site_theme" | "id"> & { site_theme: str
 export async function findSignedInHost(env: Env, tokenHash: string, eventId: string): Promise<SignedInHost | null> {
   const row = await env.DB.prepare(
     `WITH session AS (SELECT email AS signed_in_email, expires_at AS session_expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?)
-     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, face_key_id, password_hash IS NOT NULL AS protected, (SELECT id FROM photos WHERE id = events.cover_photo_id AND ${IS_PHOTO_SQL}) AS cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, ${photosUpToSql(MOVABLE_PHOTOS)} AS photos_so_far, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
+     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, face_key_id, password_hash IS NOT NULL AS protected, (SELECT id FROM photos WHERE id = events.cover_photo_id AND ${IS_PHOTO_SQL}) AS cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, booking_name, booking_shown, ${photosUpToSql(MOVABLE_PHOTOS)} AS photos_so_far, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
      FROM session LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN (SELECT site_id FROM site_members WHERE email = signed_in_email))`,
   )
     .bind(tokenHash, Date.now(), eventId)
@@ -237,13 +239,13 @@ export async function isSiteMember(env: Env, siteId: number, email: string): Pro
   return row !== null;
 }
 
-export type HostEventListing = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
+export type HostEventListing = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number; booking_name: string | null; booking_shown: number };
 
 const SIGNED_IN = "SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?2";
 
 export async function findHostEvents(env: Env, tokenHash: string): Promise<HostEventListing[]> {
   const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, plan, created_at,
+    `SELECT ${EVENT_COLUMNS}, plan, created_at, booking_name, booking_shown,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1 AND ${IS_PHOTO_SQL}) AS photo_count,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 0 AND ${IS_PHOTO_SQL}) AS waiting_count,
       COALESCE(

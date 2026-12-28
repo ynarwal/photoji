@@ -149,6 +149,9 @@ const COVERED_ROUTES = [
   "ALL /e/demo/*",
   "POST /host/events/:id{[0-9]+}/reveal",
   "GET /e/:token{[0-9a-f]{32}}/theme/:file{[a-z0-9_.-]+}",
+  "POST /e/:token{[0-9a-f]{32}}/book",
+  "POST /host/events/:id{[0-9]+}/booking",
+  "POST /host/events/:id{[0-9]+}/leads/:leadId{[0-9]+}/delete",
   // A company's app icon, which every page of its paid events links to. It holds no event's data.
   "GET /site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
   // A company's link preview image, which chat apps fetch without the event's password or invite. It holds no event's data.
@@ -181,6 +184,7 @@ let aId = 0;
 let cId = 0;
 let aComment = 0;
 let aAlbum = 0;
+let aLead = 0;
 let hostA = "";
 let hostB = "";
 
@@ -222,6 +226,10 @@ beforeAll(async () => {
     .bind(aId, "Ceremony", Date.now())
     .first<{ id: number }>();
   aAlbum = album!.id;
+  const lead = await env.DB.prepare("INSERT INTO leads (event_id, name, contact_kind, contact, created_at) VALUES (?, 'Lee', 'email', 'lee@example.com', ?) RETURNING id")
+    .bind(aId, Date.now())
+    .first<{ id: number }>();
+  aLead = lead!.id;
   hostA = await signIn("access-a@example.com", "tok-access-a");
   hostB = await signIn("access-b@example.com", "tok-access-b");
   cId = await makeEvent("access-c@example.com", "Locked party C", C_TOKEN, C_PHOTO);
@@ -241,10 +249,10 @@ async function call(method: string, path: string, cookie = "") {
 }
 
 async function eventAUnchanged() {
-  const event = await env.DB.prepare("SELECT name, event_date, share_token, extended, faces_enabled, password_hash, starred_at, reveal_mode, reveal_at FROM events JOIN photos ON photos.event_id = events.id WHERE events.id = ?")
+  const event = await env.DB.prepare("SELECT name, event_date, share_token, extended, faces_enabled, password_hash, starred_at, reveal_mode, reveal_at, booking_name, booking_shown FROM events JOIN photos ON photos.event_id = events.id WHERE events.id = ?")
     .bind(aId)
     .first();
-  expect(event).toEqual({ name: SECRET_NAME, event_date: "2026-06-01", share_token: A_TOKEN, extended: 0, faces_enabled: 0, password_hash: null, starred_at: null, reveal_mode: "now", reveal_at: null });
+  expect(event).toEqual({ name: SECRET_NAME, event_date: "2026-06-01", share_token: A_TOKEN, extended: 0, faces_enabled: 0, password_hash: null, starred_at: null, reveal_mode: "now", reveal_at: null, booking_name: null, booking_shown: 0 });
   const counts = await env.DB.prepare(
     "SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1) AS photos, (SELECT COUNT(*) FROM comments WHERE photo_id = ?2) AS comments, (SELECT COUNT(*) FROM likes WHERE photo_id = ?2) AS likes, (SELECT name FROM albums WHERE id = ?3) AS album",
   )
@@ -252,6 +260,7 @@ async function eventAUnchanged() {
     .first();
   expect(counts).toEqual({ photos: 1, comments: 1, likes: 0, album: "Ceremony" });
   expect(await env.PHOTOS.head(`events/${aId}/${A_PHOTO}/original`)).not.toBeNull();
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE event_id = ?").bind(aId).first("n")).toBe(1);
   const albums = await env.DB.prepare("SELECT name FROM albums WHERE event_id = ? ORDER BY id").bind(aId).all();
   expect(albums.results).toEqual([{ name: "Ceremony" }]);
 }
@@ -336,6 +345,7 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["POST", `/e/${token}/notifications/status`],
     ["POST", `/e/${token}/notifications/off`],
     ["GET", `/e/${token}/theme/logo.png`],
+    ["POST", `/e/${token}/book`],
   ];
 }
 
@@ -503,6 +513,8 @@ function hostEventRoutes(id: number): [string, string][] {
     ["POST", `/host/events/${id}/upgrade`],
     ["POST", `/host/events/${id}/use-prepaid`],
     ["GET", `/host/events/${id}/upgrade`],
+    ["POST", `/host/events/${id}/booking`],
+    ["POST", `/host/events/${id}/leads/${aLead}/delete`],
   ];
 }
 
@@ -786,6 +798,8 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/kit-line`],
       ["POST", `/host/events/${aId}/upgrade`],
       ["POST", `/host/events/${aId}/use-prepaid`],
+      ["POST", `/host/events/${aId}/booking`],
+      ["POST", `/host/events/${aId}/leads/${aLead}/delete`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);

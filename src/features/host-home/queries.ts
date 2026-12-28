@@ -1,5 +1,6 @@
 import { keptUntilSql, newShareToken } from "../../core/event";
 import type { EventsRow, SitesRow } from "../../core/db-rows.generated";
+import type { Booking } from "../leads";
 import type { EventDates } from "./event-dates";
 
 export type MemberSite = Pick<SitesRow, "id" | "name">;
@@ -16,14 +17,14 @@ export async function findMemberSites(env: Env, tokenHash: string): Promise<Memb
   return sites.results.flatMap(parseMemberSite);
 }
 
-export async function insertEvent(env: Env, host: string, name: string, { date, endDate }: EventDates, guestsCanAdd: boolean, site: MemberSite | null): Promise<number> {
+export async function insertEvent(env: Env, host: string, name: string, { date, endDate }: EventDates, guestsCanAdd: boolean, site: MemberSite | null, booking: Booking): Promise<number> {
   const now = Date.now();
   const created = await env.DB.prepare(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, faces_enabled, plan, site_id, end_date)
-      SELECT ?1, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, 1, plan, ?7, end_date
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, faces_enabled, plan, site_id, end_date, booking_name, booking_shown)
+      SELECT ?1, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, 1, plan, ?7, end_date, ?9, ?10
         FROM (SELECT ?3 AS event_date, ?8 AS end_date, ?5 AS created_at, 'free' AS plan, 0 AS expires_at) RETURNING id`,
   )
-    .bind(host, name, date, newShareToken(), now, guestsCanAdd ? 0 : 1, site?.id ?? null, endDate)
+    .bind(host, name, date, newShareToken(), now, guestsCanAdd ? 0 : 1, site?.id ?? null, endDate, booking.name, booking.kind === "shown" ? 1 : 0)
     .first<Pick<EventsRow, "id">>();
   return created!.id;
 }
