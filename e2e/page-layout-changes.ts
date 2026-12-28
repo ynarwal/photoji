@@ -32,6 +32,11 @@ const pressTab = (name: string, shows: string) => async (page: Page) => {
   await expect(page.locator(shows).first()).toBeVisible();
 };
 
+async function openBookingForm(page: Page): Promise<void> {
+  await page.locator("#book-open").click();
+  await expect(page.locator("#book-sheet")).toBeVisible();
+}
+
 async function firstSlideShows(page: Page): Promise<void> {
   await expect(page.locator("#stage img.on")).toBeVisible();
 }
@@ -89,6 +94,19 @@ export const CHANGES: Change[] = [
     make: async (page) => {
       await page.locator("#grid button.open").nth(1).click();
       await expect(page.locator("#viewer #next")).toBeVisible();
+    },
+  },
+  { name: "the form to book the photographer", event: "long words", as: "guest", make: openBookingForm },
+  {
+    name: "the thanks for asking to book the photographer",
+    event: "long words",
+    as: "guest",
+    make: async (page) => {
+      await openBookingForm(page);
+      await page.locator("#book-form [name=name]").fill("Sam");
+      await page.locator("#book-form [name=contact]").fill("sam@example.com");
+      await page.locator("#book-form button[type=submit]").click();
+      await expect(page.locator("#book-sent")).toBeVisible();
     },
   },
   { name: "the guest page while the host edits the event", event: "busy", as: "host", make: startEditing },

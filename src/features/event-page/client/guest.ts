@@ -754,7 +754,7 @@ const photoPicker = setUpPhotoPicker({
 
 setUpHostShare();
 
-const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left", "bulk-delete-sheet": "select-toggle", "digest-sheet": "digest-open" };
+const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left", "bulk-delete-sheet": "select-toggle", "digest-sheet": "digest-open", "book-sheet": "book-open" };
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
   if (sheet === nameSheet.sheet) return nameSheet.opener();
   if (sheet === albumSheet) return photoPicker.uploadButton();

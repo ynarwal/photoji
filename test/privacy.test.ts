@@ -34,6 +34,17 @@ describe("privacy page", () => {
     expect(page).toContain("A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.");
   });
 
+  it("says who gets a booking request and how long it is kept, where the Book form links to", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    const section = page.split('<h2 id="booking">')[1]?.split("<h2")[0]?.replace(/\s+/g, " ");
+    for (const words of ["we email them to the photographer", "the company’s current members can read them too", "Other guests never see them.", "we delete our copy with the event", "for two days at most"]) {
+      expect(section).toContain(words);
+    }
+    const whatWeStore = page.split("<h2>What we store</h2>")[1]?.split("</ul>")[0];
+    expect(whatWeStore).toContain("A guest’s request to book the photographer, if they send one.");
+    expect(whatWeStore).toContain("and the photographer’s business name if they add one.");
+  });
+
   it("lists the photos guests add and their thumbnails among what we store", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     const whatWeStore = page.split("<h2>What we store</h2>")[1]?.split("</ul>")[0];
