@@ -2,7 +2,7 @@
 //   node scripts/e2e-in-docker.ts --config=playwright.bench.config.ts -g "2,000 photos of 10 MB"
 // The tables are in the log the script names. Runs on two branches compare as long as they share this folder.
 import { execFileSync } from "node:child_process";
-import { expect, test, type CDPSession, type Page } from "@playwright/test";
+import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
 import { hostEvent } from "../e2e/host-event";
 import { BASE_URL, runSql } from "../e2e/worker";
 import { makePhotoFolder } from "./photo-folder";
@@ -21,7 +21,7 @@ function watchUploads(): void {
   const marks: Marks = { uploadedAt: [], prepareMs: [], droppedAt: 0 };
   Object.assign(window, { marks });
   document.addEventListener("photo-uploaded", () => marks.uploadedAt.push(performance.now()));
-  document.addEventListener("drop", () => (marks.droppedAt = performance.now()), true);
+  for (const added of ["drop", "change"]) document.addEventListener(added, () => (marks.droppedAt ||= performance.now()), true);
   const startedAt = new WeakMap<Worker, Map<number, number>>();
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, message: { id: number }) {
@@ -59,6 +59,34 @@ async function dropFolder(page: Page, cdp: CDPSession, folder: string): Promise<
   }
 }
 
+// Safari and Firefox can only pick a folder as a list of files.
+async function pickFolder(page: Page, folder: string): Promise<void> {
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add a folder" }).click();
+  await (await chooser).setFiles(folder);
+}
+
+async function addAgain(page: Page, folder: string, count: number): Promise<void> {
+  await page.reload();
+  const startedAt = Date.now();
+  await dropFolder(page, await page.context().newCDPSession(page), folder);
+  await expect(page.locator("#status")).toHaveText(`All ${count} uploaded`, { timeout: 30 * 60_000 });
+  console.log(`the same folder added again: done in ${((Date.now() - startedAt) / 1000).toFixed(1)} s`);
+}
+
+async function closeAndReopen(page: Page, uploaded: number): Promise<void> {
+  const address = page.url();
+  const stored = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
+  await page.close();
+  const later = await page.context().newPage();
+  await later.route("**/photos", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await later.goto(address);
+  await later.waitForTimeout(5000);
+  const restored = await later.locator("#grid .uploading").count();
+  const offered = await later.locator("#carry-on:not([hidden])").allTextContents();
+  console.log(`closed with ${uploaded} uploaded and ${Math.round(stored / MB)} MB stored. Opened again: ${restored} photos carry on by themselves, offer: ${offered.join(" ").trim() || "none"}`);
+}
+
 const mean = (values: number[]) => (values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length);
 
 function report(title: string, marks: Marks, samples: Sample[], standIn: StandIn): void {
@@ -87,13 +115,22 @@ function report(title: string, marks: Marks, samples: Sample[], standIn: StandIn
   console.table(rows);
 }
 
-type Case = { count: number; bytes: number; photos: Photos; already?: number };
+// A profile on disk, as a photographer has. The windows Playwright opens by default are private ones, which keep storage in memory and allow little of it.
+async function ownProfile(folder: string, cookies: Parameters<BrowserContext["addCookies"]>[0]): Promise<BrowserContext> {
+  const profile = await chromium.launchPersistentContext(folder, { channel: "chromium", viewport: LAPTOP });
+  await profile.addCookies(cookies);
+  return profile;
+}
 
-async function uploadFolder(title: string, { count, bytes, photos, already = 0 }: Case): Promise<void> {
+type Case = { count: number; bytes: number; photos: Photos; already?: number; megabitsPerSecond?: number; closeAfterMs?: number; isPicked?: boolean; isAddedAgain?: boolean };
+
+async function uploadFolder(title: string, { count, bytes, photos, already = 0, megabitsPerSecond, closeAfterMs = Infinity, isPicked = false, isAddedAgain = false }: Case): Promise<void> {
   const info = test.info();
-  const browser = info.project.use.channel === "chromium" ? await (await import("@playwright/test")).chromium.launch({ channel: "chromium" }) : null;
-  if (!browser) throw new Error("The bench needs full Chromium.");
-  const { host, path, id } = await hostEvent(browser, { name: "Bench", photos: 1, viewport: LAPTOP, settings: "just_me = 1, event_date = date('now', '+5 days')" });
+  const browser = await chromium.launch({ channel: "chromium" });
+  const { host: guestWindow, path, id } = await hostEvent(browser, { name: "Bench", photos: 1, viewport: LAPTOP, settings: "just_me = 1, event_date = date('now', '+5 days')" });
+  const profile = await ownProfile(info.outputPath("profile"), await guestWindow.context().cookies());
+  await browser.close();
+  const host = await profile.newPage();
   const [row] = JSON.parse(runSql(`SELECT id FROM photos WHERE event_id = ${id}`)) as { results: { id: string }[] }[];
   const photoId = row!.results[0]!.id;
   const fragment = await host.context().request.get(`${BASE_URL}${path}?fragment=1&ids=${photoId}`);
@@ -102,37 +139,44 @@ async function uploadFolder(title: string, { count, bytes, photos, already = 0 }
     runSql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${already})
       INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT 'bench-${id}-' || n.i, ${id}, 'Cleo', 'image/jpeg', ${Date.now()} - n.i FROM n`);
   }
-  const standIn = await startStandIn(new URL(BASE_URL), photos, { id: photoId, html, thumb: PIXEL });
+  const standIn = await startStandIn(new URL(BASE_URL), photos, { id: photoId, html, thumb: PIXEL }, megabitsPerSecond);
   const folder = info.outputPath("wedding");
   const jpegBytes = await makePhotoFolder(host, folder, { count, bytes });
   console.log(`\n${title}: each file is ${(bytes / MB).toFixed(1)} MB, ${(jpegBytes / MB).toFixed(1)} MB of it picture`);
 
   await host.addInitScript(watchUploads);
+  if (isPicked) await host.addInitScript(() => Reflect.deleteProperty(window, "showDirectoryPicker"));
   await host.goto(`${standIn.url}${path}`);
   const cdp = await host.context().newCDPSession(host);
   await cdp.send("Performance.enable");
   const samples = [await takeSample(host, cdp)];
-  await dropFolder(host, cdp, folder);
+  if (isPicked) await pickFolder(host, folder);
+  else await dropFolder(host, cdp, folder);
   await expect(host.locator("#status")).toContainText(/Uploading|uploaded/, { timeout: 120_000 });
   const queuedAt = await host.evaluate(() => performance.now());
   console.log(`queued in ${((queuedAt - (await marksOf(host)).droppedAt) / 1000).toFixed(1)} s`);
-  for (let last = samples[0]!; last.uploaded < count; ) {
+  const closeAt = queuedAt + closeAfterMs;
+  for (let last = samples[0]!; last.uploaded < count && last.at < closeAt; ) {
     await host.waitForTimeout(SAMPLE_EVERY_MS);
     last = await takeSample(host, cdp);
     samples.push(last);
     if (samples.length % 60 === 0) console.log(`${(last.at / 1000).toFixed(0)} s: ${last.uploaded} uploaded, ${Math.round(last.storedMb)} MB stored`);
   }
   report(title, await marksOf(host), samples, standIn);
+  if (isAddedAgain) await addAgain(host, folder, count);
+  if (Number.isFinite(closeAfterMs)) await closeAndReopen(host, samples.at(-1)!.uploaded);
   standIn.close();
-  await browser.close();
+  await profile.close();
 }
 
 const CASES: Record<string, Case> = {
   "try: 60 photos of 10 MB, network left out": { count: 60, bytes: 10 * MB, photos: "swallowed" },
   "2,000 photos of 10 MB, network left out": { count: 2000, bytes: 10 * MB, photos: "swallowed" },
   "2,000 photos of 200 KB, network left out": { count: 2000, bytes: 200 * 1024, photos: "swallowed" },
-  "2,000 photos of 200 KB, stored by the local server": { count: 2000, bytes: 200 * 1024, photos: "stored by the real server" },
+  "2,000 photos of 200 KB, stored by the local server, then added again": { count: 2000, bytes: 200 * 1024, photos: "stored by the real server", isAddedAgain: true },
   "200 photos of 200 KB into an event with 2,000, stored by the local server": { count: 200, bytes: 200 * 1024, photos: "stored by the real server", already: 2000 },
+  "2,000 photos of 10 MB on 100 Mbps, closed after 30 seconds": { count: 2000, bytes: 10 * MB, photos: "swallowed", megabitsPerSecond: 100, closeAfterMs: 30_000 },
+  "2,000 photos of 10 MB on 100 Mbps, picked as in Safari and closed after 30 seconds": { count: 2000, bytes: 10 * MB, photos: "swallowed", megabitsPerSecond: 100, closeAfterMs: 30_000, isPicked: true },
   "2,000 photos of 10 MB, all uploaded already": { count: 2000, bytes: 10 * MB, photos: "all known already" },
 };
 

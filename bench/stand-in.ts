@@ -1,20 +1,33 @@
 import { randomUUID } from "node:crypto";
 import { createServer, request as httpRequest, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { setTimeout as wait } from "node:timers/promises";
 
 export type Photos = "stored by the real server" | "swallowed" | "all known already";
 type Tile = { id: string; html: string; thumb: Buffer };
 
 export type StandIn = { url: string; uploadMs: number[]; receivedBytes(): number; close(): void };
 
-async function drain(req: IncomingMessage): Promise<number> {
-  let bytes = 0;
-  for await (const chunk of req) bytes += (chunk as Buffer).length;
-  return bytes;
+// Reads the body no faster than the connection allows, which every upload shares.
+function createConnection(megabitsPerSecond: number) {
+  const bytesPerMs = (megabitsPerSecond * 1000) / 8;
+  let busyUntil = 0;
+  return async (req: IncomingMessage): Promise<number> => {
+    let bytes = 0;
+    for await (const chunk of req) {
+      const { length } = chunk as Buffer;
+      bytes += length;
+      busyUntil = Math.max(busyUntil, performance.now()) + length / bytesPerMs;
+      const ahead = busyUntil - performance.now();
+      if (ahead > 1) await wait(ahead);
+    }
+    return bytes;
+  };
 }
 
 // Sits between the page and the real server and times every upload. Unless the photos go to the real server, it takes them in and answers itself, so only the browser's own speed is left.
-export async function startStandIn(target: URL, photos: Photos, tile: Tile): Promise<StandIn> {
+export async function startStandIn(target: URL, photos: Photos, tile: Tile, megabitsPerSecond = Infinity): Promise<StandIn> {
+  const drain = createConnection(megabitsPerSecond);
   const uploadMs: number[] = [];
   let received = 0;
 
