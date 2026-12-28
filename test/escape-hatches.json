@@ -43,9 +43,6 @@
     "as-cast": 1,
     "non-null-assertion": 1
   },
-  "src/client/_few-at-a-time.ts": {
-    "non-null-assertion": 1
-  },
   "src/features/event-page/client/dom/after-upload.ts": {
     "as-cast": 2
   },

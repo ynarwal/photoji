@@ -2,17 +2,18 @@
 // Rejects as soon as one item fails, and starts no new items after that.
 export async function mapFewAtATime<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
-  let next = 0;
+  const waiting = items.entries();
   let hasFailed = false;
   async function runLane(): Promise<void> {
-    while (next < items.length && !hasFailed) {
-      const index = next++;
+    for (let next = waiting.next(); !next.done; next = waiting.next()) {
+      const [index, item] = next.value;
       try {
-        results[index] = await work(items[index]!);
+        results[index] = await work(item);
       } catch (error) {
         hasFailed = true;
         throw error;
       }
+      if (hasFailed) return;
     }
   }
   const laneCount = Math.min(limit, items.length);
