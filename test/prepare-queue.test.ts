@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createPrepareQueue, offerText, progressLine, startsByItself, type Progress } from "../src/features/faces/client/_prepare-queue";
+import { createPrepareQueue, offerText, parseUploaded, progressLine, startsByItself, type Progress } from "../src/features/faces/client/_prepare-queue";
 
 type Options = { unreadable?: string[]; getReady?: () => Promise<void>; prepare?: (id: string) => Promise<string | null>; save?: (sealed: string[]) => Promise<void> };
 
@@ -127,5 +127,18 @@ describe("what the photographer is told", () => {
     expect(startsByItself(31, true)).toBe(false);
     expect(offerText(31)).toBe("31 photos can be made ready for fast face search. This downloads a copy of each, so use wifi.");
     expect(offerText(1)).toContain("1 photo can");
+  });
+});
+
+describe("a photo that has just been uploaded", () => {
+  it("is taken with the copy the browser already has, when there is one", () => {
+    const display = new Blob(["photo"]);
+    expect(parseUploaded({ id: "a", display, tile: 5 })).toEqual({ id: "a", display });
+    expect(parseUploaded({ id: "a", display: undefined })).toEqual({ id: "a", display: null });
+    expect(parseUploaded({ id: "a" })).toEqual({ id: "a", display: null });
+  });
+
+  it.each([null, "a", {}, { id: 5 }])("is left alone without an id: %j", (detail) => {
+    expect(parseUploaded(detail)).toBeNull();
   });
 });

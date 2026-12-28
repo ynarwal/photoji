@@ -1,6 +1,5 @@
-import { type Browser, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { qrMarkup } from "../src/core/qr";
-import { expect, test } from "./test";
+import { expect, test, type Browser, type BrowserContext, type Page, type Request } from "./test";
 import { ANA, BEN, drawFace } from "./drawn-faces";
 import { standInFaceWorker } from "./face-stand-in";
 import { hostEvent, signedInPage } from "./host-event";
@@ -14,6 +13,12 @@ test.use({ viewport: PHONE });
 
 type Sent = { url: string; headers: string; body: string };
 
+// allHeaders, which adds cookies, never answers for a request the browser dropped.
+function headersOf(request: Request): Promise<Record<string, string>> {
+  const withoutCookies = new Promise<Record<string, string>>((resolve) => setTimeout(() => resolve(request.headers()), 5000));
+  return Promise.race([request.allHeaders().catch(() => request.headers()), withoutCookies]);
+}
+
 function recordRequests(context: BrowserContext): { all(): Promise<Sent[]> } {
   const requests: Request[] = [];
   context.on("request", (request) => requests.push(request));
@@ -22,7 +27,7 @@ function recordRequests(context: BrowserContext): { all(): Promise<Sent[]> } {
       Promise.all(
         requests.map(async (request) => ({
           url: request.url(),
-          headers: JSON.stringify(await request.allHeaders().catch(() => request.headers())),
+          headers: JSON.stringify(await headersOf(request)),
           body: request.postDataBuffer()?.toString("latin1") ?? "",
         })),
       ),

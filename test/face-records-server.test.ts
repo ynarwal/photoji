@@ -172,6 +172,12 @@ describe("a guest's list", () => {
     expect((await list(OTHER_TOKEN)).photos.map((photo) => photo.id)).toEqual([photoId(9)]);
   });
 
+  it("fails out loud when a stored record isn't text, and never sends it", async () => {
+    await addPhoto(id, 1);
+    await env.DB.prepare("INSERT INTO face_records (photo_id, event_id, record) VALUES (?, ?, x'00')").bind(photoId(1), id).run();
+    expect((await get(`/e/${TOKEN}/face-records`)).status).toBe(500);
+  });
+
   it("comes in the same order as the grid when photos share a time", async () => {
     for (const n of [4, 2, 3]) await addPhoto(id, n, 5000);
     const grid = await (await get(`/e/${TOKEN}?fragment=1`)).text();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MATCH_SCORE, selfieScore, similarity, toUnitLength } from "../src/features/faces/client/_matcher";
 import { isFound } from "../src/features/faces/client/_photos-im-in";
-import { MOST_FACES, openRecord, parseEventFaces, scoreRecords, sealRecord } from "../src/features/faces/client/_face-records";
+import { MOST_FACES, openRecord, parseEventFaces, parsePhotoIds, scoreRecords, sealRecord } from "../src/features/faces/client/_face-records";
 import { LinkKey } from "../src/client/_link-key";
 
 const EVENT = 7;
@@ -169,5 +169,16 @@ describe("the server's list of photos and records", () => {
 
   it.each([null, {}, { photos: "no", next: null }, { photos: [["a"]], next: null }, { photos: [["a", 5]], next: null }, { photos: [[1, null]], next: null }, { photos: [], next: 5 }, { photos: [] }])("refuses %j", (value) => {
     expect(parseEventFaces(value)).toBeNull();
+  });
+});
+
+describe("the server's list of photos with no record", () => {
+  it("is read into ids", () => {
+    expect(parsePhotoIds({ photos: ["a", "b"] })).toEqual(["a", "b"]);
+    expect(parsePhotoIds({ photos: [] })).toEqual([]);
+  });
+
+  it.each([null, "a", {}, { photos: "a" }, { photos: ["a", 5] }])("refuses %j", (value) => {
+    expect(parsePhotoIds(value)).toBeNull();
   });
 });
