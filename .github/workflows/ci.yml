@@ -259,13 +259,18 @@ jobs:
       - run: |
           domains=(--domain "$SITE_DOMAIN")
           if [ -n "$REDIRECT_DOMAIN" ]; then domains+=(--domain "$REDIRECT_DOMAIN"); fi
-          npx wrangler deploy --define "DEPLOYED_VERSION:\"${APP_VERSION}\"" --define "SITE_ORIGIN:\"https://${SITE_DOMAIN}\"" --define "EMAIL_FROM:\"${EMAIL_FROM}\"" --define "REDIRECT_DOMAIN:\"${REDIRECT_DOMAIN}\"" "${domains[@]}"
+          secrets_file=$(mktemp)
+          trap 'rm -f "$secrets_file"' EXIT
+          jq -n '{RESEND_API_KEY: env.RESEND_API_KEY, STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY} | with_entries(select(.value != ""))' > "$secrets_file"
+          npx wrangler deploy --secrets-file "$secrets_file" --define "DEPLOYED_VERSION:\"${APP_VERSION}\"" --define "SITE_ORIGIN:\"https://${SITE_DOMAIN}\"" --define "EMAIL_FROM:\"${EMAIL_FROM}\"" --define "REDIRECT_DOMAIN:\"${REDIRECT_DOMAIN}\"" "${domains[@]}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
           REDIRECT_DOMAIN: ${{ secrets.REDIRECT_DOMAIN }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
       - id: smoke
         env:
           SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
@@ -303,11 +308,11 @@ jobs:
           health=$(curl -fsS --retry 3 "https://${SITE_DOMAIN}/health")
           missing=0
           if [ "$(echo "$health" | jq -r .payments_configured)" != true ]; then
-            echo "::error::Payments are not set up on the live site, so a host who pays is never upgraded. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET with wrangler secret put. See Going live in README.md."
+            echo "::error::Payments are not set up on the live site, so a host who pays is never upgraded. Set STRIPE_SECRET_KEY as a repository secret and STRIPE_WEBHOOK_SECRET with wrangler secret put. See Going live in README.md."
             missing=1
           fi
           if [ "$(echo "$health" | jq -r .email_configured)" != true ]; then
-            echo "::error::Email is not set up on the live site, so no sign-in code or notice is sent. Set RESEND_API_KEY with wrangler secret put. See Going live in README.md."
+            echo "::error::Email is not set up on the live site, so no sign-in code or notice is sent. Set RESEND_API_KEY as a repository secret. See Going live in README.md."
             missing=1
           fi
           exit "$missing"

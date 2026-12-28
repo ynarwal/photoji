@@ -4,7 +4,7 @@ GitHub Actions tests every pull request, deploys every push to `main` and tests 
 
 ## Setup
 
-Deploys need four repository secrets: `CLOUDFLARE_API_TOKEN` (a token made from the "Edit Cloudflare Workers" template, with your site's zone), `CLOUDFLARE_ACCOUNT_ID`, and `SITE_DOMAIN` and `EMAIL_FROM` (see "Your domain" in the README).
+Deploys need four repository secrets: `CLOUDFLARE_API_TOKEN` (a token made from the "Edit Cloudflare Workers" template, with your site's zone), `CLOUDFLARE_ACCOUNT_ID`, and `SITE_DOMAIN` and `EMAIL_FROM` (see "Your domain" in the README). `RESEND_API_KEY` and `STRIPE_SECRET_KEY` are repository secrets too: a deploy uploads them to the Worker, and goes red at the end without them.
 
 In branch protection for `main`, require the `guard`, `test` and `e2e` checks from GitHub Actions, and require branches to be up to date before merging. That way a pull request that passed on an older `main` is tested again on the newer one.
 
