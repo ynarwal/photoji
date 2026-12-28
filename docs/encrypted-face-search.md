@@ -42,7 +42,7 @@ It is encrypted with AES-GCM, with a new 96-bit nonce each time, and tied to its
 
 A photo with no faces gets a record too, and it looks the same as one with up to four. Records are padded to room for 4, 8, 16, 32, 64 or 128 faces. We can still see roughly how many faces are in a crowded photo, which photos have a record and when it arrived, and which guests fetched the list. Padding everything to the size of a crowd would hide the count and make a typical event's download over ten times bigger. At most 128 faces are kept for a photo.
 
-They are text in a D1 table, `face_records`. Which photos a guest may see depends on the guest (approval, the reveal, hidden photos), so one shared file in R2 would leak records of hidden photos, and one file per photo would mean thousands of reads. In D1 the list uses the same visibility rule as the grid, and records go in the same transaction as their photo or event. Turning face search off deletes them too.
+They are text in a D1 table, `face_records`. Which photos a guest may see depends on the guest (approval, the reveal, hidden photos), so one shared file in R2 would leak records of hidden photos, and one file per photo would mean thousands of reads. In D1 the list uses the same visibility rule as the grid, and records go in the same transaction as their photo or event. Turning face search off deletes them too. D1 can be restored to any point in the last 30 days, so deleted records, still encrypted, can be recovered for that long. The privacy page says so.
 
 `GET /e/:token/face-records` sits behind the same access check as the photos. It returns 1,000 photos a page, with an ETag, so a second visit downloads only the pages that changed.
 
@@ -75,7 +75,7 @@ Then 77 faces from the same photos, cropped so each fills more of the frame. At 
 
 `node scripts/face-search-bench.ts` times the guest's side. For 2,000 photos with three faces each on an M-series Mac: 1.15 MB in two requests, and 0.14 s to decrypt and match. A phone is several times slower, and the 14 MB of face models still download on the first visit, for the selfie. Test on a real phone before promising a number.
 
-`bench/folder-upload.bench.ts` times the photographer's side, with face search off and on (`docs/map.md` has the command). Uploading is not slower with it on:
+`bench/folder-upload.bench.ts` times the photographer's side, with face search off and on (`docs/map.md` has the command). We could measure no slowdown with it on, though runs of the same case varied by 20% or more:
 
 | Case | Upload, search off | Upload, search on | Faces done after the last upload |
 |---|---|---|---|

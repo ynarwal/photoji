@@ -17,10 +17,12 @@ const isPhone = matchMedia("(pointer: coarse)").matches;
 const justUploaded = new Map<string, Blob>();
 
 let queue: PrepareQueue | null = null;
+let offer: string | null = null;
 
 function show(line: string | null): void {
-  status.textContent = line;
-  strip.hidden = line === null;
+  status.textContent = line ?? offer;
+  strip.hidden = line === null && offer === null;
+  start.hidden = line !== null || offer === null;
 }
 
 function couldNotRead(error: unknown): null {
@@ -52,10 +54,11 @@ async function begin(): Promise<void> {
   queue = opened;
   const waiting = await photosWithoutRecord(eventId);
   if (startsByItself(waiting.length, isPhone)) return opened.add(waiting);
-  show(offerText(waiting.length));
-  start.hidden = false;
+  offer = offerText(waiting.length);
+  show(null);
   start.addEventListener("click", () => {
-    start.hidden = true;
+    offer = null;
+    show(null);
     void opened.add(waiting);
   }, { once: true });
 }

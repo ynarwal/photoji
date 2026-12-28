@@ -76,6 +76,19 @@ async function newPhone(browser: Browser): Promise<{ context: BrowserContext; ph
 
 const checkedOnPhone = (sent: Sent[]) => sent.filter(({ url }) => /\/photos\/[0-9a-f-]+\/display$/.test(url));
 
+test("a phone still offers to get the older photos ready after the host adds a new one", async ({ browser }) => {
+  const anaPhoto = await drawFace(browser, ANA, { size: 480, background: "#506070", shiftX: 0 });
+  const { host, id, path } = await hostEvent(browser, { name: "Many older", settings: "faces_enabled = 1", photos: 31 });
+  await host.goto(path);
+  const offer = host.getByText("31 photos can be made ready for fast face search.");
+  await expect(offer).toBeVisible({ timeout: 30_000 });
+
+  await host.locator("#pick").setInputFiles({ name: "ana.png", mimeType: "image/png", buffer: anaPhoto });
+  await expect.poll(() => records(id).length, { timeout: 90_000 }).toBe(1);
+  await expect(offer).toBeVisible();
+  await expect(host.locator("#photo-prep-start")).toBeVisible();
+});
+
 test("adding a photo again on a later visit doesn't look for its faces again", async ({ browser }) => {
   const anaPhoto = await drawFace(browser, ANA, { size: 480, background: "#506070", shiftX: 0 });
   const benPhoto = await drawFace(browser, BEN, { size: 480, background: "#c0b080", shiftX: 0 });

@@ -62,6 +62,7 @@ describe("privacy page", () => {
     expect(page).toContain("Anyone with the full link has the key");
     expect(page).toContain("It would not protect it if we changed this site’s own code to send us the key");
     expect(page).toContain("A photo’s face data is also deleted with the photo, and all of it with the event.");
+    expect(page).toContain("Locked lists we deleted can still be recovered from our database’s backups for up to 30 days.");
   });
 
   it("shows the site wordmark in its header, before the title", async () => {

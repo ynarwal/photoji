@@ -68,6 +68,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
         <p>
           About a guest who uses the search, we only store that they turned it on. Turning it off deletes that, and the numbers and results on the phone. If the host turns it off, we delete the event’s
           face data straight away, and the phone deletes what it kept on the next visit. A photo’s face data is also deleted with the photo, and all of it with the event.
+          Locked lists we deleted can still be recovered from our database’s backups for up to 30 days.
         </p>
 
         <h2>Analytics and ads</h2>
