@@ -125,7 +125,7 @@ test("a host is told when the guest list is full, and can send an invitation aga
   const host = await signedInHost(browser, email);
   const token = randomBytes(16).toString("hex");
   sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Full party ${RUN}', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
-  const invited = Array.from({ length: 25 }, (_, i) => `((SELECT id FROM events WHERE share_token = '${token}'), 'full-${i}-${RUN}@example.com', '${randomBytes(16).toString("hex")}', ${Date.now() + i})`);
+  const invited = Array.from({ length: 500 }, (_, i) => `((SELECT id FROM events WHERE share_token = '${token}'), 'full-${i}-${RUN}@example.com', '${randomBytes(16).toString("hex")}', ${Date.now() + i})`);
   sql(`INSERT INTO invites (event_id, email, token, created_at) VALUES ${invited.join(", ")}`);
   const id = JSON.parse(sql(`SELECT id FROM events WHERE share_token = '${token}'`))[0].results[0].id;
   await host.goto(`/host/events/${id}/settings`);
@@ -134,7 +134,7 @@ test("a host is told when the guest list is full, and can send an invitation aga
 
   await whoCanJoin.getByLabel("Invite a guest").fill(`one-more-${RUN}@example.com`);
   await whoCanJoin.getByRole("button", { name: "Send invitation" }).click();
-  await expect(host.getByText("This event can have 25 invited guests. Remove one to invite someone else.")).toBeVisible();
+  await expect(host.getByText("This event can have 500 invited guests. Remove one to invite someone else.")).toBeVisible();
 
   const sendsTo = (address: string) => JSON.parse(sql(`SELECT COUNT(*) AS n FROM invite_sends WHERE email = '${address}'`))[0].results[0].n;
   // Reading the database while the resend is still writing can make that write fail as busy.

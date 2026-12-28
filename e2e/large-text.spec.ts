@@ -64,28 +64,20 @@ function wordsPastEdge(part: Locator): Promise<number> {
   });
 }
 
-test("with the largest text, each discount and guest count of an event pack keeps to its own place", async ({ page }) => {
+test("with the largest text, each discount of an event pack keeps to its own place", async ({ page }) => {
   await openWithLargestText(page, "/organisers");
   const picker = page.locator(".picker");
   await expect(picker.locator(".ladder button")).toHaveCount(4);
   for (const button of await picker.locator(".ladder button").all()) expect(await wordsPastEdge(button)).toBeLessThanOrEqual(0.5);
-  const sizes = picker.locator(".choices:visible label");
-  await expect(sizes).toHaveCount(3);
-  for (const size of await sizes.all()) {
-    expect(await linesOf(size)).toBe(1);
-    expect(await wordsPastEdge(size)).toBeLessThanOrEqual(0.5);
-  }
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await linesOf(picker.locator(".quotes .quote:visible b"))).toBe(1);
 });
 
-test("with the largest text, every size on Pricing shows all of its words", async ({ page }) => {
+test("with the largest text, both plans on Pricing show all of their words", async ({ page }) => {
   await openWithLargestText(page, "/pricing");
-  await expect(page.locator(".size[data-near]")).toHaveCount(1);
-  for (const card of await page.locator(".size-card").all()) expect(await wordsPastEdge(card)).toBeLessThanOrEqual(0.5);
-  for (const read of await page.locator(".read").all()) expect(await wordsPastEdge(read)).toBeLessThanOrEqual(0.5);
-  const room = (await boxOf(page.locator(".answer"))).width;
-  for (const read of await page.locator(".read").all()) expect((await boxOf(read)).width).toBeLessThanOrEqual(room);
+  const words = page.locator(".price-plans li p");
+  await expect(words).toHaveCount(6);
+  for (const line of await words.all()) expect(await wordsPastEdge(line)).toBeLessThanOrEqual(0.5);
 });
 
 test("with the largest text, both buttons of the landing page's bottom bar are on the screen", async ({ page }) => {
