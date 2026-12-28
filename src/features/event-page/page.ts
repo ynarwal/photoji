@@ -69,6 +69,7 @@ export type PageProps = {
   download: { n: number; bytes: number };
   logo: Child;
   tabsAfterMine: Child[];
+  hasTabWithoutPhotos: boolean;
   strips: Child[];
   settingsInYourName: Child[];
   sections: Child[];

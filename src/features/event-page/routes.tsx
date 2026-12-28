@@ -115,6 +115,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     if (!result) throw new Error("D1 batch returned fewer results than statements");
     return load.render(result);
   });
+  const loadedTabs = spots.flatMap((spot) => spot.tabAfterMine ?? []);
   const welcome = data.welcome;
   const stage = startStage(event);
   const props: PageProps = {
@@ -145,7 +146,8 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
     logo: companyLogo(event),
-    tabsAfterMine: [...spots.flatMap((spot) => spot.tabAfterMine ?? []), ...parts.map((part) => part.tabAfterMine?.(event))],
+    tabsAfterMine: [...loadedTabs, ...parts.map((part) => part.tabAfterMine?.(event))],
+    hasTabWithoutPhotos: loadedTabs.length > 0,
     strips: spots.flatMap((spot) => spot.strip ?? []),
     settingsInYourName: [...spots.flatMap((spot) => spot.settingInYourName ?? []), ...parts.map((part) => part.settingInYourName?.(event, isHost))],
     sections: [...parts.map((part) => part.section?.(event)), ...spots.flatMap((spot) => spot.section ?? [])],

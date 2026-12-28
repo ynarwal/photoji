@@ -97,6 +97,7 @@ export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): P
     download: { n: photos.length, bytes: photos.length * UNKNOWN_PHOTO_BYTES },
     logo: null,
     tabsAfterMine: [],
+    hasTabWithoutPhotos: false,
     strips: [],
     settingsInYourName: [],
     sections: [],

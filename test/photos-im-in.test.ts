@@ -157,6 +157,15 @@ describe("the Photos I'm in tab on the event page", () => {
     expect(html).toMatch(/data-worker="\/assets\/face-worker\.[0-9a-f]+\.js"/);
   });
 
+  it("can be reached before the event has any photos", async () => {
+    const withFaces = "e".repeat(32);
+    const withoutFaces = "f".repeat(32);
+    await makeEvent(withFaces, true);
+    await makeEvent(withoutFaces, false);
+    expect(await page(withFaces)).toContain('<nav id="tabs" aria-label="Photos">');
+    expect(await page(withoutFaces)).toContain('<nav id="tabs" aria-label="Photos" hidden');
+  });
+
   it("offers a second selfie for people who wear glasses some of the time, hidden until there is a first", async () => {
     const token = "9".repeat(32);
     await makeEvent(token, true);
