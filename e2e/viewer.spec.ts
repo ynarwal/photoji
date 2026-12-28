@@ -386,7 +386,7 @@ test("photos I am in starts on, and the host turning it off and on again stays a
   await host.getByRole("button", { name: /^Let guests find photos/ }).click();
   const box = host.getByRole("switch", { name: "Let guests find photos they’re in" });
   await expect(box).toBeChecked();
-  await expect(host.getByText("we never store anyone’s face")).toBeVisible();
+  await expect(host.getByText("we store face data from your photos that we cannot read")).toBeVisible();
   const turnedOff = expect(host.locator("#toast")).toHaveText("Saved");
   await box.uncheck();
   await turnedOff;

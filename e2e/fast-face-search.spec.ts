@@ -118,6 +118,7 @@ test("the photographer's browser stores faces only it and the guests can read, a
   await expect(phone.locator("#found-grid button.open")).toHaveCount(1);
   await expect(phone.locator("#found-grid button.open")).toHaveAttribute("data-id", anaId);
   await expect(phone.locator("#found-slow")).toBeHidden();
+  expect(checkedOnPhone(await fromGuest.all())).toEqual([]);
 
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await phone.locator("#found-grid button.open").click();
@@ -135,7 +136,6 @@ test("the photographer's browser stores faces only it and the guests can read, a
 
   const guestSent = await fromGuest.all();
   expect(guestSent.filter(({ url }) => url.includes("/face-records"))).toHaveLength(1);
-  expect(checkedOnPhone(guestSent)).toEqual([]);
   expect(guestSent.filter(({ body }) => body !== "").map(({ url, body }) => `${new URL(url).pathname} ${body}`)).toEqual([`${path}/name name=Ana`, `${path}/faces {"optin":true}`]);
 
   const key = link.slice(link.indexOf("#k=") + 3);

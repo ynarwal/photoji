@@ -26,15 +26,17 @@ sequenceDiagram
 
 Each event has one random 256-bit key, made in the host's browser the first time they open the event's page with face search on. It travels only after the `#` of a link, which browsers don't send. A small script in the page's head moves it into `localStorage` and takes it out of the address, so it survives the password and name forms and never ends up in a screenshot or a referrer.
 
-The server draws QR codes and links without the key, and `src/client/event-links.ts` replaces them in the browser. The print and download buttons wait until it has.
+The server draws QR codes and links without the key, and `src/client/event-links.ts` replaces them in the browser. The buttons that copy, share, print or download a link do nothing until it has. A copied link to one photo carries the key too, as `#photo-…&k=…`.
 
 The server stores `face_key_id`, half of a SHA-256 hash of the key and a label. It lets a browser tell whether the key it holds is the event's, and stops a second browser making a second key. The first browser to claim an id wins. A 256-bit random key can't be guessed from its hash.
 
-`test/key-guard.test.ts` lists the seven files that may touch the key and fails if another one does, or if one of the seven gains a way to send anything. `e2e/fast-face-search.spec.ts` records every request of a whole visit and looks for the key in each address, header and body, in six spellings. Neither can catch a deliberate leak through a browser extension or code that disguises the key.
+Two tests guard it. `test/key-guard.test.ts` lists the seven files that may touch the key and fails if another one does, or if one of the seven gains a way to send anything. It also lists the five files that read a finished link to copy or show it. One of those, `guest.ts`, does send requests, so the test can't vouch for it. `e2e/fast-face-search.spec.ts` records every request while a host and a guest upload, copy, download, invite and search, and looks for the key in each address, header and body, in six spellings.
+
+Together they catch mistakes, not intent. Once the key is in a link on the page, any script on that page could read it in a way the first test doesn't recognise, and the second only sees what its visit does.
 
 ## The records
 
-A record holds one photo's faces: 128 numbers for each, one byte per number. Rounding to a byte changed 9 of 154,842 comparisons between real faces, all of them within 0.003 of the match score, and makes the data four times smaller.
+A record holds one photo's faces: 128 numbers for each, one byte per number. Rounding to a byte makes the data four times smaller. Among 394 real faces it moved scores by at most 0.003, which changed the answer for 9 of 154,842 pairs. For scale, 1,844 of those pairs counted as a match.
 
 It is encrypted with AES-GCM, with a new 96-bit nonce each time, and tied to its event and photo, so a record moved to another photo doesn't open. A record that doesn't open for any reason counts as missing, and the phone checks that photo itself.
 
@@ -46,7 +48,7 @@ They are text in a D1 table, `face_records`. Which photos a guest may see depend
 
 ## Finding the faces
 
-`prepare-faces.ts` runs on the event page in the host's browser. It takes each photo the browser has just uploaded, and at the start any photo with no record yet, which covers guests' uploads and anything missed. It looks at the 1,600 px display copy twice, scaled to 1,280 px for small faces and to 320 px for close-ups, one photo at a time in a worker, and saves ten at a time. A failure never touches the upload. On a phone it asks before starting on more than 30 older photos, because each is a download.
+`prepare-faces.ts` runs on the event page in the host's browser. It takes each photo the browser has just uploaded, and at the start any photo with no record yet, which covers guests' uploads and anything missed. A photo a guest adds later waits until the host next loads the page. It looks at the 1,600 px display copy twice, scaled to 1,280 px for small faces and to 320 px for close-ups, one photo at a time in a worker, and saves ten at a time. A failure never touches the upload. On a phone it asks before starting on more than 30 older photos, because each is a download. A phone with fewer starts by itself, and downloads the 14 MB of face models once.
 
 The sizes were picked by measuring. First, 15 public-domain group photos at three distances, 534 faces in all:
 
@@ -67,6 +69,7 @@ Then 77 faces from the same photos, cropped so each fills more of the frame. At 
 | 35% | 73 | 77 |
 | 50% | 31 | 77 |
 | 65% | 4 | 76 |
+| 80% | 2 | 76 |
 
 ## Speed
 
@@ -76,6 +79,6 @@ Then 77 faces from the same photos, cropped so each fills more of the frame. At 
 
 - **A second device** shows a note that it has no key. It can't add face data, and its links and QR codes don't carry the key, until the full link is pasted there. A company site's address needs this too, since the host pages live on the main site.
 - **A lost key can't be replaced.** If the host clears their browser and nobody has the full link or a printed QR code, new photos fall back to the slow search. Turning the feature off and on again keeps the old key id.
-- **A link without the key** still works. The phone looks through the photos itself, as before, and the tab says why it is slow. The links in our emails never carry the key, because the server writes them, and neither do QR codes printed before December 2026.
+- **A link without the key** still works. The phone looks through the photos itself, as before, and the tab says why it is slow. The links in our emails never carry the key, because the server writes them, and neither do the short address printed under a QR code or QR codes printed before December 2026.
 - **Whoever has the full link has the key.** That includes the chat app it was sent through. They still need access to the event to get the records.
 - **Safari** deletes a site's storage after a week without a visit, and an app added to the iPhone home screen has storage of its own. Opening the full link or scanning the code again brings the key back.

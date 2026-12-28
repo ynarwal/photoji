@@ -164,9 +164,11 @@ describe("a guest's list", () => {
     await claim({ keyId });
   });
 
-  it("has every photo they may see, newest first, with null where there is no record", async () => {
+  it("has every photo they may see and no video, newest first, with null where there is no record", async () => {
     for (const n of [1, 2, 3]) await addPhoto(id, n);
     await addPhoto(otherId, 9);
+    await addPhoto(id, 4);
+    await env.DB.prepare("UPDATE photos SET duration_ms = 5000 WHERE id = ?").bind(photoId(4)).run();
     await save([{ photoId: photoId(2), record: RECORD }]);
     expect(await list()).toEqual({ photos: [{ id: photoId(3), record: null }, { id: photoId(2), record: RECORD }, { id: photoId(1), record: null }], next: null });
     expect((await list(OTHER_TOKEN)).photos.map((photo) => photo.id)).toEqual([photoId(9)]);
