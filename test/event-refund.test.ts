@@ -114,7 +114,7 @@ describe("refunding an event from its page", () => {
     expect(await stored()).toEqual(isOn);
     const [settingsPage, editPage] = [await settings(), await edit()];
     for (const sheet of sheets) expect(settingsPage, sheet).toContain(`<dialog id="${sheet}"`);
-    for (const control of ['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'name="approval"', 'name="flag_photos"']) expect(editPage, control).toContain(control);
+    for (const control of ['data-sheet="join-sheet"', '<dialog id="join-sheet"', 'data-sheet="reveal-sheet"', 'name="approval"', 'name="flag_photos"']) expect(editPage, control).toContain(control);
 
     for (const [path, form] of turnOff) expect((await post(`/host/events/${id}/${path}`, cookie, form)).status, path).toBe(303);
     expect(await stored()).toEqual({ password: 0, invite_only: 0, reveal_mode: "now", approval_required: 0, flag_photos: 0 });
