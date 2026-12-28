@@ -36,12 +36,12 @@ Keep `REDIRECT_DOMAIN` set after that. A deploy without it detaches the old addr
 
 ## Going live
 
-Payments and email need three secrets on the live Worker. Set each one with Wrangler and paste the value when asked:
+Payments and email need three secrets. Add `RESEND_API_KEY` and `STRIPE_SECRET_KEY` as repository secrets on GitHub. Each deploy copies them to the live Worker, so to change one, update it on GitHub and deploy again. Deleting one on GitHub leaves the live copy in place.
+
+Set the third with Wrangler and paste the value when asked:
 
 ```
-npx wrangler secret put STRIPE_SECRET_KEY
 npx wrangler secret put STRIPE_WEBHOOK_SECRET
-npx wrangler secret put RESEND_API_KEY
 ```
 
 `STRIPE_SECRET_KEY` is the live secret key from the Stripe dashboard. `RESEND_API_KEY` is the Resend key for the domain `EMAIL_FROM` is on.
@@ -61,11 +61,11 @@ Refunds are made in the Stripe dashboard. A full refund of an event's payment mo
 
 ## Feature flags and R2 secrets on the live site
 
-Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A flag is on only when its value is `on`. These were set on the live site on 20 December 2026:
+Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A flag is on only when its value is `on`. None of these are set on the live site yet:
 
-- `VAPID_PRIVATE_KEY` is not set, so photo notifications are off. It signs them. `docs/notifications.md` explains the setup.
-- `FEATURE_FLAG_PRESIGNED_URLS` is `on`. Browsers send and fetch photo files straight from R2. `docs/presigned-urls.md` explains the setup.
-- `R2_BUCKET_URL`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are set. Presigned links need all three.
+- `VAPID_PRIVATE_KEY` signs photo notifications. Without it they are off. `docs/notifications.md` explains the setup.
+- `FEATURE_FLAG_PRESIGNED_URLS` lets browsers send and fetch photo files straight from R2. Without it they go through the Worker. `docs/presigned-urls.md` explains the setup.
+- `R2_BUCKET_URL`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are what presigned links need. Set all three before turning the flag on.
 
 To switch a flag, pipe in the new value, then update this list:
 

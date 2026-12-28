@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "photoji",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "50c15a79-3c70-49c2-9af3-f8c5826f98bd",
       "migrations_dir": "migrations"
     }
   ],
