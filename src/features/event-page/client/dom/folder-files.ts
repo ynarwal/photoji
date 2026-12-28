@@ -4,8 +4,11 @@ import { folderNote, photosInFolder, readWholeFolder } from "../_folder-photos";
 
 const READ_AT_ONCE = 20;
 
-function fileOf(entry: FileSystemFileEntry): Promise<File[]> {
-  return new Promise((resolve) => entry.file((file) => resolve([file]), () => resolve([])));
+const isFile = (entry: FileSystemEntry): entry is FileSystemFileEntry => entry.isFile;
+const isFolder = (entry: FileSystemEntry): entry is FileSystemDirectoryEntry => entry.isDirectory;
+
+function fileOf(entry: FileSystemFileEntry): Promise<File> {
+  return new Promise((resolve, reject) => entry.file(resolve, reject));
 }
 
 function entriesIn(folder: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {
@@ -14,8 +17,8 @@ function entriesIn(folder: FileSystemDirectoryEntry): Promise<FileSystemEntry[]>
 }
 
 async function filesIn(entry: FileSystemEntry): Promise<File[]> {
-  if (entry instanceof FileSystemFileEntry) return fileOf(entry);
-  if (entry instanceof FileSystemDirectoryEntry) return filesUnder(await entriesIn(entry));
+  if (isFile(entry)) return [await fileOf(entry)];
+  if (isFolder(entry)) return filesUnder(await entriesIn(entry));
   return [];
 }
 

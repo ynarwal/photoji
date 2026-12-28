@@ -18,7 +18,6 @@ export function createKeptFiles<Id, Item extends Unsent<Id>>({ store, token, uns
   const idsWithCopies = new Set<unknown>();
 
   // Sending never waits for this: it can take a while, and a phone short of space may refuse or never answer.
-  // One at a time, so the photo being sent can use the store while thousands wait to be saved.
   function keep(item: Item): Promise<void> {
     return takeTurn(async () => {
       if (!unsent.includes(item)) return;

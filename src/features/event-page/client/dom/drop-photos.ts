@@ -23,8 +23,11 @@ export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
   }
 
   async function addFolders(entries: FileSystemEntry[]): Promise<void> {
-    const files = await filesUnder(entries).catch(() => null);
-    if (files === null) {
+    let files: File[];
+    try {
+      files = await filesUnder(entries);
+    } catch (error) {
+      console.warn("a dropped folder couldn’t be read", error);
       showError(CANT_READ_FOLDER);
       return;
     }
@@ -55,7 +58,6 @@ export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
     if (action === "ignore") return;
     e.preventDefault();
     if (action !== "add" || !e.dataTransfer) return;
-    // The browser empties the drop after this event, so nothing here can wait.
     const files = [...e.dataTransfer.files];
     const entries = [...e.dataTransfer.items].map((item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
     const hasFolder = entries.some((entry) => entry.isDirectory);

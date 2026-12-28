@@ -8,7 +8,7 @@ npm install && npm run dev
 
 Run `npm test` and `npm run typecheck` before pushing.
 
-`npm run seed` fills your local database and bucket with the same five test events every time (a busy wedding, an empty event, a long name with photos awaiting approval, a "Just me" event and one about to expire). It prints each guest link and a one-use host sign-in link. Running it again resets those events.
+`npm run seed` fills your local database and bucket with the same five test events every time (a busy wedding, an empty event, a long name with photos awaiting approval, an event only the host adds photos to and one about to expire). It prints each guest link and a one-use host sign-in link. Running it again resets those events.
 
 What to build lives in `PRODUCT.md`. GitHub Actions tests every pull request and deploys every push to `main`; `docs/ci.md` explains the checks and the secrets they need.
 

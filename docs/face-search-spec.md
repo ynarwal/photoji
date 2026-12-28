@@ -16,8 +16,8 @@ Two of those are worth remembering. OpenCV publishes SFace under Apache 2.0, but
 
 ## What people see
 
-- **The host's switch.** "Let guests find photos they're in" on the host's event page. It is off until the host turns it on, and works on free events too.
-- **A tab.** When the feature is on, a "Photos I'm in" tab sits next to "Mine" ("Mine" is the photos you uploaded), for guests and for the host. Its address ends in `#found`. The opt-in switch in the "Your name" sheet stays.
+- **The host's switch.** "Let guests find photos they're in" on the host's event page. It is on for new events until the host turns it off, and works on free events too.
+- **A tab.** When the feature is on, a "Photos I'm in" tab sits next to "Mine" ("Mine" is the photos you uploaded), for guests and for the host. Its address ends in `#found`. The opt-in switch in the "Your name" sheet stays. On an event where only the photographer adds photos, the tab shows straight away and a guest never has to give a name. Where guests add photos too, it shows once they have given one.
 - **The first tap.** A sheet explains it before anything happens: the phone does the matching, and the selfie isn't uploaded or shared. One button opens the front camera. Taking the selfie is the opt-in, and saves the same record the switch does.
 - **A bad selfie.** With no face, or more than one, the sheet says so and offers another try.
 - **Results as they come.** Photos appear in the tab as they are found, with "Checked 120 of 480". The guest can leave the tab and the check carries on while the page is open. If the page closes, it picks up where it stopped.

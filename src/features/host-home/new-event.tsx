@@ -133,13 +133,13 @@ function SiteChoice({ sites, selected, hasError = false }: { sites: Company[]; s
 
 function GuestUploadsSwitch() {
   return (
-    <>
+    <div class="guest-uploads">
       <label class="switch-row">
         <span>Let guests add photos</span>
         <input type="checkbox" role="switch" name="mode" value="everyone" aria-describedby="guest-uploads-note" />
       </label>
       <p id="guest-uploads-note" class="note">Off, only you add photos and guests find the ones they’re in. You can change this later.</p>
-    </>
+    </div>
   );
 }
 
