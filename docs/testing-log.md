@@ -80,3 +80,22 @@ The `test` job took 82 seconds on a push to `main` with nothing changed, and 210
 `scripts/unit-tests.ts` now measures only the changed files. Run in turn on one CI runner with that pull request's files, the unit tests took 38 and 39 seconds, against 57 and 57 with all of `src/`. The report on each file came out the same, and so did the verdicts, including two that should fail. `unpinned-changes` and `new-tests-fail-on-main` moved to a job of their own beside the unit tests. This uses one more runner. No test, assertion or check was dropped.
 
 `unpinned-changes` still grows with the number of changed files. A file that no changed test notices costs the most, because every other test that imports it runs too: 22 seconds on a laptop, against 3 for the rest. The end-to-end shards now finish last, so they set the length of a full run.
+
+### 29 December 2026: start the end-to-end shards sooner and use thirteen
+
+The aim is a pull request that runs the whole suite green in under three minutes. The owner has lifted the earlier rule against adding runners, as long as they are free. GitHub allows 20 jobs at once across the whole account.
+
+The three full runs before this took 226, 218 and 207 seconds. Each shard spent about 48 seconds getting ready before its first test. Four things changed:
+
+- The Playwright image now downloads while the packages install.
+- Docker keeps the image in memory. Writing 3 GB to disk had made starting the container wait another 6 to 10 seconds. With both changes, a shard is ready in 26 to 31 seconds.
+- The shards no longer wait for the `changes` job, which saves about 10 seconds.
+- `e2e/spec-seconds.ts` was out of date by up to 30 seconds for one spec. It now holds the medians of three scheduled runs. `scripts/e2e-part.ts` also counts when a shard finishes, not only how much work it has, because a slow spec that comes last leaves the other worker idle. By the new times, that takes the slowest of ten shards from 144 seconds of tests to 100.
+
+Thirteen is the most shards that fit. With fourteen, adding one spec file would break the rule in `test/e2e-part.test.ts` that spreads the iPhone specs evenly. Thirteen shards and the other jobs peak at 15 at once, which leaves room for a small second pull request. The scheduled suite takes 11 more, so a pull request that starts beside it waits: one took 267 seconds that way.
+
+With thirteen shards, two runs that still waited for `changes` took 178 and 171 seconds. Without the wait, four runs took 191, 304, 168 and 168. In the first, a shard landed on a slow runner and its tests took 136 seconds instead of 86. In the second, fetching the code from GitHub stalled for 176 seconds on one runner. So a full run is often under three minutes, but not always.
+
+Three ideas were measured and dropped. Installing the browsers on the runner took 62 to 74 seconds to reach the first test, against 38 with the image. Starting the test servers outside the container gained about 6 seconds and lost 7 stopping them. Turning traces off made the tests 10 to 23% quicker, and pull requests throw the traces away. But the Firefox test that goes back after the link changed then failed every time, with a `NetworkError` that nothing in the app handles. The cause isn't known yet. Find it, then turn traces off for the shards.
+
+The new split also makes one test in `e2e/phone-iphone-scrolling.spec.ts` flaky. It checks that photos load well ahead of a scroll, and it failed its first try in three of six runs, then passed on the retry each time. In the old split it ran after another Safari spec and took about a second. Now it is the only Safari spec on its runner. Alone on a fresh runner the photos take 3 to 4 seconds, and the test allows 5. The cause isn't known yet. Opening another page first, to warm up the browser, made it fail every time.

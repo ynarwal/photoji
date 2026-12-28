@@ -4,6 +4,8 @@ import { SPEC_SECONDS } from "../e2e/spec-seconds.ts";
 
 export type Part = { number: number; of: number };
 
+export const WORKERS = 2;
+
 export function parsePart(arg: string | undefined): Part {
   const match = /^--shard=(\d+)\/(\d+)$/.exec(arg ?? "");
   const part = { number: Number(match?.[1]), of: Number(match?.[2]) };
@@ -17,8 +19,36 @@ function median(values: number[]): number {
 }
 
 export function secondsOf(specs: string[], known = SPEC_SECONDS): number {
-  const typical = median(Object.values(known));
-  return specs.reduce((sum, spec) => sum + (known[spec] ?? typical), 0);
+  return specs.reduce((sum, spec) => sum + (known[spec] ?? median(Object.values(known))), 0);
+}
+
+export function finishSeconds(specs: string[], known = SPEC_SECONDS): number {
+  const workers = Array.from({ length: WORKERS }, () => 0);
+  for (const spec of [...specs].sort()) {
+    const firstFree = workers.indexOf(Math.min(...workers));
+    workers[firstFree]! += secondsOf([spec], known);
+  }
+  return Math.max(...workers);
+}
+
+function swapToFinishSooner(parts: string[][], groups: string[][], known: Record<string, number>): boolean {
+  const finish = (part: string[]) => finishSeconds(part, known);
+  const latest = parts.reduce((a, b) => (finish(b) > finish(a) ? b : a));
+  const swaps = parts.filter((part) => part !== latest).flatMap((other) =>
+    groups.flatMap((group) => {
+      const mine = latest.find((spec) => group.includes(spec));
+      const theirs = other.find((spec) => group.includes(spec));
+      if (mine === undefined || theirs === undefined) return [];
+      const newLatest = latest.map((spec) => (spec === mine ? theirs : spec));
+      const newOther = other.map((spec) => (spec === theirs ? mine : spec));
+      return [{ other, newLatest, newOther, finish: Math.max(finish(newLatest), finish(newOther)) }];
+    }),
+  );
+  const best = swaps.sort((a, b) => a.finish - b.finish)[0];
+  if (best === undefined || best.finish >= finish(latest)) return false;
+  parts[parts.indexOf(latest)] = best.newLatest;
+  parts[parts.indexOf(best.other)] = best.newOther;
+  return true;
 }
 
 // Neighbours in the alphabet are often slow together (iPhone, Safari, viewer), so each group of neighbours is dealt one to a part, slowest to the part with least to do.
@@ -36,6 +66,7 @@ export function dealSpecs(parts: number, specs: string[], known = SPEC_SECONDS):
     const leastBusyFirst = [...dealt].sort((a, b) => secondsOf(a, known) - secondsOf(b, known));
     group.forEach((spec, index) => leastBusyFirst[index]!.push(spec));
   }
+  while (swapToFinishSooner(dealt, groups, known));
   return dealt;
 }
 
