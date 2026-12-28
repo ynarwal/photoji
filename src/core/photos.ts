@@ -1,4 +1,5 @@
 export const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
+export const IMAGE_TYPES = new Set(Object.keys(EXTENSIONS));
 
 // Every table with a photo_id column; deleting a photo or an event clears its rows in each.
 export const PHOTO_TABLES = ["comments", "likes", "guest_likes", "photo_uploaders", "photo_reports"];

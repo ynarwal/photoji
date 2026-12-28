@@ -15,13 +15,13 @@ export function photosUpToSql(most: number): string {
 }
 
 // photos_so_far is null when a guest's request didn't count, because the event's date has come.
-export type StartColumns = Pick<EventRow, "event_date"> & { photos_so_far: number | null };
+export type StartColumns = Pick<EventRow, "event_date"> & { just_me: number; photos_so_far: number | null };
 
-// Until an event starts, it takes only a few photos. One that already holds more has started, whatever its date.
-export function hasStarted({ event_date, photos_so_far }: StartColumns, now = Date.now()): boolean {
+// Until an event starts, it takes only a few photos. One that already holds more has started, whatever its date, and so has one where only the photographer adds photos.
+export function hasStarted({ event_date, just_me, photos_so_far }: StartColumns, now = Date.now()): boolean {
   const isBeforeOpening = now < Date.parse(event_date) - OPENS_BEFORE_MS;
   const isPastTryingOut = photos_so_far !== null && photos_so_far > TRY_OUT_PHOTOS;
-  return !isBeforeOpening || isPastTryingOut;
+  return just_me === 1 || !isBeforeOpening || isPastTryingOut;
 }
 
 // "trying" while an event that hasn't started still has room for a photo, "waiting" once it has none.

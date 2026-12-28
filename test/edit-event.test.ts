@@ -106,7 +106,7 @@ describe("what Edit event can change", () => {
     const pages = (await text(`/host/events/${event.id}/guest-page`)) + (await text(`/host/events/${event.id}/settings`));
     const wordsIn = (html: string) => all(html, /<span class="(?:title|hint)"[^>]*>([^<]+)<\/span>/g).map((words) => words.trim());
     const ownWords = wordsIn(more).filter((words) => !pages.includes(words));
-    expect(wordsIn(more)).toEqual(expect.arrayContaining(["Who can join", "Just me", "When guests see photos", "Extend by 30 days", "Revoke link", "Delete event"]));
+    expect(wordsIn(more)).toEqual(expect.arrayContaining(["Who can join", "Let guests add photos", "When guests see photos", "Extend by 30 days", "Revoke link", "Delete event"]));
     expect(ownWords).toEqual(["Let guests like photos.", "Let guests comment on photos.", "Share, print and stats", "Your link and QR code, print kit, photo download, stats and plan."]);
   });
 
@@ -114,8 +114,8 @@ describe("what Edit event can change", () => {
     const edit = await editParts(await makeEvent("approval_required = 1, likes_enabled = 0, comments_enabled = 1, just_me = 0, faces_enabled = 1"));
     const more = sheetIn(edit, "edit-more-sheet") ?? "";
     const isOn = Object.fromEntries([...more.matchAll(/<form method="post" action="[^"]*\/([a-z-]+)"[^>]*>[\s\S]*?(<input[^>]*>)/g)].map(([, path, input = ""]) => [path, / checked/.test(input)]));
-    expect(isOn).toMatchObject({ approval: true, likes: false, comments: true, "just-me": false });
-    expect(Object.entries(isOn).filter(([, on]) => on).length).toBe(3);
+    expect(isOn).toMatchObject({ approval: true, likes: false, comments: true, "just-me": true });
+    expect(Object.entries(isOn).filter(([, on]) => on).length).toBe(4);
     const ids = idsIn(more);
     const named = all(more, /aria-(?:labelledby|describedby)="([^"]+)"/g);
     expect(named.length).toBeGreaterThan(10);

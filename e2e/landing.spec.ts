@@ -61,7 +61,7 @@ test("the FAQ says it works for trips and birthdays, with the Just me mode", asy
   await expect(section.getByRole("heading", { name: "Answers before you ask" })).toBeVisible();
   await section.getByText("Does it work for trips or birthdays?").click();
   await expect(section).toContainText("a group of people and a lot of phones");
-  await expect(section.getByText("Turn on Just me")).toBeVisible();
+  await expect(section.getByText("unless you turn on Let guests add photos")).toBeVisible();
   await expect(section).toContainText("only you can add them");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

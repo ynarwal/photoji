@@ -47,7 +47,7 @@ describe("host settings rows", () => {
     expect(rowText(body, "reveal-sheet")).toBe("When guests see photos Right away");
     expect(rowText(body, "approval-sheet")).toBe("Approve photos first Off");
     expect(rowText(body, "faces-sheet")).toBe("Let guests find photos they’re in Off");
-    expect(rowText(body, "just-me-sheet")).toBe("Just me Off");
+    expect(rowText(body, "just-me-sheet")).toBe("Let guests add photos On");
 
     await env.DB.prepare("UPDATE events SET approval_required = 1, faces_enabled = 1, reveal_mode = 'never' WHERE id = ?").bind(id).run();
     body = await page(id, "/settings");
@@ -65,12 +65,12 @@ describe("host settings rows", () => {
     expect(rowText(await page(id, "/settings"), "reveal-sheet")).toContain("2027-01-02 at 19:00 UTC");
   });
 
-  it("drops the approval and face rows for a Just me event", async () => {
+  it("drops the approval row and keeps the face row when guests can’t add photos", async () => {
     const id = await makeEvent("a3".repeat(16), "just_me = 1");
     const body = await page(id, "/settings");
-    expect(rowText(body, "just-me-sheet")).toBe("Just me On");
+    expect(rowText(body, "just-me-sheet")).toBe("Let guests add photos Off");
     expect(rowText(body, "approval-sheet")).toBeNull();
-    expect(rowText(body, "faces-sheet")).toBeNull();
+    expect(rowText(body, "faces-sheet")).toBe("Let guests find photos they’re in Off");
   });
 
   it("keeps every help paragraph inside a sheet", async () => {

@@ -23,12 +23,17 @@ async function setFaces(request: Request, env: Env, event: OwnedEvent): Promise<
   return backToHostPage(request, event.id);
 }
 
+export function asksForName({ just_me }: Pick<OpenEvent, "just_me">): boolean {
+  return just_me !== 1;
+}
+
 // The tab and its section for a guest who gave their name after the page loaded.
 async function facesTab(request: Request, env: Env, event: OpenEvent): Promise<Response> {
   const gid = guestId(request, event.share_token) ?? "";
   const { enabled, opted } = guestFaces(await guestFacesStatement(env, event.id, gid).run());
-  if (!enabled || event.just_me === 1) return notFound();
-  if (!(await actingName(request, env, event))) return badRequest("Enter your name first.", 403);
+  if (!enabled) return notFound();
+  const mustGiveName = asksForName(event) && (await actingName(request, env, event)) === null;
+  if (mustGiveName) return badRequest("Enter your name first.", 403);
   return renderPage(FacesTabParts({ token: event.share_token, eventId: event.id, opted }));
 }
 

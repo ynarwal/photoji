@@ -63,7 +63,7 @@ export function DeleteEventSheet({ event, storedPhotos }: { event: OwnedEvent; s
 
 function justMeNote(event: OwnedEvent): string {
   const actions = ["view", "download", event.likes_enabled === 1 ? "like" : "", event.comments_enabled === 1 ? "comment" : ""].filter((action) => action !== "");
-  return `Only you can add photos. Everyone with the link can still ${actions.slice(0, -1).join(", ")} and ${actions[actions.length - 1]}.`;
+  return `Only you can add photos while it’s off. Everyone with the link can still ${actions.slice(0, -1).join(", ")} and ${actions[actions.length - 1]}.`;
 }
 
 export function DetailsSheet({ event }: { event: OwnedEvent }) {
@@ -172,14 +172,14 @@ export function SettingsSheets({ event, hasPhotos, storedPhotos, parts, spots }:
           note="Guests can comment on photos. Turning either off hides what’s already there. Nothing is deleted, so it all comes back if you turn it on again."
         />
       </SettingSheet>
-      <SettingSheet id="just-me-sheet" title="Just me">
+      <SettingSheet id="just-me-sheet" title="Let guests add photos">
         <SwitchForm
           event={event}
           path="just-me"
           cls="just-me"
-          field="just_me"
-          label="Just me"
-          checked={event.just_me === 1}
+          field="guests_add"
+          label="Let guests add photos"
+          checked={isEveryoneAdding}
           note={justMeNote(event)}
         />
       </SettingSheet>

@@ -67,7 +67,7 @@ beforeAll(async () => {
 });
 
 describe("when an event starts", () => {
-  const event = { event_date: "2031-01-02", photos_so_far: 0 };
+  const event = { event_date: "2031-01-02", just_me: 0, photos_so_far: 0 };
 
   it("is 24 hours before midnight UTC of its date, to the millisecond", () => {
     expect(hasStarted(event, Date.UTC(2031, 0, 1) - 1)).toBe(false);
@@ -293,9 +293,17 @@ describe("the host before the event starts", () => {
     expect(await page(`/host/events/${event.id}`, HOST)).not.toContain('id="not-started"');
   });
 
-  it("isn't told about guests adding photos when only the host can", async () => {
+  it("adds as many photos as the plan holds before the date when guests can't add any, whichever way they are sent", async () => {
     const event = await makeEvent({ just_me: 1 });
-    expect(await page(`/host/events/${event.id}`, HOST)).toContain("Until the day before, you can add up to 10 photos in all, to try it out.");
+    await fill(event, 10);
+    expect((await sendPhoto(event, HOST)).status).toBe(201);
+    expect((await call(`/e/${event.token}/photos/direct`, HOST, { method: "POST", body: directForm() }, DIRECT)).status).toBe(201);
+    expect(await photoCount(event)).toBe(11);
+  });
+
+  it("isn't told about a limit before the date when only the host can add photos", async () => {
+    const event = await makeEvent({ just_me: 1 });
+    expect(await page(`/host/events/${event.id}`, HOST)).not.toContain('id="not-started"');
     expect(await page(`/e/${event.token}`, event.guest)).not.toContain('id="before-start"');
     const refused = await sendPhoto(event, event.guest);
     expect(await refused.text()).toBe("Only the host can add photos to this event.");

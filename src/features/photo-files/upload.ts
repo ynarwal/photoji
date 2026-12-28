@@ -4,7 +4,7 @@ import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
-import { downloadName } from "../../core/photos";
+import { downloadName, IMAGE_TYPES } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, PHOTO_LIMITS } from "../plans";
@@ -24,7 +24,6 @@ export const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 export const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 export const FORM_OVERHEAD_BYTES = 64 * 1024;
 const UPLOAD_BODY_MAX_BYTES = PHOTO_MAX_BYTES + THUMB_MAX_BYTES + DISPLAY_MAX_BYTES + FORM_OVERHEAD_BYTES;
-export const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 
 function logFlagEmailFailure(error: unknown): void {
   console.error(`flagged photo email failed: ${error instanceof Error ? error.message : "unknown error"}`);
