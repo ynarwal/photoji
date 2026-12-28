@@ -27,6 +27,10 @@ async function upload(cookie: string) {
   return call("POST", `/e/${TOKEN}/photos`, `${cookie}; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}`, body);
 }
 
+function savedAs(name: string) {
+  return env.DB.prepare("SELECT just_me, faces_enabled FROM events WHERE name = ?").bind(name).first();
+}
+
 async function setup() {
   await env.DB.prepare("INSERT OR IGNORE INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
     .bind(await hash("s-just-me"), "justme@example.com", Date.now() + 3600_000)
@@ -37,29 +41,46 @@ async function setup() {
   return row!.id;
 }
 
-describe("Just me mode", () => {
-  it("defaults to everyone and can be switched from settings", async () => {
+describe("who adds photos", () => {
+  it("lets guests add photos while the switch in settings is on", async () => {
     const id = await setup();
     expect((await upload(GUEST)).status).toBe(201);
 
-    expect((await call("POST", `/host/events/${id}/just-me`, HOST, form("just_me=1"))).status).toBe(303);
+    expect((await call("POST", `/host/events/${id}/just-me`, HOST, form(""))).status).toBe(303);
     expect((await upload(GUEST)).status).toBe(403);
 
-    await call("POST", `/host/events/${id}/just-me`, HOST, form(""));
+    await call("POST", `/host/events/${id}/just-me`, HOST, form("guests_add=1"));
     expect((await upload(GUEST)).status).toBe(201);
   });
 
-  it("creates a Just me event from the create form", async () => {
+  it("takes photos from the host only in a new event, and lets guests find the ones they're in", async () => {
     await setup();
-    const res = await call("POST", "/host", HOST, form("name=Trip&date=2026-07-01&mode=just-me"));
+    const res = await call("POST", "/host", HOST, form("name=Trip&date=2026-07-01"));
     expect(res.status).toBe(303);
-    const row = await env.DB.prepare("SELECT just_me FROM events WHERE name = 'Trip'").first<{ just_me: number }>();
-    expect(row!.just_me).toBe(1);
+    expect(await savedAs("Trip")).toEqual({ just_me: 1, faces_enabled: 1 });
+  });
+
+  it("lets guests add photos to a new event when the form's switch is on", async () => {
+    await setup();
+    await call("POST", "/host", HOST, form("name=Picnic&date=2026-07-01&mode=everyone"));
+    expect(await savedAs("Picnic")).toEqual({ just_me: 0, faces_enabled: 1 });
+  });
+
+  it("offers guest uploads as a switch that starts off, on the New event page and its sheet", async () => {
+    await setup();
+    for (const path of ["/host/new", "/host"]) {
+      const html = await (await call("GET", path, HOST)).text();
+      const input = html.match(/<input[^>]*name="mode"[^>]*>/g);
+      expect(input, path).toEqual([expect.stringContaining('role="switch"')]);
+      expect(input?.[0], path).toContain('value="everyone"');
+      expect(input?.[0], path).not.toContain("checked");
+      expect(html, path).toContain("<span>Let guests add photos</span>");
+    }
   });
 
   it("rejects uploads from non-hosts, accepts the host, and keeps likes and comments working", async () => {
     const id = await setup();
-    await call("POST", `/host/events/${id}/just-me`, HOST, form("just_me=1"));
+    await call("POST", `/host/events/${id}/just-me`, HOST, form(""));
 
     const rejected = await upload(GUEST);
     expect(rejected.status).toBe(403);
@@ -77,7 +98,7 @@ describe("Just me mode", () => {
 
   it("hides upload controls and the Mine tab from viewers but not the host", async () => {
     const id = await setup();
-    await call("POST", `/host/events/${id}/just-me`, HOST, form("just_me=1"));
+    await call("POST", `/host/events/${id}/just-me`, HOST, form(""));
 
     const guestPage = await (await call("GET", `/e/${TOKEN}`, GUEST)).text();
     expect(guestPage).not.toContain('class="tab needs-photos" data-album="mine"');
@@ -95,7 +116,7 @@ describe("Just me mode", () => {
     expect(guestPage).not.toContain(`<dialog id="host-qr-sheet"`);
   });
 
-  it("words the print cards and slideshow QR for viewing in Just me mode only", async () => {
+  it("words the print cards and slideshow QR for viewing when only the host adds photos", async () => {
     const id = await setup();
     const cards = () => call("GET", `/host/events/${id}/cards`, HOST).then((r) => r.text());
     const slideshow = () => call("GET", `/e/${TOKEN}/slideshow`, HOST).then((r) => r.text());
@@ -103,7 +124,7 @@ describe("Just me mode", () => {
     expect(await cards()).toContain("Scan to add your photos");
     expect(await slideshow()).toContain("Scan to add your photos");
 
-    await call("POST", `/host/events/${id}/just-me`, HOST, form("just_me=1"));
+    await call("POST", `/host/events/${id}/just-me`, HOST, form(""));
     expect(await cards()).toContain("Scan to see the photos");
     expect(await cards()).not.toContain("Scan to add your photos");
     expect(await slideshow()).toContain("Scan to see the photos");

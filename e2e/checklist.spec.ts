@@ -18,6 +18,7 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Check ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 

@@ -27,7 +27,7 @@ async function createFreeEvent(email: string) {
     method: "POST",
     redirect: "manual",
     headers: { cookie: host, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ name: "Free party", date: TODAY }),
+    body: new URLSearchParams({ name: "Free party", date: TODAY, mode: "everyone" }),
   });
   expect(created.status).toBe(303);
   const row = await env.DB.prepare("SELECT id, share_token, plan FROM events WHERE host_email = ?").bind(email).first<{ id: number; share_token: string; plan: string }>();

@@ -736,6 +736,7 @@ const photoPicker = setUpPhotoPicker({
   pick: byId("pick", HTMLInputElement),
   shutter,
   camera: byId("camera"),
+  folder: document.getElementById("add-folder"),
   dropHint: byId("drop-hint"),
   albumSheet,
   hasName: () => Boolean(GUEST),

@@ -110,13 +110,13 @@ test("when one save fails and the next one works, the failure is what stays on s
   await startEditing(host);
   const more = await openMore(host);
   const held = await holdSaves(host, "**/just-me**");
-  await more.getByRole("switch", { name: "Just me" }).click();
+  await more.getByRole("switch", { name: "Let guests add photos" }).click();
   await expect.poll(() => held.length).toBe(1);
   await more.getByRole("switch", { name: "Likes" }).click();
   await held[0]!.abort();
   await expect(more.getByRole("switch", { name: "Likes" })).not.toBeChecked();
   await expect(more.getByRole("switch", { name: "Likes" })).toBeEnabled();
-  await expect(more.getByRole("switch", { name: "Just me" })).not.toBeChecked();
+  await expect(more.getByRole("switch", { name: "Let guests add photos" })).toBeChecked();
   await expect(toast(host)).toHaveText(NO_SIGNAL);
 });
 

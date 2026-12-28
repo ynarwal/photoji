@@ -24,6 +24,11 @@ describe("privacy page", () => {
     expect(words).toContain("If the host changes an event’s date, the day it is deleted moves with it, earlier or later.");
   });
 
+  it("says face search is on for new events, and that a guest still has to take a selfie to use it", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page.replace(/\s+/g, " ")).toContain("It is on for new events unless the host turns it off, and a guest uses it only by taking a selfie.");
+  });
+
   it("says when a guest's email address is stored", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.");

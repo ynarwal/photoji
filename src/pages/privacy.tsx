@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "27 Dec 2026";
+export const PRIVACY_UPDATED = "28 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
@@ -50,7 +50,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
 
         <h2>Finding photos you’re in</h2>
         <p>
-          A host can let guests find the photos they’re in. It is off unless the host turns it on, and a guest uses it only by taking a selfie. Their own phone then looks at every face in the event’s
+          Guests can find the photos they’re in. It is on for new events unless the host turns it off, and a guest uses it only by taking a selfie. Their own phone then looks at every face in the event’s
           photos they can already open, keeps the ones that look like them and forgets the rest. The selfie and the face data stay on that phone: we never receive them. So a long check can carry on
           later, the phone keeps the numbers that describe the guest’s own face and which photos it has checked and found, for that event only. It never keeps the selfie or anyone else’s face. We only
           store that the guest turned it on. Turning it off deletes that and everything the phone kept, and if the host turns it off, the phone deletes it on the next visit.

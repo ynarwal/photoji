@@ -55,14 +55,14 @@ test("a question compares the app with a group chat in three plain claims", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the FAQ says it works for trips and birthdays, with the Just me mode", async ({ page }) => {
+test("the FAQ says it works for trips and birthdays, and that only the host adds photos until guest uploads are turned on", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("section.faq");
   await expect(section.getByRole("heading", { name: "Answers before you ask" })).toBeVisible();
   await section.getByText("Does it work for trips or birthdays?").click();
   await expect(section).toContainText("a group of people and a lot of phones");
-  await expect(section.getByText("Turn on Just me")).toBeVisible();
-  await expect(section).toContainText("only you can add them");
+  await expect(section.getByText("unless you turn on Let guests add photos")).toBeVisible();
+  await expect(section).toContainText("Only you add photos");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

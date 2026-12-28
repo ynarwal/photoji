@@ -127,7 +127,7 @@ describe("host event page parts", () => {
     expect(part.sheetAfterJoin!(free)).toBeNull();
   });
 
-  it("lets faces add its row before Just me and its sheet before the Just me sheet, except for a Just me event", async () => {
+  it("lets faces add its row before the guest uploads row and its sheet before that sheet, whoever adds the photos", async () => {
     const event = await makeEvent("free");
     const justMe = await makeEvent("free", { justMe: true });
     const part = faces.hostEventPage!;
@@ -135,8 +135,8 @@ describe("host event page parts", () => {
 
     expect(rowOf(part.settingBeforeJustMe!(event))).toContain('<span class="value">Off</span>');
     expect(String(part.sheetBeforeJustMe!(event))).toContain(`<form method="post" action="/host/events/${event.id}/faces" class="faces">`);
-    expect(part.settingBeforeJustMe!(justMe)).toBeNull();
-    expect(part.sheetBeforeJustMe!(justMe)).toBeNull();
+    expect(rowOf(part.settingBeforeJustMe!(justMe))).toContain('<span class="value">Off</span>');
+    expect(String(part.sheetBeforeJustMe!(justMe))).toContain(`<form method="post" action="/host/events/${justMe.id}/faces" class="faces">`);
     expect(await render(PARTS)).not.toContain("faces-sheet");
     const html = await render([...PARTS, part]);
     expect(html.indexOf('data-sheet="faces-sheet"')).toBeLessThan(html.indexOf('data-sheet="just-me-sheet"'));

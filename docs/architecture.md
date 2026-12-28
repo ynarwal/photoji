@@ -94,7 +94,7 @@ eventPage: {
 },
 ```
 
-The page still counts other guests' photos for its own empty state, so reveal reads the same count with its own statement rather than sharing the page's. Faces fills `settingInYourName` with the "Find photos I'm in" switch once the host turns faces on, and puts the host's switch for it in `settingBeforeJustMe` and `sheetBeforeJustMe`.
+The page still counts other guests' photos for its own empty state, so reveal reads the same count with its own statement rather than sharing the page's. Faces fills `settingInYourName` with the "Find photos I'm in" switch while the host has faces on, and puts the host's switch for it in `settingBeforeJustMe` and `sheetBeforeJustMe`.
 
 `src/index.ts` collects the parts into `EVENT_PAGE_PARTS`, and middleware puts that list on `c.var.eventPageParts`. The page's route calls each part and hands the results to `EventBody` as `tabsAfterMine`, `strips`, `settingsInYourName` and `sections`, because `views.tsx` may not import `OpenEvent` from `src/core/queries.ts`. `guestEvent` in the page's `routes.tsx`, which `test/event-page-round-trips.test.ts` calls outside the gates to count D1 round trips, can't reach `c.var`, so it takes the parts as an argument, and the test passes the parts of albums, faces and reveal. The sample event at `/demo` has no `OpenEvent`, so it renders only the parts' styles.
 
@@ -147,8 +147,8 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `guestPageNote`: a line at the top of the Look group that isn't a setting, such as the company theme's.
 - `settingAfterJoin`: a setting in the Settings group, after "Who can join".
 - `sheetAfterJoin`: a sheet after the "Who can join" sheet.
-- `settingBeforeJustMe`: a setting in the Settings group, before "Just me".
-- `sheetBeforeJustMe`: a sheet before the "Just me" sheet.
+- `settingBeforeJustMe`: a setting in the Settings group, before "Let guests add photos".
+- `sheetBeforeJustMe`: a sheet before the "Let guests add photos" sheet.
 - `sheet`: a sheet one of the part's settings opens, on the host event page and in Edit event. It gets the page's URL, the visitor's country and every filled spot too, for a sheet that shows loaded data.
 - `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.
 

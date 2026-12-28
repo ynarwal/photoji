@@ -57,6 +57,7 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`In place party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -119,7 +120,7 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
   await tap(host, "#album-new");
   await host.locator("#album-name-input").fill("Ceremony");
   await tap(host, "#album-name-form button[type=submit]");
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums", "Ceremony"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums", "Ceremony"]);
   await expect(host.locator("#tabs .tab", { hasText: "Ceremony" })).toHaveAttribute("aria-pressed", "true");
   await expect(host.locator("#filter-sheet")).not.toHaveAttribute("open", "");
 
@@ -128,17 +129,17 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
   await expect(host.locator("#album-name-save")).toHaveText("Rename album");
   await host.locator("#album-name-input").fill("Vows");
   await tap(host, "#album-name-form button[type=submit]");
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums", "Vows"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums", "Vows"]);
   await expect(host.locator("#tabs .tab", { hasText: "Vows" })).toHaveAttribute("aria-pressed", "true");
 
   await tap(host, "#album-delete");
   await tap(host, "#album-delete-confirm");
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums"]);
   await expect(host.locator("#filter-sheet")).toHaveAttribute("open", "");
   await verifyStayed();
 
   await host.reload();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums"]);
 
   const verifyGuestStayed = await watch(guest);
   await guest.locator("#me").click();

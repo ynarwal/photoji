@@ -113,9 +113,9 @@ async function readSwitch(request: Request, field: string): Promise<0 | 1 | null
 }
 
 async function setJustMe(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const isOn = await readSwitch(request, "just_me");
-  if (isOn === null) return badRequest("Invalid form.");
-  await saveJustMe(env, event.id, isOn);
+  const guestsCanAdd = await readSwitch(request, "guests_add");
+  if (guestsCanAdd === null) return badRequest("Invalid form.");
+  await saveJustMe(env, event.id, guestsCanAdd === 1 ? 0 : 1);
   return backToHostPage(request, event.id);
 }
 

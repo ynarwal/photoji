@@ -28,6 +28,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Save party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
@@ -94,6 +95,7 @@ test("a setting switch is disabled with a spinner while saving and flips back on
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Spin party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);

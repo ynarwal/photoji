@@ -22,6 +22,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -31,7 +32,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await host.getByRole("button", { name: "New album" }).click();
   await host.getByLabel("Album name").fill("Ceremony");
   await host.getByRole("button", { name: "Create album" }).click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums", "Ceremony"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums", "Ceremony"]);
 
   await page.goto(path);
   await joinAs(page, "Cleo");
@@ -54,7 +55,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await host.getByRole("button", { name: "Filter and sort" }).click();
   await host.getByRole("button", { name: "Delete album" }).click();
   await host.locator("#album-delete-confirm").click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums"]);
   await expect(host.locator("#grid figure:visible")).toHaveCount(2);
 });
 
@@ -68,6 +69,7 @@ test("opening an album in a 300-photo event asks the server for just that album"
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Album pages ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;

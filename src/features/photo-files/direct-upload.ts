@@ -1,6 +1,7 @@
 import { guestIdSetCookie } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { badRequest, notFound } from "../../core/html";
+import { IMAGE_TYPES } from "../../core/photos";
 import { directStorage, writeLink } from "./presign";
 import { freeRoom, photoKeys, readCopies, recordPendingUpload, uploadChecks } from "./queries";
 import { dropPendingUpload, findPendingUpload, holdRoom, uploadedFiles, type UploadedSizes } from "./pending/queries";
@@ -8,7 +9,6 @@ import { looksLikeImage } from "./image-bytes";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
-  IMAGE_TYPES,
   PHOTO_MAX_BYTES,
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT,

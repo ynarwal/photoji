@@ -88,13 +88,12 @@ function EventHeader({ event, counts, parts }: { event: OwnedEvent; counts: Even
 
 function NotStartedCard({ event }: { event: OwnedEvent }) {
   if (hasStarted(event)) return null;
-  const whoAdds = event.just_me === 1 ? "you can add" : "you and your guests can add";
   return (
     <div class="sharecard" id="not-started">
       <h2 class="section-label">Not started yet</h2>
       <p class="lead">{startWords(event)}</p>
       <p class="note">
-        Until the day before, {whoAdds} up to {TRY_OUT_PHOTOS} photos in all, to try it out.
+        Until the day before, you and your guests can add up to {TRY_OUT_PHOTOS} photos in all, to try it out.
       </p>
     </div>
   );

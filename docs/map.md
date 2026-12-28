@@ -160,7 +160,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/drawings/door.tsx`: the door in the landing page's demo of who gets in, with a guest and a stranger.
 - `src/features/demo/drawings/scenes.tsx`: the table, party and confetti backgrounds on the landing page.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
-- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the "Photos I'm in" tab for a guest who has just given their name.
+- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, the "Photos I'm in" tab for a guest who has just given their name, and which events ask for a name first.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
 - `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, and the "Photos I'm in" tab with its selfie sheet.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
@@ -233,7 +233,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events, with its styles.
-- `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, and the choice between a company the host belongs to and a personal event.
+- `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, the switch that lets guests add photos, and the choice between a company the host belongs to and a personal event.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and the note after an event is deleted.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
@@ -405,7 +405,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_direct-upload.ts`: reading the server's answers to an upload straight to R2, and how much of its files has been sent.
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/features/event-page/client/dom/unsent-item.ts`: a photo in the grid that isn't shared yet, and its tile's look.
-- `src/features/event-page/client/dom/pick-files.ts`: hands each batch of picked files to the upload queue.
+- `src/features/event-page/client/dom/pick-files.ts`: hands each batch of picked files, or a picked folder's photos, to the upload queue.
+- `src/features/event-page/client/_folder-photos.ts`: which files in a folder are photos, what the page says about the ones it skips, and listing a dropped folder to its end.
+- `src/features/event-page/client/dom/folder-files.ts`: reads the files in dropped folders and the folders inside them, and says what was skipped.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets and new-photo checks.
@@ -428,10 +430,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
 - `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
-- `src/features/event-page/client/dom/kept-files.ts`: keeps unsent photos on the phone, and reads them back after a reload.
+- `src/features/event-page/client/_kept-files.ts`: keeps unsent photos on the phone, saving one at a time, and reads them back after a reload.
 - `src/features/event-page/client/dom/name-sheet.ts`: the sheet that asks for the guest's name, and tells the rest of the page once it has it.
-- `src/features/event-page/client/dom/photo-picker.ts`: the shutter and camera buttons, and which picker each opens after the album and name sheets.
-- `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping or pasting them onto the guest page.
+- `src/features/event-page/client/dom/photo-picker.ts`: the shutter, camera and folder buttons, and which picker each opens after the album and name sheets.
+- `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping them, or folders of them, onto the guest page, or pasting them.
 - `src/features/event-page/client/dom/filter-sheet.ts`: the filter sheet: moving through the choices with the arrow keys, and changing the grid when it closes.
 - `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
 - `src/features/event-page/client/dom/report-failure.ts`: tells the host's stats that a photo didn't upload, once per photo.

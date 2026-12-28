@@ -204,19 +204,24 @@ describe("the Photos I'm in tab on the event page", () => {
     expect(named).not.toContain("found-later");
   });
 
-  it("never comes to a page whose host turned it off, or a Just me event", async () => {
-    for (const [token, faces, justMe] of [["c".repeat(32), false, false], ["d".repeat(32), true, true]] as const) {
-      await makeEvent(token, faces, justMe);
+  it("never comes to a page whose host turned it off, whoever adds the photos", async () => {
+    for (const [token, justMe] of [["c".repeat(32), false], ["d".repeat(32), true]] as const) {
+      await makeEvent(token, false, justMe);
       const cookie = `guest_id_${token}=${GID}`;
       expect(await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text()).not.toContain("found-later");
       expect((await exports.default.fetch(`${ORIGIN}/e/${token}/faces`, { headers: { cookie: `guest_name=Bob; ${cookie}` } })).status).toBe(404);
     }
   });
 
-  it("is left out on a Just me event, where guests see only their own photos", async () => {
+  it("is there without a name when only the photographer adds photos, as nothing else asks for one", async () => {
     const token = "3".repeat(32);
     await makeEvent(token, true, true);
-    expect(await page(token)).not.toContain('id="found-tab"');
+    const cookie = `guest_id_${token}=${GID}`;
+    const html = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
+    expect(html).toContain('id="found-tab"');
+    expect(html).toContain('id="selfie-sheet"');
+    expect(html).not.toContain("found-later");
+    expect((await exports.default.fetch(`${ORIGIN}/e/${token}/faces`, { headers: { cookie } })).status).toBe(200);
   });
 
   it("tells the tab's script which event it is in and whether the guest opted in, and keeps what the phone saved", async () => {
@@ -235,9 +240,11 @@ describe("the Photos I'm in tab on the event page", () => {
     expect((await page(token)).match(FORGET)?.[1]).toBe(String(id));
   });
 
-  it("deletes what the phone kept on a Just me event, where the tab isn't shown", async () => {
+  it("deletes what the phone kept only once it is off when the photographer adds the photos", async () => {
     const token = "7".repeat(32);
     const id = await makeEvent(token, true, true);
+    expect(await page(token)).not.toMatch(FORGET);
+    await env.DB.prepare("UPDATE events SET faces_enabled = 0 WHERE id = ?").bind(id).run();
     expect((await page(token)).match(FORGET)?.[1]).toBe(String(id));
   });
 

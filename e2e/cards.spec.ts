@@ -16,6 +16,7 @@ async function hostOnCardsPage(browser: import("@playwright/test").Browser, name
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`${name} ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("link", { name: "Print kit" }).click();
   return host;

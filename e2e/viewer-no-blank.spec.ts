@@ -21,6 +21,7 @@ test("stepping through photos never shows the centre image blank", async ({ brow
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Blank party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

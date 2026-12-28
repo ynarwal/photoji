@@ -69,7 +69,7 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
   if ("error" in dates) return refuse(dates.error, dates.field);
   if (site === "refused") return refuse("You’re not a member of that company, so the event can only be personal.", "site");
 
-  const id = await insertEvent(env, email, name, dates, form.get("mode") === "just-me", site);
+  const id = await insertEvent(env, email, name, dates, form.get("mode") === "everyone", site);
   const flash = `event_created=1; Path=/host/events/${id}; Max-Age=60; Secure; SameSite=Lax`;
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}`, "set-cookie": flash } });
 }

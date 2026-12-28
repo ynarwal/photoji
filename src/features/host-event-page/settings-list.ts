@@ -123,9 +123,9 @@ function reactionsSetting(event: OwnedEvent): Setting {
 }
 
 function justMeSetting(event: OwnedEvent): Setting {
-  const isOn = event.just_me === 1;
-  const words = { title: "Just me", hint: "Stop guests adding photos. They can still see and download them." };
-  return { ...words, sheet: "just-me-sheet", icon: PERSON_ICON, value: onOff(isOn), edit: { in: "more", group: "join", switches: [{ ...words, path: "just-me", field: "just_me", isOn }] } };
+  const isOn = event.just_me !== 1;
+  const words = { title: "Let guests add photos", hint: "Guests upload from their camera roll. Off, only you add photos." };
+  return { ...words, sheet: "just-me-sheet", icon: PERSON_ICON, value: onOff(isOn), edit: { in: "more", group: "join", switches: [{ ...words, path: "just-me", field: "guests_add", isOn }] } };
 }
 
 const DANGER: Setting[] = [

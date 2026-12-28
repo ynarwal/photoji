@@ -38,7 +38,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     },
     questions: [
       ["Can grandparents use it?", "Yes: they point their phone’s camera at the code on the table and type their name. There’s nothing to download or remember."],
-      ["Does it work for trips or birthdays?", "Yes, anything with a group of people and a lot of phones. Turn on Just me to share only your own photos: only you can add them, and everyone with the link can view, download, like and comment."],
+      ["Does it work for trips or birthdays?", "Yes, anything with a group of people and a lot of phones. Only you add photos unless you turn on Let guests add photos, and everyone with the link can view, download, like and comment."],
     ],
   },
   birthday: {
@@ -227,7 +227,7 @@ export function questions(currency: Currency): string[][] {
     ["Who can see the photos?", "Only people with the event’s link, and on a paid event you can add a password, or make it invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
     ["Can I approve photos first?", "Yes, on a paid event: turn on approval and nothing appears until you’ve seen it. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
     ["Do I get the original files?", "Yes: downloads are the file the guest added, and iPhone HEIC photos are saved as full-size JPEGs so they open everywhere. Take every photo in one zip, or just the ones you like."],
-    ["Can guests find photos they’re in?", "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in."],
+    ["Can guests find photos they’re in?", "Yes, unless the host turns it off. Each guest takes a selfie, and their own phone finds the photos they’re in."],
     ["Can I set it up early?", "Yes, up to two years ahead: the days an event is kept only start after its last day."],
     ["How long are photos kept?", `A free event and its photos are deleted ${FREE_KEPT_DAYS} days after its last day, and a paid event after ${PAID_KEPT_DAYS} days. The host gets warning emails first, with a link to download every photo as a zip, and can extend a paid event once by ${EXTENSION_DAYS} days.`],
     ["What if wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],

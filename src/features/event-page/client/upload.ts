@@ -6,7 +6,8 @@ import { cantOpenMessage, refusalMessage } from "./_refusal";
 import { createReadyPhotos, isReady, NOT_READY } from "./_ready-photos";
 import { setUpPickFiles } from "./dom/pick-files";
 import type { UploadState } from "./_tile-state";
-import { createKeptFiles } from "./dom/kept-files";
+import { createKeptFiles } from "./_kept-files";
+import { createUnsentStore } from "./dom/unsent-store";
 import { readPhotoDetails } from "./_exif";
 import { createWakeLock } from "./_wake-lock";
 import { createUploadStatus } from "./_upload-status";
@@ -46,7 +47,9 @@ const slots = createUploadSlots();
 
 function retryAllFailed(): void {
   if (unsent.some((i) => i.needsName)) asksForName();
-  for (const item of unsent.filter((i) => i.state === "failed" && !i.final && !i.needsName)) retryByHand(item);
+  const retried = unsent.filter((i) => i.state === "failed" && !i.final && !i.needsName);
+  for (const item of retried) item.isReported = false;
+  retryItems(retried);
 }
 
 const renderStatus = createUploadStatus({
@@ -75,7 +78,7 @@ function showStatus(): void {
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
-const kept = createKeptFiles(token, unsent);
+const kept = createKeptFiles({ store: createUnsentStore(token), token, unsent });
 
 function addUnsent(picked: Picked): Item {
   const item = createItem(picked);
@@ -167,11 +170,13 @@ function handleFailure(item: Item, err: UploadError): void {
   const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
   if (canRetry) scheduleRetry(item);
   else giveUp(item, err.message, err.final);
-  for (const other of heldBack(err, unsent)) {
+  const held = heldBack(err, unsent);
+  for (const other of held) {
     clearTimeout(other.timer);
     Object.assign(other, refusal, { isReported: true });
-    giveUp(other, err.message, false);
+    stopTrying(other, err.message, false);
   }
+  if (held.length > 0) showStatus();
 }
 
 function scheduleRetry(item: Item): void {
@@ -187,15 +192,19 @@ function scheduleRetry(item: Item): void {
 }
 
 function giveUp(item: Item, reason: string, final: boolean | undefined): void {
+  stopTrying(item, reason, final);
+  showStatus();
+}
+
+function stopTrying(item: Item, reason: string, final: boolean | undefined): void {
   item.reason = reason;
   item.final = Boolean(final);
   setState(item, "failed");
   if (item.final) blocked++;
   else failed++;
-  showStatus();
   if (item.limited) {
     item.timer = window.setTimeout(() => {
-      if (item.state === "failed") retryItem(item);
+      if (item.state === "failed") retryItems([item]);
     }, LIMIT_RETRY_MS);
   }
   if (!item.isReported) void reportFailure(token, item);
@@ -219,13 +228,15 @@ function finishUnsent(item: Item, saved: Saved): void {
   showStatus();
 }
 
-function retryItem(item: Item): void {
-  clearTimeout(item.timer);
-  failed--;
-  item.attempts = 0;
-  showProgress(item, 0);
-  setState(item, "waiting");
-  showStatus();
+function retryItems(items: Item[]): void {
+  for (const item of items) {
+    clearTimeout(item.timer);
+    failed--;
+    item.attempts = 0;
+    showProgress(item, 0);
+    setState(item, "waiting");
+  }
+  if (items.length > 0) showStatus();
   pump();
 }
 
@@ -252,7 +263,7 @@ function retryByHand(item: Item): void {
     return;
   }
   item.isReported = false;
-  retryItem(item);
+  retryItems([item]);
 }
 
 const unsentSheet = createUnsentSheet<Item>({
@@ -274,8 +285,7 @@ function retryNow(): void {
     clearTimeout(item.timer);
     setState(item, "waiting");
   }
-  for (const item of unsent.filter(startsAgain)) retryItem(item);
-  pump();
+  retryItems(unsent.filter(startsAgain));
 }
 window.addEventListener("online", () => {
   isConnectionLost = false;

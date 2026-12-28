@@ -1,6 +1,8 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { LAPTOP_SCREEN } from "../src/features/event-page/short-screen";
+import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
@@ -47,6 +49,24 @@ it("has the visible words in the button's spoken name, on real and sample events
     const words = /class="add-label">([^<]*)</.exec(button)![1]!;
     expect(/aria-label="([^"]*)"/.exec(button)![1]).toContain(words);
   }
+});
+
+it("offers a whole folder to the host only, not to a guest or in the host's guest preview", async () => {
+  const token = "a".repeat(32);
+  await addEvent(token);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("s-folder"));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, 'h@example.com', ?)").bind(hash, Date.now() + 3600_000).run();
+  const page = async (path: string, cookie: string) => (await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } })).text();
+  expect(await page(`/e/${token}`, "session=s-folder")).toMatch(/<button type="button" id="add-folder"[^>]*>.*Add a folder/s);
+  expect(await page(`/e/${token}?preview=1`, "session=s-folder")).not.toContain('id="add-folder"');
+  expect(await page(`/e/${token}`, "guest_name=Ann")).not.toContain('id="add-folder"');
+});
+
+it("shows the folder button only on a computer, since phones can't pick a folder", () => {
+  const [everywhere, onLaptops] = EVENT_PAGE_CSS.split("\n").filter((line) => line.includes("#add-folder"));
+  expect(everywhere).toBe("body.event #add-folder { display: none; }");
+  expect(onLaptops).toContain(`@media ${LAPTOP_SCREEN} { body.event #add-folder { display: flex;`);
 });
 
 it("hides the words along with the button when only the host adds photos", async () => {

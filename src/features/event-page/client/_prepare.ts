@@ -36,7 +36,9 @@ export function displayLongSide(size: { width: number; height: number }): number
   return Math.min(DISPLAY_MAX_SIDE, Math.max(DISPLAY_SIZE, sideForArea));
 }
 
-export function isHeic(file: File): boolean {
+export type NamedFile = Pick<File, "name" | "type">;
+
+export function isHeic(file: NamedFile): boolean {
   return /^image\/hei[cf]$/.test(file.type) || /\.hei[cf]$/i.test(file.name);
 }
 

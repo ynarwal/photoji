@@ -86,7 +86,7 @@ function NewEventPage({ error, field, values, sites }: NewEventForm) {
               {siteError}
             </p>
           ) : null}
-          <ModeChoice />
+          <GuestUploadsSwitch />
           <button type="submit">Create event</button>
         </form>
       </HostMain>
@@ -131,19 +131,15 @@ function SiteChoice({ sites, selected, hasError = false }: { sites: Company[]; s
   );
 }
 
-function ModeChoice() {
+function GuestUploadsSwitch() {
   return (
-    <fieldset class="mode">
-      <legend>Who can add photos?</legend>
-      <label>
-        <input type="radio" name="mode" value="everyone" checked /> Everyone can add photos
-        <span class="note">Guests open the link and upload their own.</span>
+    <div class="guest-uploads">
+      <label class="switch-row">
+        <span>Let guests add photos</span>
+        <input type="checkbox" role="switch" name="mode" value="everyone" aria-describedby="guest-uploads-note" />
       </label>
-      <label>
-        <input type="radio" name="mode" value="just-me" /> Just me
-        <span class="note">Only you add photos. Everyone with the link can view, like and comment.</span>
-      </label>
-    </fieldset>
+      <p id="guest-uploads-note" class="note">Off, only you add photos and guests find the ones they’re in. You can change this later.</p>
+    </div>
   );
 }
 
@@ -165,7 +161,7 @@ export function NewEventSheet({ sites }: { sites: Company[] }) {
           Ends on (optional) <input type="date" name="end_date" autocomplete="off" />
         </label>
         <SiteChoice sites={sites} selected={firstChoice(sites)} />
-        <ModeChoice />
+        <GuestUploadsSwitch />
         <button type="submit">Create event</button>
         <button type="button" class="secondary cancel">
           Cancel
