@@ -546,7 +546,6 @@ async function addUploadedPhoto(id: string, tile: HTMLElement, preview: string):
   refreshOnce();
 }
 let refreshTimer = 0;
-// Tiles arrive in batches, and one refresh does for all of them.
 function refreshOnce(): void {
   clearTimeout(refreshTimer);
   refreshTimer = window.setTimeout(() => {

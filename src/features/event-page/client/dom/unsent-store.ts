@@ -28,7 +28,6 @@ export function isReadable(file: Blob): Promise<boolean> {
 export function createUnsentStore(token: string) {
   const unsentDb = openUnsentDb();
 
-  // Rejects only when the browser has no room left.
   async function writeOrRunOut<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
     const db = await unsentDb;
     if (!db) return undefined;

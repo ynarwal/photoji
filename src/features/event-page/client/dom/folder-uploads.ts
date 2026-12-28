@@ -19,7 +19,6 @@ type Queue = {
   hasLostName(): boolean;
 };
 
-// Another tab may be uploading the folder already. Whichever page has it keeps it until the page closes.
 function claim({ id }: Folder): Promise<boolean> {
   return new Promise((resolve) => {
     void navigator.locks.request(`photoji-folder-${id}`, { ifAvailable: true }, (lock) => {
@@ -29,7 +28,6 @@ function claim({ id }: Folder): Promise<boolean> {
   });
 }
 
-// Folders whose uploads carry on after the page is closed. The browser keeps a link to the folder and a list of what was sent, never the photos.
 export function setUpFolderUploads({ token, add, hasLostName }: Queue) {
   const store = createFolderStore(token);
   const sent = new Map<string, string>();
@@ -137,7 +135,6 @@ export function setUpFolderUploads({ token, add, hasLostName }: Queue) {
     return sent.has(fileKey(file));
   }
 
-  // The photos of a batch that still have to be sent. One the host has since deleted from the event is sent again.
   async function notUploaded(files: File[], album: string): Promise<File[]> {
     if (!files.some(isSent)) return files;
     const listing = await fetchListing(token, "");
@@ -150,7 +147,6 @@ export function setUpFolderUploads({ token, add, hasLostName }: Queue) {
     return fresh;
   }
 
-  // Sent, or taken out of the queue, which leaves no photo id.
   function photoDone(file: File, photoId: string): void {
     const key = fileKey(file);
     sent.set(key, photoId);

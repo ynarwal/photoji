@@ -6,7 +6,6 @@ const TAIL_BYTES = 16;
 const LONG_SIDE = 6000;
 const SHORT_SIDE = 4000;
 
-// A 24 megapixel JPEG with enough detail that decoding it costs what a camera's photo does.
 async function cameraPhoto(page: Page, [width, height]: [number, number]): Promise<Buffer> {
   const base64 = await page.evaluate(
     async ([width, height]) => {
@@ -34,7 +33,6 @@ async function cameraPhoto(page: Page, [width, height]: [number, number]): Promi
   return Buffer.from(base64, "base64");
 }
 
-// Real files on disk. Each is one JPEG, a hole up to the wanted size, and a tail of its own, so 2,000 of 10 MB take far less room than 20 GB but read back whole.
 export async function makePhotoFolder(page: Page, folder: string, { count, bytes }: { count: number; bytes: number }): Promise<number> {
   const isSmall = bytes < 1024 * 1024;
   const jpeg = await cameraPhoto(page, isSmall ? [1200, 800] : [LONG_SIDE, SHORT_SIDE]);

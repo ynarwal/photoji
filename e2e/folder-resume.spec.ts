@@ -13,7 +13,6 @@ test.use({ viewport: LAPTOP });
 type Answer = "granted" | "denied";
 type FolderAccess = { folderAnswer: Answer; isFolderTaken?: boolean };
 
-// Playwright can't work the browser's folder picker or its question, so a private folder of the page's own stands in for the photographer's. Permission lasts until the page closes, as in Chrome.
 function standInForPicker(isRemembered: boolean): void {
   const isBlankPage = !isSecureContext;
   if (isBlankPage) return;
@@ -81,7 +80,6 @@ function copiesKept(page: Page): Promise<number> {
   });
 }
 
-// Lets some photos through and loses the rest, so the page can be closed halfway.
 async function uploadSome(host: Page, path: string, sent: number): Promise<void> {
   let uploads = 0;
   await host.route("**/photos", (route) => {
@@ -95,7 +93,6 @@ async function uploadSome(host: Page, path: string, sent: number): Promise<void>
   await expect(host.locator("#grid button.open")).toHaveCount(sent);
 }
 
-// A request Playwright holds is let through when its page closes, so the page goes offline first.
 async function closeAndOpenAgain(host: Page, path: string): Promise<Page> {
   const context = host.context();
   await context.setOffline(true);

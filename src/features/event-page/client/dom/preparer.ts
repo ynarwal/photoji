@@ -21,7 +21,6 @@ function readImageSize(file: Blob): Promise<{ width: number; height: number } | 
 
 const loadHeic = createHeicLoader((url) => import(/* @vite-ignore */ url));
 
-// Uses up to `workers` workers side by side. A worker starts on first use.
 export function createPreparer(prepareWorkerUrl: string, heicUrl: string, workers: number): (file: File) => Promise<Prepared> {
   const browserTools: Tools = {
     createBitmap: (source, resize) =>

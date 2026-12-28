@@ -22,7 +22,6 @@ function openFolderDb(): Promise<IDBDatabase | null> {
   });
 }
 
-// Remembers which folders are still uploading and which photos this browser has sent. Never the photos themselves.
 export function createFolderStore(token: string) {
   const opened = openFolderDb();
 

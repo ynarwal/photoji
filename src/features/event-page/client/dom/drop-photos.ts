@@ -22,7 +22,6 @@ export function setUpDropPhotos({ shutter, hint, addPhotos, addFolder }: DropHos
     return dragAction({ types: e.dataTransfer?.types ?? [], startedHere, canAdd: canAdd() });
   }
 
-  // A folder the browser gives a handle for carries on after the page is closed. Elsewhere its files are read out one by one.
   async function addDropped(entries: FileSystemEntry[], dropped: Promise<FileSystemHandle | null>[]): Promise<void> {
     const folders = (await Promise.all(dropped)).filter(isFolderHandle);
     const hasEveryFolder = folders.length === entries.filter((entry) => entry.isDirectory).length;

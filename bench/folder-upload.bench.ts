@@ -1,6 +1,3 @@
-// How long a photographer's folder takes, and what the browser spends on it. Run one case in Docker:
-//   node scripts/e2e-in-docker.ts --config=playwright.bench.config.ts -g "2,000 photos of 10 MB"
-// The tables are in the log the script names. Runs on two branches compare as long as they share this folder.
 import { execFileSync } from "node:child_process";
 import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
 import { hostEvent } from "../e2e/host-event";
@@ -59,7 +56,6 @@ async function dropFolder(page: Page, cdp: CDPSession, folder: string): Promise<
   }
 }
 
-// Safari and Firefox can only pick a folder as a list of files.
 async function pickFolder(page: Page, folder: string): Promise<void> {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Add a folder" }).click();
@@ -115,7 +111,6 @@ function report(title: string, marks: Marks, samples: Sample[], standIn: StandIn
   console.table(rows);
 }
 
-// A profile on disk, as a photographer has. The windows Playwright opens by default are private ones, which keep storage in memory and allow little of it.
 async function ownProfile(folder: string, cookies: Parameters<BrowserContext["addCookies"]>[0]): Promise<BrowserContext> {
   const profile = await chromium.launchPersistentContext(folder, { channel: "chromium", viewport: LAPTOP });
   await profile.addCookies(cookies);

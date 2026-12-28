@@ -553,7 +553,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 
 ## bench/
 
-- `bench/folder-upload.bench.ts`: how long a photographer's folder takes, and what the browser spends on it. Its first lines say how to run it in Docker. CI doesn't run it.
+- `bench/folder-upload.bench.ts`: how long a photographer's folder takes, and what the browser spends on it. Run one case in Docker with `node scripts/e2e-in-docker.ts --config=playwright.bench.config.ts -g "2,000 photos of 10 MB"`; the tables are in the log the script names. CI doesn't run it.
 - `bench/photo-folder.ts`: makes the folder, with any number of photos of any size.
 - `bench/stand-in.ts`: a server between the page and the real one that can swallow uploads, and slow them to a given connection.
 

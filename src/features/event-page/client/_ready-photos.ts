@@ -14,7 +14,6 @@ export const NOT_READY: Readiness = { prepared: null, prepareFailure: null, know
 
 const MOST_AT_ONCE = 4;
 
-// A phone makes one photo's copies at a time, because each full-size photo takes about 100 MB of memory while it is open.
 export function preparedAtOnce({ cores, hasMouse }: { cores: number; hasMouse: boolean }): number {
   if (!hasMouse) return 1;
   return Math.min(MOST_AT_ONCE, Math.max(1, Math.floor(cores / 2)));

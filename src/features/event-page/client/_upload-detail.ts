@@ -1,7 +1,5 @@
-// The line under the upload status that tells a photographer where a big upload stands and whether the page can be closed.
 import type { Counts } from "./_upload-status";
 
-// What happens to the photos left if the page closes: "continue" carries on after a press of Continue, "by itself" when the page opens, and "stay" not at all.
 export type AfterClosing = "continue" | "by itself" | "stay";
 
 export const DETAIL_FROM = 20;

@@ -3,7 +3,6 @@ import { mapFewAtATime } from "../_few-at-a-time";
 type ReadOnly = { mode: "read" };
 type PickedFolder = { handle: FileSystemDirectoryHandle; album: string };
 
-// Only Chrome, Edge and other Chromium browsers on a computer have these, so TypeScript's own types leave them out.
 declare global {
   interface Window {
     showDirectoryPicker?(options: ReadOnly & { id: string }): Promise<FileSystemDirectoryHandle>;
@@ -27,7 +26,6 @@ export function canPickFolderHandle(): boolean {
   return typeof window.showDirectoryPicker === "function";
 }
 
-// Null when the photographer closes the picker without choosing.
 export async function pickFolderHandle(): Promise<FileSystemDirectoryHandle | null> {
   try {
     return (await window.showDirectoryPicker?.({ ...READ_ONLY, id: "photos" })) ?? null;
@@ -48,12 +46,10 @@ export async function mayReadFolder(folder: FileSystemDirectoryHandle): Promise<
   return (await folder.queryPermission?.(READ_ONLY)) === "granted";
 }
 
-// The browser shows its own question, and only straight after a press.
 export async function askToReadFolder(folder: FileSystemDirectoryHandle): Promise<boolean> {
   return (await folder.requestPermission?.(READ_ONLY)) === "granted";
 }
 
-// Must be called while the drop is being handled: the browser empties the list right after.
 export function droppedHandles(items: DataTransferItemList): Promise<FileSystemHandle | null>[] {
   return [...items].filter((item) => item.kind === "file").map((item) => item.getAsFileSystemHandle?.().catch(() => null) ?? Promise.resolve(null));
 }

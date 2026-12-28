@@ -26,7 +26,6 @@ function photographerEvent(browser: Parameters<typeof hostEvent>[0], name: strin
   return hostEvent(browser, { name, settings: PHOTOS_ONLY_FROM_HOST, viewport: LAPTOP });
 }
 
-// Safari and Firefox can't open a folder again later, so there it is picked like any other files. e2e/folder-resume.spec.ts covers Chrome's way.
 async function pickLikeSafari(host: Page): Promise<void> {
   await host.addInitScript(() => Reflect.deleteProperty(window, "showDirectoryPicker"));
 }

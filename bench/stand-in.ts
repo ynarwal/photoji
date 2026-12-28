@@ -8,7 +8,6 @@ type Tile = { id: string; html: string; thumb: Buffer };
 
 export type StandIn = { url: string; uploadMs: number[]; receivedBytes(): number; close(): void };
 
-// Reads the body no faster than the connection allows, which every upload shares.
 function createConnection(megabitsPerSecond: number) {
   const bytesPerMs = (megabitsPerSecond * 1000) / 8;
   let busyUntil = 0;
@@ -25,7 +24,6 @@ function createConnection(megabitsPerSecond: number) {
   };
 }
 
-// Sits between the page and the real server and times every upload. Unless the photos go to the real server, it takes them in and answers itself, so only the browser's own speed is left.
 export async function startStandIn(target: URL, photos: Photos, tile: Tile, megabitsPerSecond = Infinity): Promise<StandIn> {
   const drain = createConnection(megabitsPerSecond);
   const uploadMs: number[] = [];

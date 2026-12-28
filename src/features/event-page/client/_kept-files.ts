@@ -2,7 +2,6 @@ import type { Prepared } from "./_prepare";
 import type { UnsentEntry } from "./_unsent";
 
 type Store<Id> = {
-  // Rejects when the browser has no room for it.
   saveUnsent(file: File, album: string): Promise<Id | undefined>;
   saveCopies(id: Id, prepared: Prepared): void;
   readCopies(id: Id | undefined): Promise<Prepared | null>;
@@ -12,7 +11,6 @@ type Store<Id> = {
 type Unsent<Id> = { id: Id | undefined; file: File; album: string; prepared: Prepared | null };
 type Options<Id, Item> = { store: Store<Id>; token: string; unsent: Item[]; onCantKeepAll?: () => void };
 
-// A wedding's originals are 20 GB or more. Copying them all would fill the photographer's disk, so only the next ones to send are kept.
 export const KEPT_MAX_BYTES = 2 * 1024 ** 3;
 
 // Photos the phone keeps until they are sent, so they survive a reload.

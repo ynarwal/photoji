@@ -45,7 +45,6 @@ export async function fetchTiles(ids: string[]): Promise<Map<string, HTMLElement
 
 const FIRST_RETRY_MS = 15_000;
 const LONGEST_RETRY_MS = 120_000;
-// Every tile added on its own lays the whole grid out again, which halved the speed of a 2,000-photo upload by its end.
 const fetchTileInBatch = createGatherer(fetchTiles, { gapMs: 500, most: 50 });
 export async function fetchTileUntilShown(id: string, isShown: (id: string) => boolean): Promise<HTMLElement | undefined> {
   for (let waitMs = FIRST_RETRY_MS; !isShown(id); waitMs = Math.min(waitMs * 2, LONGEST_RETRY_MS)) {

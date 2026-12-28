@@ -1,4 +1,3 @@
-// Puts requests for single things together. The first goes at once, and any that come in the next `gapMs` share one.
 export function createGatherer<T>(load: (ids: string[]) => Promise<T>, { gapMs, most }: { gapMs: number; most: number }): (id: string) => Promise<T> {
   type Waiting = { id: string; resolve(found: T): void; reject(error: unknown): void };
   const waiting: Waiting[] = [];

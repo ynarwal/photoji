@@ -24,7 +24,6 @@ export type Item = Readiness & {
   notStarted?: boolean;
   isReported?: boolean;
   needsName?: boolean;
-  // The browser can read it again from the photographer's own folder after a reload, so no copy of it is kept.
   isInKeptFolder: boolean;
 };
 
