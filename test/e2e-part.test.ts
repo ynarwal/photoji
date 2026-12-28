@@ -4,12 +4,13 @@ import PLAYWRIGHT_CONFIG from "../playwright.config.ts?raw";
 import { WORKERS, dealSpecs, finishSeconds, parsePart, secondsOf, specsIn } from "../scripts/e2e-part";
 
 const SPECS = Object.keys(import.meta.glob("../e2e/**/*.spec.ts", { query: "?raw" })).map((path) => path.replace("../", ""));
-const PARTS = Array.from({ length: 13 }, (_, index) => specsIn({ number: index + 1, of: 13 }, SPECS));
+const PARTS = dealSpecs(13, SPECS);
 
 describe("splitting the end-to-end specs between the runners", () => {
   it("runs every spec on exactly one runner", () => {
     expect(SPECS.length).toBeGreaterThan(200);
     expect(PARTS.flat().sort()).toEqual([...SPECS].sort());
+    expect(specsIn({ number: 3, of: 13 }, SPECS)).toEqual(PARTS[2]);
   });
 
   it("gives the runners as many specs as each other, to within one", () => {
