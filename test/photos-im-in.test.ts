@@ -22,7 +22,7 @@ describe("what the Photos I'm in tab decides", () => {
   });
 
   it.each([
-    [{ hasKeyId: true, hasKey: false, unprepared: 40, total: 40 }, "This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Scan the event’s QR code to make it fast."],
+    [{ hasKeyId: true, hasKey: false, unprepared: 40, total: 40 }, "This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Ask the host for the event’s full link to make it fast."],
     [{ hasKeyId: true, hasKey: true, unprepared: 40, total: 40 }, "The photographer’s browser hasn’t got these photos ready yet, so your phone looks through them itself. That is slower."],
     [{ hasKeyId: true, hasKey: true, unprepared: 3, total: 40 }, "3 photos aren’t ready for the fast search yet, so your phone looks through them itself."],
     [{ hasKeyId: true, hasKey: true, unprepared: 1, total: 40 }, "1 photo isn’t ready for the fast search yet, so your phone looks through it itself."],

@@ -145,7 +145,7 @@ test("a guest whose link lost its last part still finds their photos, and is tol
   });
   await phone.reload();
   await takeSelfie(phone, PNG);
-  await expect(phone.locator("#found-slow")).toHaveText("This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Scan the event’s QR code to make it fast.");
+  await expect(phone.locator("#found-slow")).toHaveText("This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Ask the host for the event’s full link to make it fast.");
   release();
   await expect(phone.locator("#found-progress")).toHaveText("Checked 2 of 2");
   await expect(phone.locator("#found-grid button.open")).toHaveAttribute("data-id", mine);

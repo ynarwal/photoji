@@ -76,6 +76,6 @@ Then 77 faces from the same photos, cropped so each fills more of the frame. At 
 
 - **A second device** shows a note that it has no key. It can't add face data, and its links and QR codes don't carry the key, until the full link is pasted there. A company site's address needs this too, since the host pages live on the main site.
 - **A lost key can't be replaced.** If the host clears their browser and nobody has the full link or a printed QR code, new photos fall back to the slow search. Turning the feature off and on again keeps the old key id.
-- **A link without the key** still works. The phone looks through the photos itself, as before, and the tab says why it is slow. The links in our emails never carry the key, because the server writes them.
+- **A link without the key** still works. The phone looks through the photos itself, as before, and the tab says why it is slow. The links in our emails never carry the key, because the server writes them, and neither do QR codes printed before December 2026.
 - **Whoever has the full link has the key.** That includes the chat app it was sent through. They still need access to the event to get the records.
 - **Safari** deletes a site's storage after a week without a visit, and an app added to the iPhone home screen has storage of its own. Opening the full link or scanning the code again brings the key back.
