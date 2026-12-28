@@ -43,14 +43,18 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
-      - name: "Measure: all of src, then PR 5's files, twice"
+      - name: "Measure: PR 5's files, then all of src, twice"
         run: |
-          nproc
+          measure() {
+            name=$1; shift; out="$RUNNER_TEMP/out.txt"; start=$(date +%s)
+            code=0; "$@" > "$out" 2>&1 || code=$?
+            echo "MEASURE $name $(( $(date +%s) - start ))s exit=$code $(grep -a Duration "$out" || true)"
+            grep -aE 'FAIL|Error:|AssertionError' "$out" | head -20 || true
+            node scripts/untested-changes.ts --base 5a47fb8 || true
+          }
           for round in 1 2; do
-            start=$(date +%s); npx vitest run --coverage > full.txt 2>&1; echo "MEASURE full coverage $(( $(date +%s) - start ))s $(grep -a Duration full.txt)"
-            node scripts/untested-changes.ts --base 5a47fb8
-            start=$(date +%s); node scripts/unit-tests.ts --base 5a47fb8 > narrow.txt 2>&1; echo "MEASURE narrow coverage $(( $(date +%s) - start ))s $(grep -a Duration narrow.txt)"
-            node scripts/untested-changes.ts --base 5a47fb8
+            measure narrow node scripts/unit-tests.ts --base 5a47fb8
+            measure full npx vitest run --coverage
           done
 
   test-against-main:
