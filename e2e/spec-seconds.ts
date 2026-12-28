@@ -61,6 +61,7 @@ export const SPEC_SECONDS: Record<string, number> = {
   "e2e/event-days.spec.ts": 2.3,
   "e2e/event-start.spec.ts": 5.6,
   "e2e/expiry-banner.spec.ts": 0.5,
+  "e2e/fast-face-search.spec.ts": 17,
   "e2e/feedback.spec.ts": 1.7,
   "e2e/filter-sheet.spec.ts": 7.0,
   "e2e/first-upload.spec.ts": 2.3,
