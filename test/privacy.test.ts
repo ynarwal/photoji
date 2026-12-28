@@ -58,10 +58,22 @@ describe("privacy page", () => {
   });
 
   it("says what the phone keeps for Photos I'm in, and when it is deleted", async () => {
-    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    const page = (await (await exports.default.fetch("https://example.com/privacy")).text()).replace(/\s+/g, " ");
     expect(page).toContain("the phone keeps the numbers that describe the guest’s own face and which photos it has checked and found, for that event only");
-    expect(page).toContain("It never keeps the selfie or anyone else’s face.");
-    expect(page).toContain("if the host turns it off, the phone deletes it on the next visit");
+    expect(page).toContain("It never keeps the selfie. The browser may keep a copy of the locked lists, and the key");
+    expect(page).toContain("If the host turns it off, we delete the event’s face data straight away, and the phone deletes what it kept on the next visit.");
+  });
+
+  it("says we store face data we cannot read, whose faces are in it, and what that does not protect against", async () => {
+    const page = (await (await exports.default.fetch("https://example.com/privacy")).text()).replace(/\s+/g, " ");
+    expect(page.split("<h2>What we store</h2>")[1]?.split("</ul>")[0]).toContain("Face data for the photos, locked so that we cannot read it");
+    expect(page).toContain("we store face data we cannot read");
+    expect(page).toContain("The selfie never leaves your phone");
+    expect(page).toContain("including those of people who never use the search");
+    expect(page).toContain("Anyone with the full link has the key");
+    expect(page).toContain("It would not protect it if we changed this site’s own code to send us the key");
+    expect(page).toContain("A photo’s face data is also deleted with the photo, and all of it with the event.");
+    expect(page).toContain("Locked lists we deleted can still be recovered from our database’s backups for up to 30 days.");
   });
 
   it("shows the site wordmark in its header, before the title", async () => {

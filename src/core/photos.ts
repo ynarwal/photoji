@@ -2,7 +2,7 @@ export const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/
 export const IMAGE_TYPES = new Set(Object.keys(EXTENSIONS));
 
 // Every table with a photo_id column; deleting a photo or an event clears its rows in each.
-export const PHOTO_TABLES = ["comments", "likes", "guest_likes", "photo_uploaders", "photo_reports"];
+export const PHOTO_TABLES = ["comments", "likes", "guest_likes", "photo_uploaders", "photo_reports", "face_records"];
 
 // Leaves out videos from when events took them, which stay stored until their event expires. The + keeps SQLite from sorting the whole event through the index on this column.
 export const IS_PHOTO_SQL = "+duration_ms IS NULL";

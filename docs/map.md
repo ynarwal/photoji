@@ -41,6 +41,9 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
+- `src/core/qr.ts`: draws a link as a QR code, on the server and in the browser.
+- `src/core/face-key.ts`: what the server may know about an event's face key: how a link's `#k=` looks, where the browser keeps it, and the shape of the key's one-way id.
+- `src/core/face-key-parts.tsx`: the script that moves the key from the address into the browser's storage, the tag that puts it back on the page's links and QR codes, and the note for a host whose browser has no key.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/show-password.ts`: the Show button beside event password fields, for guests and hosts.
@@ -163,6 +166,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, the "Photos I'm in" tab for a guest who has just given their name, and which events ask for a name first.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
 - `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, and the "Photos I'm in" tab with its selfie sheet.
+- `src/features/faces/sealed-photos.ts`: reads the encrypted face records a photographer's browser sends, and the place in the list a guest's phone asks for next.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
 - `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: the selfie sheet, adding a second selfie, the check on the phone and the photos it finds, downloading them, picking up where it stopped, and turning it off.
 - `src/features/faces/client/found-after-name.ts`: brings the "Photos I'm in" tab onto the open page once a new guest gives their name.
@@ -171,6 +175,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
 - `src/features/faces/client/_share-work.ts`: sharing the photos between face workers that run at the same time.
 - `src/features/faces/client/_photos-im-in.ts`: what the "Photos I'm in" tab decides: whether a selfie will do, when a second one can be added and what it leaves to check again, what counts as found, where a found photo goes, what the download button says, and what a saved check has left to check.
+- `src/features/faces/client/_face-records.ts`: encrypts one photo's faces into a record, opens it again, and scores records against the guest's selfies.
+- `src/features/faces/client/_prepare-queue.ts`: works through the photos with no face record and saves them in tens, and what the photographer is told meanwhile.
+- `src/features/faces/client/prepare-faces.ts`: finds the faces in the event's photos in the photographer's browser, after each upload and for photos missed before.
+- `src/features/faces/client/dom/face-records-api.ts`: the requests that fetch and save encrypted face records. It never sees the key.
+- `src/features/faces/client/dom/photo-list.ts`: the event's photos for the guest's check, with their face records when this phone has the key.
+- `src/features/faces/client/dom/scan-on-phone.ts`: checks photos with no usable record on the phone, with two workers.
+- `src/features/faces/client/dom/found-grid.ts`: the tiles of the photos found.
 - `src/features/faces/client/dom/optin.ts`: saving whether the guest uses "Photos I'm in".
 - `src/features/faces/client/dom/check-store.ts`: keeps one event's face check on the phone in IndexedDB: the face numbers of the guest's one or two selfies, the photos checked and the ones found.
 - `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for another tab or a new upload.
@@ -539,6 +550,10 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
 - `src/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
 - `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
+- `src/client/_link-key.ts`: an event's face key: making it, reading it from a full link, adding it to a link, its one-way id, and the cipher made from it.
+- `src/client/event-links.ts`: puts the event's face key on the page's share links, copy buttons and QR codes, makes one for a new event, and takes a pasted link on a browser that has none.
+- `src/client/dom/link-key-store.ts`: keeps an event's face key in the browser, and hands it over only when it matches the event's id for it.
+- `src/client/dom/claim-face-key.ts`: tells the server the one-way id of an event's first face key.
 - `src/client/_strip.ts`: whether a strip swiped sideways has moved on to the next or previous photo.
 - `src/client/dom/strip.ts`: moves on to the next photo once a swipe has carried the strip there and the finger is up.
 - `src/client/dom/tile-order.ts`: the photo before or after another in the grid, and loading more of the grid to find one.
@@ -562,7 +577,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 
 ## bench/
 
-- `bench/folder-upload.bench.ts`: how long a photographer's folder takes, and what the browser spends on it. Run one case in Docker with `node scripts/e2e-in-docker.ts --config=playwright.bench.config.ts -g "2,000 photos of 10 MB"`; the tables are in the log the script names. CI doesn't run it.
+- `bench/folder-upload.bench.ts`: how long a photographer's folder takes, and what the browser spends on it. Run one case in Docker with `node scripts/e2e-in-docker.ts --config=playwright.bench.config.ts -g "2,000 photos of 10 MB, network left out"`, or `-g "with faces"` for face search off and on; the tables are in the log the script names. CI doesn't run it.
 - `bench/photo-folder.ts`: makes the folder, with any number of photos of any size.
 - `bench/stand-in.ts`: a server between the page and the real one that can swallow uploads, and slow them to a given connection.
 

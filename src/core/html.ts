@@ -1,4 +1,4 @@
-import qrcode from "qrcode-generator";
+import { qrMarkup } from "./qr";
 import { raw as honoRaw } from "hono/html";
 import { ALBERT_FONT_PATH, ALUMNI_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
@@ -33,10 +33,7 @@ export const HOST_PAGE_TRANSITION = safeHtml`${PAGE_TRANSITION}<script src="${es
 
 // The text is drawn as the code's squares, never written out.
 export function qrSvg(text: string): SafeHtml {
-  const qr = qrcode(0, "M");
-  qr.addData(text);
-  qr.make();
-  return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }) as SafeHtml;
+  return qrMarkup(text) as SafeHtml;
 }
 
 export const THEME_DARK = "#0f0f0f";

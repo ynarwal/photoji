@@ -78,5 +78,5 @@ async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
   const look = screenLook(event);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint, look);
   const names = await albums.load(env, event.id);
-  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums: names, logoSrc: companyLogoUrl(event) });
+  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, keyedEvent: event, hint, samplePhotoIds: null, albums: names, logoSrc: companyLogoUrl(event) });
 }

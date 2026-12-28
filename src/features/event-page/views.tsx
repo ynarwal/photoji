@@ -3,6 +3,7 @@ import { CoverView, Viewer } from "./viewer";
 import { CreateEventInvitation } from "./invitation";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
+import { KeepLinkKey } from "../../core/face-key-parts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml } from "../../core/html";
 import { TRY_OUT_PHOTOS } from "../../core/event-start";
 import { originFor } from "../../core/site";
@@ -55,7 +56,7 @@ function HostQrSheet({ link }: { link: string }) {
       <SheetHeader>
         <h2 id="host-qr-title">QR code</h2>
       </SheetHeader>
-      <div style="background:#fff;padding:16px;border-radius:8px;max-width:280px;margin:8px auto;line-height:0">{raw(qrSvg(link))}</div>
+      <div style="background:#fff;padding:16px;border-radius:8px;max-width:280px;margin:8px auto;line-height:0" data-qr-link={link}>{raw(qrSvg(link))}</div>
     </dialog>
   );
 }
@@ -87,7 +88,7 @@ export const PAGE_SCRIPTS = ["guest", "viewer", "upload"].map(clientScriptUrl);
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
 export function EventShell({ event, siteTheme, css, styles = "linked", children }: { event: EventRow; siteTheme: SiteTheme | null; css: string; styles?: StyleDelivery; children?: Child }) {
   return (
-    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" styles={styles} icon={guestIcon(siteTheme)} css={css} head={<>{raw(guestHead(event, siteTheme, styles))}{raw(PAGE_TRANSITION)}<script dangerouslySetInnerHTML={{ __html: FIRST_PHOTOS_SCRIPT }} />{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}</>}>
+    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" styles={styles} icon={guestIcon(siteTheme)} css={css} head={<>{raw(guestHead(event, siteTheme, styles))}{raw(PAGE_TRANSITION)}<script dangerouslySetInnerHTML={{ __html: FIRST_PHOTOS_SCRIPT }} /><KeepLinkKey />{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}</>}>
       {children}
     </Layout>
   );

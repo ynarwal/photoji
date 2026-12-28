@@ -3,17 +3,18 @@
 // face is the selfie's numbers when it holds exactly one face.
 export type SelfieResult = { faces: number; face: Float32Array | null };
 export type PhotoResult = { score: number; faces: number };
-export type CheckRequest = { id: number; job: "selfie"; file: Blob } | { id: number; job: "faces"; faces: Float32Array[] } | { id: number; job: "photo"; photoUrl: string };
+export type CheckRequest = { id: number; job: "selfie"; file: Blob } | { id: number; job: "faces"; faces: Float32Array[] } | { id: number; job: "photo"; photoUrl: string } | { id: number; job: "find"; photo: Blob };
 export type CheckReply =
   | { id: number; job: "selfie"; result: SelfieResult }
   | { id: number; job: "faces" }
   | { id: number; job: "photo"; result: PhotoResult }
+  | { id: number; job: "find"; faces: Float32Array[] }
   | { id: number; job: "failed"; message: string };
 
 // The worker died, and the face it held went with it.
 export class CheckerStopped extends Error {}
 
-export type FaceChecker = { readSelfie(file: Blob): Promise<SelfieResult>; useFaces(faces: Float32Array[]): Promise<void>; checkPhoto(photoUrl: string): Promise<PhotoResult>; stop(): void };
+export type FaceChecker = { readSelfie(file: Blob): Promise<SelfieResult>; useFaces(faces: Float32Array[]): Promise<void>; checkPhoto(photoUrl: string): Promise<PhotoResult>; findFaces(photo: Blob): Promise<Float32Array[]>; stop(): void };
 
 // The worker, and so the face models, start with the first selfie.
 export function createFaceChecker(workerUrl: string): FaceChecker {
@@ -64,6 +65,11 @@ export function createFaceChecker(workerUrl: string): FaceChecker {
       const reply = await send({ id: nextId++, job: "photo", photoUrl });
       if (reply.job !== "photo") throw new Error("The face worker answered the wrong question.");
       return reply.result;
+    },
+    async findFaces(photo) {
+      const reply = await send({ id: nextId++, job: "find", photo });
+      if (reply.job !== "find") throw new Error("The face worker answered the wrong question.");
+      return reply.faces;
     },
     // Ending the worker forgets the selfie's face.
     stop() {

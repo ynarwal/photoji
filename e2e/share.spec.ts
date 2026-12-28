@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
+const FULL_LINK = /\/e\/[0-9a-f]{32}#k=[A-Za-z0-9_-]{43}$/;
 const RUN = randomBytes(3).toString("hex");
 const WIDTH = 200;
 
@@ -35,6 +36,7 @@ test("host sees Share only when the browser can share, and the QR fits the scree
     };
   });
   await host.reload();
+  await expect(card.locator(".copy")).toHaveAttribute("data-link", FULL_LINK);
   const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await card.getByRole("button", { name: "Share" }).click();
   const shared = await host.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
@@ -90,6 +92,7 @@ test("tapping the short link shows the full link, and tapping again shortens it"
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: "Show QR code" }).click();
   const linkText = host.locator("#qr-sheet .link");
+  await expect(linkText).toHaveAttribute("data-link", FULL_LINK);
   const link = await linkText.evaluate((el) => (el as HTMLElement).dataset.link!);
   const short = (await linkText.textContent())!;
   expect(short).toContain("…");
@@ -118,6 +121,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(host.locator(".qr .tile")).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await host.getByRole("button", { name: "Close" }).click();
 
+    await expect(card.locator(".copy")).toHaveAttribute("data-link", FULL_LINK);
     const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     await card.getByRole("button", { name: "Copy link" }).click();
     await expect(host.getByRole("status")).toHaveText("Copied");

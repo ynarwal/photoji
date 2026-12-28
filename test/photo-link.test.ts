@@ -11,6 +11,12 @@ it("reads back the photo id from the link it made", () => {
   expect(linkedPhotoId(new URL(link).hash)).toBe(PHOTO_ID);
 });
 
+it("carries the event's face key on, after the photo", () => {
+  const link = photoLink(`${EVENT_URL}#k=abc`, PHOTO_ID);
+  expect(link).toBe(`${EVENT_URL}#photo-${PHOTO_ID}&k=abc`);
+  expect(linkedPhotoId(new URL(link).hash)).toBe(PHOTO_ID);
+});
+
 it("finds no photo in other links", () => {
   for (const hash of ["", "#album-3", "#top"]) expect(linkedPhotoId(hash)).toBeNull();
 });

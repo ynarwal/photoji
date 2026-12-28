@@ -24,7 +24,12 @@
     "src/features/auth/queries.ts",
     "src/core/zip.ts",
     "src/features/event-page/client/_viewer-loading.ts",
-    "src/features/host-event-page/routes.ts:71-77"
+    "src/features/host-event-page/routes.ts:71-77",
+    "src/client/_link-key.ts",
+    "src/features/faces/client/_face-records.ts",
+    "src/features/faces/client/_matcher.ts",
+    "src/features/faces/client/_prepare-queue.ts",
+    "src/features/faces/sealed-photos.ts"
   ],
   "coverageAnalysis": "perTest",
   "testRunnerNodeArgs": ["--max-old-space-size=8192"],

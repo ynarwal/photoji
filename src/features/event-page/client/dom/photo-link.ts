@@ -13,10 +13,11 @@ const OPENING = "Opening the photo…";
 const OPENING_TOAST_MS = 60_000;
 
 export function setUpPhotoLink({ host, grid, viewer, current, openViewer }: PhotoLinkHost): void {
-  document.getElementById("copy-link")?.addEventListener("click", async () => {
+  const copyButton = document.getElementById("copy-link");
+  copyButton?.addEventListener("click", async () => {
     const id = current()?.dataset.id;
     if (id === undefined) return;
-    const link = photoLink(`${location.origin}/e/${host.token}`, id);
+    const link = photoLink(copyButton.dataset.link ?? `${location.origin}/e/${host.token}`, id);
     if (await copyText(link)) host.showToast("Link copied");
     else host.showError("Couldn’t copy the link.");
   });

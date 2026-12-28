@@ -239,7 +239,7 @@ function finishUnsent(item: Item, saved: Saved): void {
   const preview = handOverThumb(item);
   dropUnsent(item);
   folders.photoDone(item.file, saved.id);
-  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, preview, stillSending: total - finished - failed - blocked } }));
+  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, preview, display: item.prepared?.display, isAlreadyThere: item.known !== null, stillSending: total - finished - failed - blocked } }));
   showStatus();
 }
 

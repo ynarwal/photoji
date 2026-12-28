@@ -36,7 +36,7 @@ test("a guest copies the event link from the menu and sees a short confirmation"
   await page.getByRole("button", { name: /^Change your name/ }).click();
   await page.getByRole("button", { name: "Invite someone" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${BASE_URL}${new URL(link).pathname}`);
   await page.clock.fastForward(12_000);
   await expect(page.locator("#toast")).toBeHidden();
 });

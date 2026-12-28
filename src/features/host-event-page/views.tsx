@@ -3,6 +3,7 @@ import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, formatCount, formatEventDates, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
+import { EventLinks, MissingKeyNote } from "../../core/face-key-parts";
 import { Layout, SheetHeader } from "../../core/layout";
 import { daysLeft } from "../expiry";
 import type { OwnedEvent } from "../../core/host-session";
@@ -154,6 +155,7 @@ function ShareGroup({ event }: { event: OwnedEvent }) {
           See it as a guest
         </a>
       </div>
+      {event.faces_enabled === 1 ? <MissingKeyNote className="missing-key" /> : null}
     </div>
   );
 }
@@ -163,7 +165,7 @@ function QrSheet({ event }: { event: OwnedEvent }) {
   const short = shortLink(link);
   const pathAt = short.indexOf("/e/");
   return (
-    <dialog id="qr-sheet" class="sheet" aria-labelledby="qr-title">
+    <dialog id="qr-sheet" class="sheet" aria-labelledby="qr-title" data-qr-link={link}>
       <SheetHeader>
         <h2 id="qr-title">QR code</h2>
       </SheetHeader>
@@ -184,7 +186,7 @@ function QrSheet({ event }: { event: OwnedEvent }) {
         {raw(QR_ICON)}
         Download QR code
       </button>
-      <a class="secondary action" id="download-qr" href={`/host/events/${event.id}/qr.svg`} download>
+      <a class="secondary action" id="download-qr" href={`/host/events/${event.id}/qr.svg`} download={`${slug(event.name, "event")}-qr.svg`}>
         {raw(QR_ICON)}
         Download for a print shop (SVG)
       </a>
@@ -210,7 +212,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
         {raw(SLIDESHOW_ICON)}
         Start slideshow
       </a>
-      <div class="slideshow-device" id="slideshow-device">
+      <div class="slideshow-device" id="slideshow-device" data-qr-link={slideshowLink}>
         <div class="slideshow-qr" role="img" aria-label="QR code for the slideshow">{raw(qrSvg(slideshowLink))}</div>
         <p class="slideshow-text">Or scan to open it on the venue screen: <span class="slideshow-url">{slideshowLink.replace("https://", "")}</span></p>
       </div>
@@ -284,6 +286,7 @@ export function HostEventPage(props: HostEventProps) {
       {spots.map((spot) => spot.sheetAtEnd)}
       {parts.map((part) => part.sheet?.(event, url, country, spots))}
       <script type="module" src={clientScriptUrl("host")} />
+      {page === "share" ? <EventLinks event={event} makesKey={event.faces_enabled === 1} /> : null}
       {page === "share" ? <script type="module" src={clientScriptUrl("host-share")} /> : null}
       {page === "stats" ? <script type="module" src={clientScriptUrl("host-stats")} /> : null}
     </Layout>
