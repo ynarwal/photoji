@@ -31,7 +31,7 @@ test("the host files a photo into an album from the viewer", async ({ browser, p
   await host.getByRole("button", { name: "New album" }).click();
   await host.getByLabel("Album name").fill("Ceremony");
   await host.getByRole("button", { name: "Create album" }).click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums", "Ceremony"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums", "Ceremony"]);
 
   await page.goto(path);
   await joinAs(page, "Cleo");

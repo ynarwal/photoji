@@ -32,7 +32,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await host.getByRole("button", { name: "New album" }).click();
   await host.getByLabel("Album name").fill("Ceremony");
   await host.getByRole("button", { name: "Create album" }).click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums", "Ceremony"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums", "Ceremony"]);
 
   await page.goto(path);
   await joinAs(page, "Cleo");
@@ -55,7 +55,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await host.getByRole("button", { name: "Filter and sort" }).click();
   await host.getByRole("button", { name: "Delete album" }).click();
   await host.locator("#album-delete-confirm").click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Photos I’m in", "Albums"]);
   await expect(host.locator("#grid figure:visible")).toHaveCount(2);
 });
 

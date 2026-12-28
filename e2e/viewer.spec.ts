@@ -367,7 +367,7 @@ test("event header stays visible while scrolling and the count updates", async (
   await expect(page.locator("#counter")).toHaveText("024");
 });
 
-test("host turns on photos I am in and it stays after reload", async ({ browser }) => {
+test("photos I am in starts on, and the host turning it off and on again stays after reload", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const email = `faces-${RUN}@example.com`;
@@ -384,14 +384,22 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Let guests find photos/ }).click();
   const box = host.getByRole("switch", { name: "Let guests find photos they’re in" });
-  await expect(box).not.toBeChecked();
+  await expect(box).toBeChecked();
   await expect(host.getByText("we never store anyone’s face")).toBeVisible();
-  const saved = expect(host.locator("#toast")).toHaveText("Saved");
-  await box.check();
-  await saved;
+  const turnedOff = expect(host.locator("#toast")).toHaveText("Saved");
+  await box.uncheck();
+  await turnedOff;
   await host.reload();
   await goToHostPage(host, "Settings");
-  await expect(host.getByRole("button", { name: /^Let guests find photos/ })).toContainText("On");
+  const row = host.getByRole("button", { name: /^Let guests find photos/ });
+  await expect(row).toContainText("Off");
+  await row.click();
+  const turnedOn = expect(host.locator("#toast")).toHaveText("Saved");
+  await box.check();
+  await turnedOn;
+  await host.reload();
+  await goToHostPage(host, "Settings");
+  await expect(row).toContainText("On");
 });
 
 test("photos I am in switch sits on one row with its label and saves on flip", async ({ browser }) => {
@@ -419,7 +427,7 @@ test("photos I am in switch sits on one row with its label and saves on flip", a
   await saved;
   await host.reload();
   await goToHostPage(host, "Settings");
-  await expect(host.getByRole("button", { name: /^Let guests find photos/ })).toContainText("On");
+  await expect(host.getByRole("button", { name: /^Let guests find photos/ })).toContainText("Off");
 });
 
 test("the back button closes the photo viewer and stays on the event page", async ({ browser, page }) => {

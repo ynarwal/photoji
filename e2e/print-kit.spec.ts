@@ -15,6 +15,7 @@ async function hostWithEvent(browser: Browser, label: string) {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Let guests add photos").check();
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
