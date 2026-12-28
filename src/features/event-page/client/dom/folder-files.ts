@@ -1,4 +1,4 @@
-import { showToast } from "../../../../client/dom/toast";
+import { showNotice } from "../../../../client/dom/toast";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { folderNote, photosInFolder, readWholeFolder } from "../_folder-photos";
 
@@ -29,6 +29,6 @@ export async function filesUnder(entries: FileSystemEntry[]): Promise<File[]> {
 export function keepPhotos(files: File[]): File[] {
   const found = photosInFolder(files);
   const note = folderNote(found);
-  if (note !== null) showToast(note);
+  if (note !== null) showNotice(note);
   return found.photos;
 }

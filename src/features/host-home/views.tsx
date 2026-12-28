@@ -58,6 +58,10 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
 }
 
 export const HOST_HOME_STYLESHEET_CSS = `
+body.host .guest-uploads { margin: var(--space-lg) 0 0; }
+dialog.sheet .guest-uploads { margin-bottom: var(--space-md); }
+body.host .guest-uploads .switch-row { min-height: 44px; margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); cursor: pointer; }
+body.host .guest-uploads .note { margin: 0; color: var(--faint); font: 400 13px/1.5 var(--font); }
 body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 16px; }
 .row-wrap { position: relative; display: flex; flex-direction: column; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); }
 a.row { flex: 1; display: flex; flex-direction: column; align-items: stretch; color: var(--fg); text-decoration: none; }

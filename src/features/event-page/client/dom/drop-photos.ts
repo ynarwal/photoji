@@ -1,4 +1,4 @@
-import { showError } from "../../../../client/dom/toast";
+import { hideToast, showError } from "../../../../client/dom/toast";
 import { addsPastedPhotos, dragAction } from "../_drop-photos";
 import { filesUnder, keepPhotos } from "./folder-files";
 
@@ -31,6 +31,7 @@ export function setUpDropPhotos({ shutter, hint, addPhotos }: DropHost): void {
       showError(CANT_READ_FOLDER);
       return;
     }
+    hideToast(CANT_READ_FOLDER);
     const photos = keepPhotos(files);
     if (photos.length > 0) addPhotos(photos);
   }

@@ -248,10 +248,6 @@ body.host fieldset.mode { margin: var(--space-lg) 0 0; }
 body.host fieldset.mode legend { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); }
 body.host fieldset.mode label { row-gap: 2px; min-height: 44px; margin: 0; padding: var(--space-sm) 0; font: 600 15px/1.4 var(--font); cursor: pointer; }
 body.host fieldset.mode .note { color: var(--faint); font: 400 13px/1.5 var(--font); }
-body.host .guest-uploads { margin: var(--space-lg) 0 0; }
-dialog.sheet .guest-uploads { margin-bottom: var(--space-md); }
-body.host .guest-uploads .switch-row { min-height: 44px; margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); cursor: pointer; }
-body.host .guest-uploads .note { margin: 0; color: var(--faint); font: 400 13px/1.5 var(--font); }
 body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
 body.host.auth { padding-block: calc(80px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom)); }
 body.host.auth > main { box-sizing: content-box; max-width: 380px; width: calc(100% - 2 * var(--space-md)); margin: 0 auto; padding-inline: var(--space-md); }
