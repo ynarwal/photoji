@@ -114,11 +114,22 @@ test("a guest of an event only the photographer adds photos to finds theirs with
   await expect(page.locator("#grid button.open")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Add photos" })).toBeHidden();
   await page.getByRole("button", { name: "Photos I’m in" }).click();
-  await takeSelfie(page, PNG);
+  await optinSaved(page, () => takeSelfie(page, PNG));
   await expect(page.locator("#found-grid button.open")).toHaveCount(1);
   await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", match!);
   await expect(page.locator("#name-sheet")).not.toBeVisible();
   await expect(page.locator("#me-name")).toHaveText("Add name");
+  const [event] = JSON.parse(runSql(`SELECT id FROM events WHERE share_token = '${path.replace("/e/", "")}'`))[0].results as { id: number }[];
+  expect(optins(event!.id)).toBe(1);
+
+  await page.goto(path);
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await expect(page.locator("#found-grid button.open")).toHaveCount(1);
+  await page.locator("#me").click();
+  const guestSwitch = page.getByRole("switch", { name: /Find photos I’m in/ });
+  await expect(guestSwitch).toBeChecked();
+  await optinSaved(page, () => guestSwitch.uncheck());
+  expect(optins(event!.id)).toBe(0);
 });
 
 test("a new guest gets the tab as soon as they give their name, without a reload, and it finds their photos", async ({ page, context }) => {
