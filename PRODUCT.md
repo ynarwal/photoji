@@ -49,7 +49,8 @@ Photoji started from a working guest photo-sharing app, so much already exists:
 - Sign-in by email link, events with a link and a printable QR code, table cards and a welcome sign.
 - Uploads that resume and are never lost, thumbnails made in the browser, duplicates stored once.
 - A photo grid, full-size view, download, zip of the whole event, albums, likes and comments.
-- "Photos I'm in": a guest takes a selfie and sees the photos they are in. Today each phone scans every photo itself, which is too slow for a large event (item 2).
+- "Photos I'm in": a guest takes a selfie and sees the photos they are in. The photographer's browser finds the faces as photos are uploaded, and we store them encrypted with a key we never receive. The guest's phone downloads them and compares them with the selfie, so the selfie and the match stay on the phone. It still looks through any photo that has no face data yet, or all of them if the link lost its key, which is slower.
+- A button on the gallery that sends the photographer a guest's name, contact and message, and a list of these requests for each event.
 - A slideshow for a screen at the venue.
 - A reveal time, so the photographer can publish the gallery when the edit is ready.
 - Approval of guest uploads, an AI check for inappropriate photos, passwords and invite-only events.
@@ -63,10 +64,10 @@ A free event is kept for 30 days and a paid event for 90, counted from the event
 In this order:
 
 1. Photographer upload as the default. A new event takes photos from the photographer only. The photographer drags in a folder of thousands of photos, closes the laptop, comes back and it carries on. Letting guests add photos is a switch.
-2. Face search that is fast at any size. The photographer's browser finds the faces once, during upload, and saves a short list of numbers for each face with the event. A guest's phone downloads those numbers and compares them with the selfie on the phone. The selfie and the match stay on the phone. Finding your photos in a 2,000-photo event takes under 10 seconds on a mid-range phone.
+2. Face search that is fast at any size. Built, as described above. Still to check: that finding your photos in a 2,000-photo event takes under 10 seconds on a mid-range phone, which has only been timed on a laptop.
 3. Your photos first. After the selfie the guest lands on their own photos, with "download all" and the phone's share sheet. Everyone's photos are one tap away when the photographer allows it.
 4. The photographer's brand. Logo, name and colours on the gallery, the QR cards and the emails, for every photographer and not only company sites.
-5. Book this photographer. A button on the gallery that sends the guest's name, contact and message to the photographer. The photographer sees the leads for each event.
+5. Book this photographer. A button on the gallery that sends the guest's name, contact and message to the photographer, who sees the requests for each event. Built.
 6. The new pricing, as above, with the pricing page and the refund promise. Built.
 7. A landing page for photographers that sells it in five seconds: what it does, that the selfie stays on the phone, and the price.
 8. Ten real photographers using it free, in exchange for feedback. What they ask for decides what comes next.

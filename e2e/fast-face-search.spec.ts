@@ -2,8 +2,9 @@ import { qrMarkup } from "../src/core/qr";
 import { expect, test, type Browser, type BrowserContext, type Page, type Request } from "./test";
 import { ANA, BEN, drawFace } from "./drawn-faces";
 import { standInFaceWorker } from "./face-stand-in";
-import { hostEvent, signedInPage } from "./host-event";
+import { addPhotosToEvent, hostEvent, signedInPage } from "./host-event";
 import { joinAs } from "./join";
+import { eventPaid, sendStripeEvent } from "./stripe";
 import { BASE_URL, distinct, runSql } from "./worker";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -87,6 +88,31 @@ test("a phone still offers to get the older photos ready after the host adds a n
   await expect.poll(() => records(id).length, { timeout: 90_000 }).toBe(1);
   await expect(offer).toBeVisible();
   await expect(host.locator("#photo-prep-start")).toBeVisible();
+});
+
+test("a photo refused at the free limit gets no face data until the host pays, and then both the upload and the face step carry on", async ({ browser }) => {
+  const anaPhoto = await drawFace(browser, ANA, { size: 480, background: "#506070", shiftX: 0 });
+  const benPhoto = await drawFace(browser, BEN, { size: 480, background: "#c0b080", shiftX: 0 });
+  const { host, id, path } = await hostEvent(browser, { name: "Full of faces", settings: "faces_enabled = 1, plan = 'free'" });
+  addPhotosToEvent(path, 199);
+  const fromHost = recordRequests(host.context());
+  await host.goto(path);
+  await host.locator("#pick").setInputFiles([
+    { name: "ana.png", mimeType: "image/png", buffer: anaPhoto },
+    { name: "ben.png", mimeType: "image/png", buffer: benPhoto },
+  ]);
+  const room = host.locator("#room");
+  await expect(room).toContainText("1 photo is waiting");
+  await expect.poll(() => records(id).length, { timeout: 90_000 }).toBe(1);
+  const facesSent = async () => (await fromHost.all()).filter(({ url, body }) => url.endsWith("/face-records") && body !== "").flatMap(({ body }) => (JSON.parse(body) as { records: unknown[] }).records);
+  expect(await facesSent()).toHaveLength(1);
+
+  const [plans] = await Promise.all([host.context().waitForEvent("page"), room.getByRole("link", { name: "Upgrade for $19" }).click()]);
+  expect(await sendStripeEvent(eventPaid(`faces_${id}`, id))).toBe(204);
+  await plans.close();
+  await expect(room).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => records(id).length, { timeout: 90_000 }).toBe(2);
+  expect(await facesSent()).toHaveLength(2);
 });
 
 test("adding a photo again on a later visit doesn't look for its faces again", async ({ browser }) => {

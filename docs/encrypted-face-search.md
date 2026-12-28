@@ -22,6 +22,8 @@ sequenceDiagram
   G->>S: ordinary requests for the photos with no record, if any
 ```
 
+A photo the server refuses because the event is full is never announced to the face step, so it gets no face data. Once the host pays, the photo uploads and its faces are found then.
+
 ## The key
 
 Each event has one random 256-bit key, made in the host's browser the first time they open the event's page with face search on. It travels only after the `#` of a link, which browsers don't send. A small script in the page's head moves it into `localStorage` and takes it out of the address, so it survives the password and name forms and never ends up in a screenshot or a referrer.

@@ -303,3 +303,39 @@ describe("the email about running out of room", () => {
     expect(roomEmails()).toHaveLength(0);
   });
 });
+
+describe("face search at the limit", () => {
+  const KEY_ID = "a".repeat(32);
+  const RECORD = btoa("x".repeat(542));
+
+  async function hostSends(path: string, body: unknown, cookie: string) {
+    const request = new Request(`${ORIGIN}/host/events/${eventId}${path}`, { method: "POST", body: JSON.stringify(body), headers: { cookie, "content-type": "application/json" } });
+    return app.fetch(request, env, createExecutionContext());
+  }
+  const waitingForFaces = async (cookie: string) => {
+    const response = await app.fetch(new Request(`${ORIGIN}/host/events/${eventId}/face-records`, { headers: { cookie } }), env, createExecutionContext());
+    return ((await response.json()) as { photos: string[] }).photos;
+  };
+  const photosWithFaces = async () => (await env.DB.prepare("SELECT photo_id FROM face_records WHERE event_id = ?").bind(eventId).all()).results.map(({ photo_id }) => photo_id);
+
+  it("stores no face data for a refused photo, and asks for its faces once the event is paid for and it is stored", async () => {
+    await addEvent("free", 200);
+    await env.DB.prepare("UPDATE events SET faces_enabled = 1 WHERE id = ?").bind(eventId).run();
+    const cookie = await hostCookie();
+    expect((await hostSends("/face-key", { keyId: KEY_ID }, cookie)).status).toBe(200);
+    const before = await waitingForFaces(cookie);
+    const photo = imageOfSize("image/jpeg", 4321);
+
+    const refused = await upload(photo, cookie);
+    expect(refused.ok).toBe(false);
+    expect(await waitingForFaces(cookie)).toEqual(before);
+    await hostSends("/face-records", { keyId: KEY_ID, records: [{ photoId: crypto.randomUUID(), record: RECORD }] }, cookie);
+    expect(await photosWithFaces()).toEqual([]);
+
+    await setPlan("paid");
+    const { id } = (await (await upload(photo, cookie)).json()) as { id: string };
+    expect(await waitingForFaces(cookie)).toEqual([...before, id]);
+    expect((await hostSends("/face-records", { keyId: KEY_ID, records: [{ photoId: id, record: RECORD }] }, cookie)).status).toBe(204);
+    expect(await photosWithFaces()).toEqual([id]);
+  });
+});
