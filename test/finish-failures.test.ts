@@ -67,9 +67,9 @@ function failingOnce(sql: string): Env {
 }
 
 describe("finishing a photo sent straight to storage", () => {
-  it.each(["INSERT OR IGNORE INTO photos ", "INTO event_guests"])("keeps its files and can be tried again when the write of %s fails", async (sql) => {
+  it("keeps its files and can be tried again when the photo can't be recorded", async () => {
     const id = await sendPhoto();
-    const failing = failingOnce(sql);
+    const failing = failingOnce("INSERT OR IGNORE INTO photos ");
     expect((await post(`/photos/direct/${id}`, null, failing)).status).toBe(500);
     expect(await storedFiles()).toEqual(FILES);
     expect(await count("pending_uploads")).toBe(1);
@@ -78,24 +78,5 @@ describe("finishing a photo sent straight to storage", () => {
     expect((await post(`/photos/direct/${id}`, null, failing)).status).toBe(201);
     expect(await storedFiles()).toEqual(FILES);
     expect(await count("photos")).toBe(1);
-  });
-});
-
-describe("a guest who trips the plan's limit", () => {
-  it("still gets the host an email when their photo can't be stored", async () => {
-    const guests = Array.from({ length: 30 }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, `guest-${i}`, i));
-    await env.DB.batch(guests);
-    await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(eventId).run();
-    const claimed = () => env.DB.prepare("SELECT * FROM events WHERE id = ?").bind(eventId).first<Record<string, unknown>>();
-    const before = await claimed();
-    const sent = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({ id: "email" }));
-    vi.stubGlobal("fetch", sent);
-    vi.spyOn(env.PHOTOS, "put").mockRejectedValue(new Error("storage is down"));
-    const form = new FormData();
-    form.append("original", new File([imageBytes("image/png", [1, 2, 3])], "a.png", { type: "image/png" }));
-    form.append("thumb", new File([imageBytes("image/jpeg", [4])], "t.jpg", { type: "image/jpeg" }));
-    expect((await post("/photos", form, { ...env, RESEND_API_KEY: "key" } as Env)).status).toBe(500);
-    vi.unstubAllGlobals();
-    expect(await claimed()).not.toEqual(before);
   });
 });

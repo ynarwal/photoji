@@ -74,8 +74,8 @@ describe("a sign-in link that no longer works", () => {
   });
 
   it("keeps the page the host was going to", async () => {
-    const page = await (await open(`token=nobodys&next=${encodeURIComponent("/host/packs?events=15&tier=guests_250")}`)).text();
-    expect(page).toContain('<a href="/login?next=%2Fhost%2Fpacks%3Fevents%3D15%26tier%3Dguests_250">Send me a new link</a>');
+    const page = await (await open(`token=nobodys&next=${encodeURIComponent("/host/packs?events=15")}`)).text();
+    expect(page).toContain('<a href="/login?next=%2Fhost%2Fpacks%3Fevents%3D15">Send me a new link</a>');
   });
 
   it("keeps it when the button is pressed on a link used meanwhile", async () => {

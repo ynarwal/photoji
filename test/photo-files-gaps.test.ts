@@ -12,7 +12,7 @@ const ORIGIN = "https://example.com";
 const HOST_EMAIL = "gaps@example.com";
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
 const HOUR_MS = 60 * 60 * 1000;
-const FREE_LIMIT = 2_000;
+const FREE_LIMIT = 200;
 const FLAGS_ON: Env = {
   ...env,
   FEATURE_FLAG_PRESIGNED_URLS: "on",
@@ -259,7 +259,6 @@ describe("a direct upload", () => {
       originalBytes: ORIGINAL.length,
       albumId: null,
       pending: false,
-      held: Promise.resolve(false),
       flag: Promise.resolve(null),
       contentHash: null,
       width: null,

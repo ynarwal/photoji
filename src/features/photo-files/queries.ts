@@ -129,8 +129,7 @@ export function roomTakenSql(eventId: string, since: string): string {
 }
 
 export async function roomTaken(env: Env, eventId: number, since: number): Promise<number> {
-  const taken = await env.DB.prepare(`SELECT ${roomTakenSql("?1", "?2")} AS taken`).bind(eventId, since).first<number>("taken");
-  return taken ?? 0;
+  return Number(await env.DB.prepare(`SELECT ${roomTakenSql("?1", "?2")} AS taken`).bind(eventId, since).first("taken"));
 }
 
 // Guests are counted for the host's page and emails, never for the price.

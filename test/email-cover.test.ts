@@ -5,8 +5,8 @@ import { runDigests, runExpiry, runHostSummaries, runRecaps } from "../src";
 import { emailBody } from "../src/core/email";
 import { hashToken } from "../src/core/host-session";
 import { emailHostAboutFlag } from "../src/features/ai-check/flag-email";
-import { emailHostAtLimits, emailHostNearPhotoLimit } from "../src/features/plans/limits";
-import { PHOTO_LIMITS } from "../src/features/plans/tiers";
+import { emailHostNearPhotoLimit } from "../src/features/plans/limits";
+import { PAID_PHOTOS } from "../src/features/plans/plan";
 
 const ORIGIN = "https://example.com";
 const DAY = 24 * 60 * 60 * 1000;
@@ -56,7 +56,7 @@ async function makeEvent(): Promise<TestEvent> {
 
 async function fillWithPhotos({ id }: TestEvent): Promise<void> {
   await env.DB.prepare("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2) INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT 'crowd-' || i, ?1, 'Guest', 'image/jpeg', 0 FROM n")
-    .bind(id, PHOTO_LIMITS.guests_25)
+    .bind(id, PAID_PHOTOS)
     .run();
 }
 
@@ -68,7 +68,6 @@ const HOST_EMAILS = {
   "the summary": () => runHostSummaries(env),
   "the expiry warning": () => runExpiry(env),
   "the download link": ({ id }: TestEvent) => exports.default.fetch(`${ORIGIN}/host/events/${id}/download-link`, { method: "POST", headers: { cookie: COOKIE, origin: ORIGIN }, redirect: "manual" }),
-  "too many guests": ({ id }: TestEvent) => emailHostAtLimits(env, id),
   "a flagged photo": ({ id }: TestEvent) => emailHostAboutFlag(env, id, "violence"),
   "nearly out of room": async (event: TestEvent) => {
     await fillWithPhotos(event);
@@ -186,7 +185,6 @@ describe("the cover in emails about an event", () => {
   it.each([
     ["was deleted since", "DELETE FROM photos WHERE id = ?1"],
     ["waits for approval", "UPDATE photos SET approved = 0 WHERE id = ?1"],
-    ["is held for an upgrade", "UPDATE photos SET held = 1 WHERE id = ?1"],
   ])("is never a photo that %s", async (_why, change) => {
     for (const kind of Object.keys(EMAILS)) {
       const event = await makeEvent();

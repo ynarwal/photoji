@@ -179,7 +179,7 @@ describe("the landing page", () => {
     const page = await (await get("/")).text();
     expect(page).toContain(`<p class="lead">Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.</p>`);
     expect(page).not.toContain('class="promises"');
-    expect(await (await get("/pricing")).text()).toContain("Each photo can be up to 25 MB.");
+    expect(await (await get("/pricing")).text()).toContain("each up to 25 MB");
     expect(page).toContain("Nothing is sent to analytics or ad services.");
     expect(page).toContain("A free event and its photos are deleted 30 days after its last day, and a paid event after 90 days.");
     expect(page).toContain("No, photos only.");

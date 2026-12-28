@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { EVENT_SITE_ORIGIN, EVENT_SITE_THEME, expiryForNewDatesSql, expiryMovesSql, KEPT_FOR_DATE_SQL, keptUntilSql } from "../src/core/event";
 import { IS_PHOTO_SQL, LIKE_COUNT_SQL } from "../src/core/photos";
 import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql, SHARED_SQL } from "../src/core/reveal";
+import { roomTakenSql } from "../src/features/photo-files/queries";
+import { REFUNDABLE_PAYMENT_SQL } from "../src/features/plans/event-refunds/queries";
 
 const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/icons.ts", "!../src/fonts.ts", "!../src/**/*.generated.ts"], {
   query: "?raw",
@@ -11,7 +13,7 @@ const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/
 });
 
 // prepare() calls whose SQL is built at runtime, so this test can't compile them. This number only goes down.
-const MAX_RUNTIME_SQL = 21;
+const MAX_RUNTIME_SQL = 20;
 const MAX_PARAMETERS = 21;
 const WRONG_BINDINGS = "Wrong number of parameter bindings";
 
@@ -31,18 +33,18 @@ function skipSpace(source: string, index: number): number {
 }
 
 // Calls to the visibility rule with literal placeholders are expanded, so statements built from it still compile here.
-const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql)\("(\?\d+)", "(\?\d+)"\)\}/g;
-const RULES = { gridVisibleSql, approvedVisibleSql };
+const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql|roomTakenSql)\("(\?\d+)", "(\?\d+)"\)\}/g;
+const RULES = { gridVisibleSql, approvedVisibleSql, roomTakenSql };
 const GUEST_RULE_CALL = /\$\{(ownPhotoSql|othersSharedSql)\("(\?\d+)"\)\}/g;
 const GUEST_RULES = { ownPhotoSql, othersSharedSql };
-const EXPIRY_CALL = /\$\{(keptUntilSql|expiryMovesSql|expiryForNewDatesSql)\("(plan|\?\d+)"\)\}/g;
+const EXPIRY_CALL = /\$\{(keptUntilSql|expiryMovesSql|expiryForNewDatesSql)\("(plan|'paid'|\?\d+)"\)\}/g;
 const EXPIRY_RULES = { keptUntilSql, expiryMovesSql, expiryForNewDatesSql };
 
 function expandRules(raw: string): string {
   const expanded = raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));
   const guestExpanded = expanded.replace(GUEST_RULE_CALL, (_, name: keyof typeof GUEST_RULES, guestId: string) => GUEST_RULES[name](guestId));
   const expiryExpanded = guestExpanded.replace(EXPIRY_CALL, (_, name: keyof typeof EXPIRY_RULES, plan: string) => EXPIRY_RULES[name](plan));
-  return expiryExpanded.replaceAll("${SHARED_SQL}", SHARED_SQL).replaceAll("${KEPT_FOR_DATE_SQL}", KEPT_FOR_DATE_SQL).replaceAll("${LIKE_COUNT_SQL}", LIKE_COUNT_SQL).replaceAll("${IS_PHOTO_SQL}", IS_PHOTO_SQL).replaceAll("${EVENT_SITE_ORIGIN}", EVENT_SITE_ORIGIN).replaceAll("${EVENT_SITE_THEME}", EVENT_SITE_THEME);
+  return expiryExpanded.replaceAll("${REFUNDABLE_PAYMENT_SQL}", REFUNDABLE_PAYMENT_SQL).replaceAll("${SHARED_SQL}", SHARED_SQL).replaceAll("${KEPT_FOR_DATE_SQL}", KEPT_FOR_DATE_SQL).replaceAll("${LIKE_COUNT_SQL}", LIKE_COUNT_SQL).replaceAll("${IS_PHOTO_SQL}", IS_PHOTO_SQL).replaceAll("${EVENT_SITE_ORIGIN}", EVENT_SITE_ORIGIN).replaceAll("${EVENT_SITE_THEME}", EVENT_SITE_THEME);
 }
 
 function readLiteral(source: string, start: number): { text: string; end: number } | null {

@@ -18,7 +18,7 @@ import { createWakeLock } from "./_wake-lock";
 import { createUploadStatus } from "./_upload-status";
 import { createUploadSlots } from "./_upload-slots";
 import { startsAgain, waitingForSignal } from "./_signal";
-import { heldBack } from "./_queue-stop";
+import { heldBack, isWaitingForRoom, whyStopped } from "./_queue-stop";
 import { connectionDropped, findKnown, permanent, sendPhoto, uploadRoute, type Saved, type UploadError } from "./dom/send-photo";
 import { createItem, handOverThumb, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
 import { createUnsentSheet } from "./dom/unsent-sheet";
@@ -60,10 +60,6 @@ function retryAllFailed(): void {
   retryItems(retried);
 }
 
-function isWaitingForRoom(item: Item): boolean {
-  return item.state === "failed" && item.full === true;
-}
-
 const roomCard = setUpRoomCard({
   token,
   waiting: () => unsent.filter((i) => i.state !== "failed" || isWaitingForRoom(i)).length,
@@ -82,8 +78,6 @@ const renderStatus = createUploadStatus({
 });
 
 function showStatus(): void {
-  const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
-  const waitingForRoom = unsent.filter(isWaitingForRoom).length;
   const isStalled = isSending() && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
   const waiting = waitingForSignal({
     isOnline: navigator.onLine,
@@ -91,7 +85,7 @@ function showStatus(): void {
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  const counts = { total, finished, failed, blocked, waitingOnLimit, waitingForRoom, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting };
+  const counts = { total, finished, failed, blocked, ...whyStopped(unsent), slow: isStalled, waitingForSignal: waiting };
   renderStatus(counts);
   const detail = uploadDetail(counts, uploadedEarlier, afterClosing(unsent));
   detailLine.hidden = detail === null;
@@ -251,7 +245,6 @@ function finishUnsent(item: Item, saved: Saved): void {
   const preview = handOverThumb(item);
   dropUnsent(item);
   folders.photoDone(item.file, saved.id);
-  if (unsent.length === 0) void roomCard.check();
   document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, preview, stillSending: total - finished - failed - blocked } }));
   showStatus();
 }
@@ -305,7 +298,6 @@ const unsentSheet = createUnsentSheet<Item>({
     item.tile.remove();
     document.dispatchEvent(new Event("unsent-removed"));
     showStatus();
-    if (unsent.length === 0) void roomCard.check();
   },
 });
 
@@ -330,13 +322,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function addToQueue(files: File[], options: AddOptions): void {
-  if (finished === total) {
-    total = 0;
-    finished = 0;
-    failed = 0;
-    blocked = 0;
-    uploadedEarlier = 0;
-  }
+  if (finished === total) total = finished = failed = blocked = uploadedEarlier = 0;
   total += options.uploadedEarlier;
   finished += options.uploadedEarlier;
   uploadedEarlier += options.uploadedEarlier;

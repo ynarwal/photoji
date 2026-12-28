@@ -81,13 +81,13 @@ describe("pasting a guest list into an invite-only event", () => {
     for (const mail of mails) expect(mail.text).toContain(`/i/${guests.find(({ email }) => email === mail.to)!.token}`);
   });
 
-  it("stops at the plan's guest limit and names who didn't fit", async () => {
-    const id = await makeEvent("guests_25");
-    await env.DB.batch(Array.from({ length: 24 }, (_, i) => invite(id, `guest-${i}@example.com`)));
+  it("stops at 500 guests and names who didn't fit", async () => {
+    const id = await makeEvent("paid");
+    for (let from = 0; from < 499; from += 50) await env.DB.batch(Array.from({ length: Math.min(50, 499 - from) }, (_, i) => invite(id, `guest-${from + i}@example.com`)));
     mailSpy();
     const res = await addInvites(id, "ann@example.com\nbo@example.com\ncy@example.com");
     expect(said(res)).toBe("Invited 1 guest. The guest list is full, so these weren’t invited: bo@example.com, cy@example.com.");
-    expect(await invited(id)).toHaveLength(25);
+    expect(await invited(id)).toHaveLength(500);
   });
 
   it("keeps the guests on the list when the emails can't be sent, and says to resend", async () => {

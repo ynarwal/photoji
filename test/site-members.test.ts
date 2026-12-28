@@ -137,20 +137,20 @@ describe("a member of a company", () => {
     expect(await (await call("GET", `/host/events/${acmeEvent}/upgrade`, BOB)).text()).toContain("use-prepaid");
     expect(await env.DB.prepare("SELECT wrapper FROM events WHERE id = ?").bind(acmeEvent).first()).toEqual({ wrapper: "cobalt" });
 
-    expect((await call("POST", `/host/events/${acmeEvent}/use-prepaid`, BOB, { tier: "guests_250" })).status).toBe(303);
+    expect((await call("POST", `/host/events/${acmeEvent}/use-prepaid`, BOB)).status).toBe(303);
 
     const credits = await env.DB.prepare("SELECT buyer_email, event_id FROM pack_credits WHERE stripe_session_id LIKE 'cs_members_%' ORDER BY buyer_email").all();
     expect(credits.results).toEqual([
       { buyer_email: ANN, event_id: null },
       { buyer_email: BOB, event_id: acmeEvent },
     ]);
-    expect(await env.DB.prepare("SELECT plan, wrapper FROM events WHERE id = ?").bind(acmeEvent).first()).toEqual({ plan: "guests_500", wrapper: "cobalt" });
+    expect(await env.DB.prepare("SELECT plan, wrapper FROM events WHERE id = ?").bind(acmeEvent).first()).toEqual({ plan: "paid", wrapper: "cobalt" });
   });
 
   it("pays for an upgrade on Stripe under their own email", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ id: "cs_members_checkout", url: "https://checkout.stripe.com/c/pay/cs_members" }));
     const upgrading = await makeEvent(ANN, "Acme upgrade", "e4".repeat(16), acmeId);
-    expect((await call("POST", `/host/events/${upgrading}/upgrade`, BOB, { tier: "guests_25", currency: "usd" })).status).toBe(303);
+    expect((await call("POST", `/host/events/${upgrading}/upgrade`, BOB, { currency: "usd" })).status).toBe(303);
     expect(new URLSearchParams(String(spy.mock.calls[0]![1]!.body)).get("customer_email")).toBe(BOB);
   });
 

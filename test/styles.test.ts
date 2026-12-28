@@ -152,7 +152,6 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   expect(featureCss).toContain(".row-wrap .tags small {");
   expect(featureCss).toContain(".settings-group .setting-row:active {");
   expect(featureCss).toContain("dialog.sheet legend.visually-hidden {");
-  expect(featureCss).toContain(".held-photo span {");
   expect(featureCss).toContain("small.pending svg {");
   expect(featureCss).toContain(".uploading .cloud .ring {");
   expect(featureCss).toContain("body.event #me-count {");

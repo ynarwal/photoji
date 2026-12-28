@@ -2,8 +2,9 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
-import { emailHostAtLimits } from "../src/features/plans/limits";
+import { emailHostNearPhotoLimit } from "../src/features/plans/limits";
 import { claimPhotoLimitEmail } from "../src/features/plans/photo-limit/queries";
+import { addPhotos } from "./stripe-events";
 import { SAMPLE_KINDS } from "../src/features/demo";
 import { LANDING_DEMO_CSS } from "../src/pages/landing-demo-styles";
 import { LANDING_CSS } from "../src/pages/landing-styles";
@@ -145,18 +146,18 @@ describe("an event with a colour and logo from before", () => {
     expect(await (await get(`/e/${token}`)).text()).toBe(notFoundPage());
   });
 
-  it("sends limit emails with no line and no logo", async () => {
+  it("sends the limit email with no line and no logo", async () => {
     const sent = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
     const { id } = await makeBrandedEvent();
-    const addGuest = env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)");
-    await env.DB.batch(Array.from({ length: 26 }, (_, i) => addGuest.bind(id, `limit-${i}`, Date.now())));
-    await emailHostAtLimits(env, id);
+    await addPhotos(id, 4_000);
+    await emailHostNearPhotoLimit(env, id, "guests_25");
     expect(sent).toHaveBeenCalledTimes(1);
     const mail: { html: string } = JSON.parse(String(sent.mock.calls[0]?.[1]?.body));
     expect(mail.html).toContain('border:1px solid #e4e4e4;border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;');
     expect(mail.html).toContain(">Garden party</td>");
     expect(mail.html).not.toContain(COBALT);
     expectNeither(mail.html, "limit email");
+    await env.DB.prepare("UPDATE events SET photo_limit_emailed_plan = NULL WHERE id = ?").bind(id).run();
     expect(await claimPhotoLimitEmail(env, id, "guests_25", 0)).toEqual({ id, name: "Garden party", plan: "guests_25", site_id: null, site_origin: null, site_theme: null });
   });
 
@@ -207,9 +208,9 @@ describe("the routes that saved a colour and logo", () => {
     expect((await post("/host/packs/colour", new URLSearchParams({ colour: "plum" }), host)).status).toBe(404);
 
     const { id } = await makeBrandedEvent("plan = 'free', wrapper = 'cobalt', logo = NULL", email);
-    const used = await post(`/host/events/${id}/use-prepaid`, new URLSearchParams({ tier: "guests_250" }), host);
+    const used = await post(`/host/events/${id}/use-prepaid`, new URLSearchParams(), host);
     expect(used.status).toBe(303);
-    expect(await env.DB.prepare("SELECT plan, wrapper, logo FROM events WHERE id = ?").bind(id).first()).toEqual({ plan: "guests_500", wrapper: "cobalt", logo: null });
+    expect(await env.DB.prepare("SELECT plan, wrapper, logo FROM events WHERE id = ?").bind(id).first()).toEqual({ plan: "paid", wrapper: "cobalt", logo: null });
     expect(await env.DB.prepare("SELECT logo, wrapper FROM host_brands WHERE email = ?").bind(email).first()).toEqual({ logo: packLogo, wrapper: "rose" });
     expect(await env.PHOTOS.head(`brands/${packLogo}`)).not.toBeNull();
   });
@@ -241,7 +242,7 @@ describe("what we promise", () => {
   it("lists what a free event's upgrade gets, without branding", async () => {
     const { id } = await makeBrandedEvent("plan = 'free'");
     const page = await pageText(`/host/events/${id}`, HOST);
-    expect(page).toContain("the slideshow, host controls, and photos kept for 90 days after the event.");
+    expect(page).toContain("<li>Slideshow, approval, password, invite-only and the surprise reveal</li>");
     expect(page).not.toContain("branding");
   });
 

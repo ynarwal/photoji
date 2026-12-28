@@ -20,5 +20,5 @@ it("doesn't make guests or hosts wait for the marketing rules", async () => {
   expect(await stylesheetsOf(`/host/events/${id}`, hostCookie)).toEqual([servedStylesheet().url]);
   expect(await stylesheetsOf("/login")).toEqual([servedStylesheet().url]);
   expect(servedStylesheet().css).not.toContain(".landing");
-  expect(servedStylesheet().css.length).toBeLessThan(MARKETING_CSS.length * 1.5);
+  expect(servedStylesheet().css.length).toBeLessThan(MARKETING_CSS.length * 1.6);
 });

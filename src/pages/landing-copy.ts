@@ -216,8 +216,8 @@ export const PRICING_ONLY_QUESTIONS = [UPLOADS_QUESTION, REFUND_QUESTION];
 
 export function questions(currency: Currency): string[][] {
   return [
-    ["Is it really free?", `For up to ${FREE_PHOTOS} photos, yes. A bigger event costs ${eventPrice(currency)} once, for up to ${formatCount(PAID_PHOTOS)} photos, with no subscription. Guests are never counted, and they never pay.`],
-    [REFUND_QUESTION, `Yes, in full, for ${REFUND_DAYS} days after you pay for an event. Choose “Refund this event” on its page, with no need to ask us. It goes back to free, and no photo is deleted. A pack is refunded in full within ${REFUND_DAYS} days if none of its events have been used.`],
+    ["Is it really free?", `For up to ${FREE_PHOTOS} photos, yes. A bigger event costs ${eventPrice(currency)} once, for up to ${formatCount(PAID_PHOTOS)} photos, and guests never pay.`],
+    [REFUND_QUESTION, `Yes, in full, for ${REFUND_DAYS} days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there. A pack is refunded in full within ${REFUND_DAYS} days if none of its events have been used.`],
     ["Do guests need an app?", "No app and no account: they open the link in their phone’s browser and type their name once. Try it in the sample event, where nothing you do is saved."],
     ["Isn’t a group chat enough?", "Group chats usually shrink photos when they send them; here, every download is full size. Guests don’t join a group or share their phone number, and every photo is in one grid."],
     ["Who can see the photos?", "Only people with the event’s link, and on a paid event you can add a password, or make it invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
@@ -229,7 +229,7 @@ export function questions(currency: Currency): string[][] {
     ["What if wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "No, photos only."],
-    [UPLOADS_QUESTION, `Each photo can be up to 25 MB. A free event has room for ${FREE_PHOTOS} photos and a paid one for ${formatCount(PAID_PHOTOS)}. When a free event is full, the rest of your photos wait, and carry on once you upgrade. One guest can add up to 500 photos an hour.`],
+    [UPLOADS_QUESTION, `A free event has room for ${FREE_PHOTOS} photos and a paid one for ${formatCount(PAID_PHOTOS)}, each up to 25 MB, and one guest can add up to 500 an hour. When a free event is full, the rest of your photos wait, and carry on once you upgrade.`],
     ["Can guests delete their photos?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
   ];
 }

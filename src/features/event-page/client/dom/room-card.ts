@@ -49,6 +49,11 @@ export function setUpRoomCard({ token, waiting, carryOn }: Queue): { check(): Pr
     checksMade++;
   }
 
+  const checkWhenDone = () => {
+    if (waiting() === 0) void check();
+  };
+  document.addEventListener("photo-uploaded", checkWhenDone);
+  document.addEventListener("unsent-removed", checkWhenDone);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && !card.hidden) void check();
   });

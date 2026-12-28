@@ -40,7 +40,7 @@ describe("what happens to the photos left if the page closes", () => {
 });
 
 it("puts the counts and the unfinished folder above the status, and leaves the counts off a phone", () => {
-  expect(EVENT_PAGE_CSS).toMatch(/#carry-on, #upload-detail \{ order: -1;/);
+  expect(EVENT_PAGE_CSS).toMatch(/#carry-on, #room, #upload-detail \{ order: -1;/);
   expect(EVENT_PAGE_CSS).toMatch(/#upload-detail \{ display: none;/);
   expect(EVENT_PAGE_CSS).toContain(`@media ${LAPTOP_SCREEN} { #upload-detail:not([hidden]) { display: block; } }`);
 });

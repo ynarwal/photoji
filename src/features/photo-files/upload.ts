@@ -170,20 +170,11 @@ export async function recordPhoto(
   const gid = existingGuestId ?? crypto.randomUUID();
   const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
   const aiCheck = needsAiCheck ? readCopies().then((copies) => checkPhoto(env, event.id, copies)) : Promise.resolve(null);
-  const stored =
-    checks.copy ??
-    (await store({
-      ...details,
-      eventId: event.id,
-      guestName: name,
-      guestId: gid,
-      albumId,
-      pending,
-      flag: aiCheck,
-    }));
+  const photo = { ...details, eventId: event.id, guestName: name, guestId: gid, albumId, pending, flag: aiCheck };
+  const [stored] = await Promise.all([checks.copy ?? store(photo), isHost ? null : countGuest(env, event.id, gid)]);
   if (stored === "full") return refuseLateArrival(event, sender);
   if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
-  const [filedIn] = await Promise.all([stored ? addUploader(env, stored.id, event.id, gid, albumId) : albumId, isHost ? null : countGuest(env, event.id, gid)]);
+  const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
   const id = stored?.id ?? upload.id;

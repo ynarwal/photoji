@@ -2,21 +2,22 @@
 // It deliberately shares no code with src/, so a mistake there can't hide here.
 
 export type Reveal = "now" | "never" | "past" | "future";
-export type Photo = { id: string; label: string; file: number; owner: string; coUploaders: string[]; isApproved: boolean; isHeld: boolean; album: number | null };
+export type Photo = { id: string; label: string; file: number; owner: string; coUploaders: string[]; isApproved: boolean; album: number | null };
 export type Model = {
   photos: Photo[];
   deletedIds: string[];
   albums: number[];
   removedAlbums: number[];
   countedGuests: string[];
-  guestLimit: number;
+  room: number;
+  isPaid: boolean;
   needsApproval: boolean;
   reveal: Reveal;
   photosMade: number;
 };
 
-export function newModel(countedGuests: string[], guestLimit: number): Model {
-  return { photos: [], deletedIds: [], albums: [], removedAlbums: [], countedGuests, guestLimit, needsApproval: false, reveal: "now", photosMade: 0 };
+export function newModel(room: number, isPaid: boolean): Model {
+  return { photos: [], deletedIds: [], albums: [], removedAlbums: [], countedGuests: [], room, isPaid, needsApproval: false, reveal: "now", photosMade: 0 };
 }
 
 export const findPhoto = (model: Model, id: string) => model.photos.find((photo) => photo.id === id);
@@ -24,8 +25,9 @@ export const findFile = (model: Model, file: number) => model.photos.find((photo
 
 const isUploader = (photo: Photo, guest: string) => photo.owner === guest || photo.coUploaders.includes(guest);
 
-function isPastLimit(model: Model, guest: string): boolean {
-  return model.countedGuests.indexOf(guest) >= model.guestLimit;
+// A full event still takes a file it already has, since that needs no room.
+export function hasRoomFor(model: Model, file: number): boolean {
+  return findFile(model, file) !== undefined || model.photos.length < model.room;
 }
 
 function countGuest(model: Model, guest: string): void {
@@ -34,17 +36,15 @@ function countGuest(model: Model, guest: string): void {
 
 export function addPhoto(model: Model, guest: string, file: number, chosenAlbum: number | null, newId: string): Photo {
   countGuest(model, guest);
-  const isHeld = isPastLimit(model, guest);
   const album = chosenAlbum !== null && model.albums.includes(chosenAlbum) ? chosenAlbum : null;
   const copy = findFile(model, file);
   if (copy) {
     if (!isUploader(copy, guest)) copy.coUploaders.push(guest);
     copy.album ??= album;
-    if (!isHeld) copy.isHeld = false;
     return copy;
   }
   model.photosMade++;
-  const photo = { id: newId, label: `photo ${model.photosMade}`, file, owner: guest, coUploaders: [], isApproved: !model.needsApproval, isHeld, album };
+  const photo = { id: newId, label: `photo ${model.photosMade}`, file, owner: guest, coUploaders: [], isApproved: !model.needsApproval, album };
   model.photos.push(photo);
   return photo;
 }
@@ -68,7 +68,6 @@ export function deleteAsGuest(model: Model, photo: Photo, guest: string): "allow
   }
   photo.owner = next;
   photo.coUploaders = rest;
-  photo.isHeld = isPastLimit(model, next);
   return "allowed";
 }
 
@@ -78,12 +77,9 @@ export function removeAlbum(model: Model, album: number): void {
   for (const photo of model.photos) if (photo.album === album) photo.album = null;
 }
 
-export function upgrade(model: Model, guestLimit: number): void {
-  model.guestLimit = guestLimit;
-  for (const photo of model.photos) {
-    const hasUploaderWithinLimit = [photo.owner, ...photo.coUploaders].some((guest) => !isPastLimit(model, guest));
-    if (hasUploaderWithinLimit) photo.isHeld = false;
-  }
+export function upgrade(model: Model): void {
+  model.room = Infinity;
+  model.isPaid = true;
 }
 
 export type Viewer = { kind: "host" } | { kind: "guest"; id: string };
@@ -95,7 +91,7 @@ export function expectedSurfaces(model: Model, viewer: Viewer): Surfaces {
   const isRevealed = model.reveal === "now" || model.reveal === "past";
   const seesOthers = isHost || isRevealed;
   const isOwn = (photo: Photo) => viewer.kind === "guest" && isUploader(photo, viewer.id);
-  const isShared = (photo: Photo) => photo.isApproved && !photo.isHeld;
+  const isShared = (photo: Photo) => photo.isApproved;
   const ids = (isVisible: (photo: Photo) => boolean) => model.photos.filter(isVisible).map((photo) => photo.id).sort();
   return {
     files: ids((photo) => isHost || isOwn(photo) || (seesOthers && isShared(photo))),

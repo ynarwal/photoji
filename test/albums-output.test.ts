@@ -11,7 +11,7 @@ const TOKEN = "a1b2".repeat(8);
 const NO_LIKES_TOKEN = "a1b3".repeat(8);
 const photoId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-type Photo = { n: number; by: string; guest?: string; at?: number; album?: number; guestLikes?: number; nameLikes?: number; starred?: boolean; approved?: 0 | 1; held?: 0 | 1 };
+type Photo = { n: number; by: string; guest?: string; at?: number; album?: number; guestLikes?: number; nameLikes?: number; starred?: boolean; approved?: 0 | 1 };
 
 async function makeEvent(token: string, likesEnabled: 0 | 1): Promise<{ event: number; toasts: number }> {
   const event = await env.DB.prepare(
@@ -23,9 +23,9 @@ async function makeEvent(token: string, likesEnabled: 0 | 1): Promise<{ event: n
 
 async function addPhotos(event: number, photos: Photo[]): Promise<void> {
   const likers = (count: number) => Array.from({ length: count }, (_, i) => `fan ${i}`);
-  await env.DB.batch(photos.flatMap(({ n, by, guest = `guest-${by}`, at = n, album = null, guestLikes = 0, nameLikes = 0, starred = false, approved = 1, held = 0 }) => [
-    env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, album_id, starred_at, approved, held) VALUES (?, ?, ?, ?, 'image/jpeg', ?, ?, ?, ?, ?)")
-      .bind(photoId(n), event, by, guest, at, album, starred ? 1 : null, approved, held),
+  await env.DB.batch(photos.flatMap(({ n, by, guest = `guest-${by}`, at = n, album = null, guestLikes = 0, nameLikes = 0, starred = false, approved = 1 }) => [
+    env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, album_id, starred_at, approved) VALUES (?, ?, ?, ?, 'image/jpeg', ?, ?, ?, ?)")
+      .bind(photoId(n), event, by, guest, at, album, starred ? 1 : null, approved),
     ...likers(guestLikes).map((fan) => env.DB.prepare("INSERT INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES (?, ?, 'Fan', 0)").bind(photoId(n), fan)),
     ...likers(nameLikes).map((fan) => env.DB.prepare("INSERT INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, 0)").bind(photoId(n), fan)),
   ]));
@@ -58,7 +58,7 @@ beforeAll(async () => {
     { n: 4, by: "Ben", at: 50, album: toasts },
     { n: 6, by: "Ann", guest: ANN, album: toasts, guestLikes: 5, starred: true, approved: 0 },
     { n: 7, by: "Cleo", album: toasts, guestLikes: 9, approved: 0 },
-    { n: 8, by: "Dan", album: toasts, guestLikes: 9, starred: true, held: 1 },
+    { n: 8, by: "Dan", album: toasts, guestLikes: 9, starred: true, approved: 0 },
     { n: 9, by: "Guest 10", at: 60 },
     { n: 10, by: "Guest 9", at: 61 },
   ]);
@@ -96,7 +96,7 @@ describe("the albums view's cards", () => {
     expect(html).not.toContain("New album");
   });
 
-  it("add a held photo for a guest who uploaded it too", async () => {
+  it("add a waiting photo for a guest who uploaded it too", async () => {
     const { cards } = await open(TOKEN, guest(TOKEN, ZOE));
     expect(cards.map(([name, caption, first]) => [name, caption, first])).toEqual([
       ["Toasts", "6 photos", 8],

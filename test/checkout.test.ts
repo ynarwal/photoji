@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { refundCheckout } from "../src/features/plans/stripe";
-import { addEvent, checkoutDone, eventSession, ORIGIN, pageText, planOf, post, quiet, sendWebhook, signIn, stripeSignature, stubStripe, WEBHOOK_SECRET } from "./stripe-events";
+import { addEvent, checkoutDone, eventSession, ORIGIN, pageText, planOf, post, quiet, sendWebhook, signIn, stripeSignature, stubStripe } from "./stripe-events";
 
 let logs: ReturnType<typeof quiet>;
 beforeEach(() => {
@@ -126,7 +126,7 @@ describe("a webhook's signature", () => {
     const { id } = await freeEvent("unsigned");
     const body = checkoutDone(eventSession("unsigned", id));
     const anHourAgo = Math.floor(Date.now() / 1000) - 3600;
-    for (const signature of [null, "", "v1=abc", "t=123", await stripeSignature(body, "whsec_other"), await stripeSignature(body, WEBHOOK_SECRET, anHourAgo), await stripeSignature(`${body} `)]) {
+    for (const signature of [null, "", "v1=abc", "t=123", await stripeSignature(body, "whsec_other"), await stripeSignature(body, undefined, anHourAgo), await stripeSignature(`${body} `)]) {
       expect(await signed(body, signature), String(signature)).toBe(400);
     }
     expect(await planOf(id)).toBe("free");

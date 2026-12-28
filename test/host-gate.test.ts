@@ -434,14 +434,13 @@ describe("the upgrade routes behind the host event gate", () => {
     }
   });
 
-  it("gives the owner the page with the upgrade sheet open, and refuses a form with no tier", async () => {
+  it("gives the owner the page with the upgrade sheet open", async () => {
     const id = await makeEvent();
     await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(id).run();
     const owner = await signIn(OWNER);
     const page = await call("GET", `/host/events/${id}${UPGRADE}`, owner);
     expect(page.status).toBe(200);
     expect(await page.text()).toMatch(/<dialog id="upgrade-sheet"[^>]* data-open-on-load=""/);
-    expect((await call("POST", `/host/events/${id}${UPGRADE}`, owner)).status).toBe(400);
   });
 
   it("404s HEAD, a trailing slash, the wrong method, an id that isn't digits and a percent-encoded path, signed in or not", async () => {

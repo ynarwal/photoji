@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
-const FIRST_PHOTO_ROUND_TRIPS = 5;
+const FIRST_PHOTO_ROUND_TRIPS = 4;
 const SECOND_PHOTO_ROUND_TRIPS = 4;
 const TOKEN = "e".repeat(32);
 const GUEST = "33333333-3333-3333-3333-333333333333";

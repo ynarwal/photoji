@@ -26,11 +26,11 @@ async function makeAlbum(event: number, name: string): Promise<number> {
   return row!.id;
 }
 
-type Photo = { n: number; by: string; guest: string; album?: number; likes?: number; starred?: boolean; approved?: number; held?: number };
+type Photo = { n: number; by: string; guest: string; album?: number; likes?: number; starred?: boolean; approved?: number };
 
-async function addPhoto(event: number, { n, by, guest, album, likes = 0, starred = false, approved = 1, held = 0 }: Photo): Promise<void> {
-  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, album_id, starred_at, approved, held) VALUES (?, ?, ?, ?, 'image/jpeg', ?, ?, ?, ?, ?)")
-    .bind(photoId(n), event, by, guest, n, album ?? null, starred ? 1 : null, approved, held)
+async function addPhoto(event: number, { n, by, guest, album, likes = 0, starred = false, approved = 1 }: Photo): Promise<void> {
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, album_id, starred_at, approved) VALUES (?, ?, ?, ?, 'image/jpeg', ?, ?, ?, ?)")
+    .bind(photoId(n), event, by, guest, n, album ?? null, starred ? 1 : null, approved)
     .run();
   for (let i = 0; i < likes; i++) await env.DB.prepare("INSERT INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, 0)").bind(photoId(n), `fan ${i}`).run();
 }
@@ -59,7 +59,7 @@ beforeAll(async () => {
   await addPhoto(eventId, { n: 3, by: "Ben", guest: "guest-ben", album: toasts, likes: 1, starred: true });
   await addPhoto(eventId, { n: 4, by: "Ben", guest: "guest-ben", album: toasts });
   await addPhoto(eventId, { n: 5, by: "Cleo", guest: "guest-cleo", album: toasts, approved: 0 });
-  await addPhoto(eventId, { n: 6, by: "Dan", guest: "guest-dan", album: toasts, held: 1, likes: 3 });
+  await addPhoto(eventId, { n: 6, by: "Dan", guest: "guest-dan", album: toasts, approved: 0, likes: 3 });
 
   const hidden = await makeEvent(OTHER_TOKEN, "never");
   const speeches = await makeAlbum(hidden, "Speeches");

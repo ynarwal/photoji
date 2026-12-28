@@ -5,7 +5,7 @@ import { PAID_KEPT_DAYS } from "../src/core/kept-days";
 import { hashToken } from "../src/core/host-session";
 import { SHARE_ORIGIN } from "../src/core/html";
 import { packCost, PACK_COUNTS } from "../src/features/plans/packs";
-import { PACK_REFUND_DAYS, PAID_TIERS, price, type Currency } from "../src/features/plans/tiers";
+import { price, REFUND_DAYS, type Currency } from "../src/features/plans/prices";
 import { PRIVACY_CONTACT } from "../src/pages/privacy";
 
 const HOST = "session=organiser-session";
@@ -33,10 +33,8 @@ describe("packs on the organisers page", () => {
   it.each<["US" | "DE" | "GB" | "AU", Currency]>([["US", "usd"], ["DE", "eur"], ["GB", "gbp"], ["AU", "aud"]])("prices every pack from %s as the packs page does", async (country, currency) => {
     const packs = wordsOf(sectionOf(await pageFrom(country), "packs"));
     for (const events of PACK_COUNTS) {
-      for (const tier of PAID_TIERS) {
-        const { each, total, saved } = packCost({ events, tier }, currency);
-        expect(packs).toContain(`${price(total, currency)} once. That’s ${price(each, currency)} an event, and you save ${price(saved, currency)}.`);
-      }
+      const { each, total, saved } = packCost(events, currency);
+      expect(packs).toContain(`${price(total, currency)} once. That’s ${price(each, currency)} an event, and you save ${price(saved, currency)}.`);
     }
   });
 
@@ -50,11 +48,11 @@ describe("packs on the organisers page", () => {
 
   it("says how long a paid event is kept, as the event itself does", async () => {
     expect(PAID_KEPT_DAYS).toBe(90);
-    expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain("Each has every paid feature and is kept for 90 days after its last day.");
+    expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain("Each has room for 5,000 photos and every paid feature, and is kept for 90 days after its last day.");
   });
 
   it("says when a pack can be refunded and that it never expires", async () => {
-    expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain(`Unused events never expire. Changed your mind? Get a full refund within ${PACK_REFUND_DAYS} days if you haven’t used any.`);
+    expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain(`Unused events never expire. Changed your mind? Get a full refund within ${REFUND_DAYS} days if you haven’t used any.`);
   });
 });
 
