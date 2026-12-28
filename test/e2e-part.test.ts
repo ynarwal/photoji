@@ -4,7 +4,7 @@ import PLAYWRIGHT_CONFIG from "../playwright.config.ts?raw";
 import { WORKERS, dealSpecs, finishSeconds, parsePart, secondsOf, specsIn } from "../scripts/e2e-part";
 
 const SPECS = Object.keys(import.meta.glob("../e2e/**/*.spec.ts", { query: "?raw" })).map((path) => path.replace("../", ""));
-const PARTS = Array.from({ length: 12 }, (_, index) => specsIn({ number: index + 1, of: 12 }, SPECS));
+const PARTS = Array.from({ length: 13 }, (_, index) => specsIn({ number: index + 1, of: 13 }, SPECS));
 
 describe("splitting the end-to-end specs between the runners", () => {
   it("runs every spec on exactly one runner", () => {
@@ -56,6 +56,6 @@ describe("splitting the end-to-end specs between the runners", () => {
   });
 
   it("is what CI runs", () => {
-    expect(CI).toContain('"$IMAGE" node scripts/e2e-part.ts --shard=${{ matrix.shard }}/12 --retries=1');
+    expect(CI).toContain('"$IMAGE" node scripts/e2e-part.ts --shard=${{ matrix.shard }}/13 --retries=1');
   });
 });

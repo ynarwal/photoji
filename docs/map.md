@@ -559,7 +559,7 @@ Only the layout check has lines here. Most other files in `e2e/` are specs named
 
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
 
-- `scripts/e2e-part.ts`: run by each of CI's twelve runners. Shares the end-to-end specs out by the times in `e2e/spec-seconds.ts`, so that every runner finishes at about the same time.
+- `scripts/e2e-part.ts`: run by each of CI's thirteen runners. Shares the end-to-end specs out by the times in `e2e/spec-seconds.ts`, so that every runner finishes at about the same time.
 - `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request, with the specs for its change. Runs those, or the whole end-to-end suite when given none, in the container CI uses, with as many parts at a time as Docker's memory allows.
 - `scripts/unit-tests.ts`: the first step of `npm test`. Runs every unit test, and measures coverage only in the changed files that `scripts/untested-changes.ts` looks up. Measuring all of `src/` nearly doubles the run.
 - `scripts/untested-changes.ts`: run by `npm test` after `scripts/stale-copy.ts`, from the coverage `scripts/unit-tests.ts` wrote. Names the changed lines in `src/` that no unit test ran, and fails when browser wiring (a `client/` file without a leading `_`) changes with no e2e spec changed. An `Untested: <path> — <why>` commit trailer skips a file.

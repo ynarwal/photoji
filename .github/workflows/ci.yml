@@ -113,10 +113,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     steps:
       - id: image
-        run: docker pull --quiet "$IMAGE"
+        run: |
+          sudo systemctl stop docker.socket docker containerd
+          sudo mount -t tmpfs tmpfs /var/lib/containerd
+          sudo systemctl start docker
+          docker pull --quiet "$IMAGE"
         background: true
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -132,7 +136,7 @@ jobs:
             --volume "$RUNNER_TOOL_CACHE:$RUNNER_TOOL_CACHE:ro" \
             --env PATH="$node_folder:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
             --env HOME=/tmp --env CI --env GITHUB_ACTIONS --env GITHUB_WORKSPACE --env WRANGLER_SEND_METRICS \
-            "$IMAGE" node scripts/e2e-part.ts --shard=${{ matrix.shard }}/12 --retries=1
+            "$IMAGE" node scripts/e2e-part.ts --shard=${{ matrix.shard }}/13 --retries=1
         env:
           WRANGLER_SEND_METRICS: "false"
       - if: failure()
