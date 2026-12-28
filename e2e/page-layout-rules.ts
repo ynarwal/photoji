@@ -118,7 +118,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
   },
   {
     reason: "Fetched by a script on a page that is checked.",
-    routes: [`${EVENT}/albums`, `${EVENT}/faces`, `${EVENT}/slideshow/photos`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/comments`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/like`, `${HOST_EVENT}/cover-photos`, `${HOST_EVENT}/edit`],
+    routes: [`${EVENT}/albums`, `${EVENT}/faces`, `${EVENT}/slideshow/photos`, `${EVENT}/photos/room`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/comments`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/like`, `${HOST_EVENT}/cover-photos`, `${HOST_EVENT}/edit`],
   },
   { reason: "The sample event's photos and answers. Its page is /demo.", routes: ["ALL /e/demo/*"] },
   { reason: "Where the password form posts to. The form itself is on the event's link.", routes: ["ALL /e/:token/password"] },
