@@ -1,0 +1,60 @@
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
+
+describe("privacy page", () => {
+  it("is public and says what is stored, who sees it, and when it is deleted", async () => {
+    const res = await exports.default.fetch("https://example.com/privacy");
+    expect(res.status).toBe(200);
+    const page = await res.text();
+    expect(page).toContain("Last updated");
+    for (const phrase of ["event link", "analytics or ad services", "Resend", "90 days", "Deleting sooner"]) {
+      expect(page).toContain(phrase);
+    }
+  });
+
+  it("says what Stripe receives, and how long free and paid events are kept", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("We send Stripe the host’s email address, the size of the event and the price.");
+    expect(page).toContain("Never a card number.");
+    const words = page.replace(/\s+/g, " ");
+    expect(words).toContain(`deleted for good ${FREE_KEPT_DAYS} days after its last day, and a paid event ${PAID_KEPT_DAYS} days after.`);
+    expect(words).toContain(`A host can extend a paid event once, by ${EXTENSION_DAYS} days.`);
+    expect(words).toContain("Events made or paid for before we shortened these times keep the later date they were given.");
+    expect(words).toContain("If the host changes an event’s date, the day it is deleted moves with it, earlier or later.");
+  });
+
+  it("says when a guest's email address is stored", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.");
+  });
+
+  it("lists the photos guests add and their thumbnails among what we store", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    const whatWeStore = page.split("<h2>What we store</h2>")[1]?.split("</ul>")[0];
+    expect(whatWeStore).toContain("The photos guests upload, and the thumbnails we make from them.");
+  });
+
+  it("warns that an original photo can carry where it was taken", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("when and where it was taken");
+    expect(page).toContain("remove the location from the photo before you add it");
+  });
+
+  it("says what the phone keeps for Photos I'm in, and when it is deleted", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("the phone keeps the numbers that describe the guest’s own face and which photos it has checked and found, for that event only");
+    expect(page).toContain("It never keeps the selfie or anyone else’s face.");
+    expect(page).toContain("if the host turns it off, the phone deletes it on the next visit");
+  });
+
+  it("shows the site wordmark in its header, before the title", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toMatch(/<header class="band"><div class="brand"><a class="wordmark" href="\/">photoji<\/a><nav aria-label="Site">(?:(?!<h1>)[^])*<h1>Privacy<\/h1><\/header>/);
+  });
+
+  it("is linked from the landing footer", async () => {
+    const page = await (await exports.default.fetch("https://example.com/")).text();
+    expect(page).toContain('<a href="/privacy">Privacy</a>');
+  });
+});

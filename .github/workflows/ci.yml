@@ -1,0 +1,261 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+# A new commit cancels the pull request's older run. A push to main gets a group of its own, so a deploy is never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          changed_migrations=$(git diff --name-only --diff-filter=MDR "$BASE"...HEAD -- migrations/)
+          if [ -n "$changed_migrations" ]; then
+            echo "::error::Migrations already on main must not change: $changed_migrations"; exit 1
+          fi
+          if [ "$AUTHOR" = "$OWNER" ]; then exit 0; fi
+          locked=$(git diff --name-only --diff-filter=MDR "$BASE"...HEAD -- \
+            PRODUCT.md test/guards.test.ts \
+            scripts/new-tests-fail-on-main.ts scripts/tests-not-removed.ts)
+          if [ -n "$locked" ]; then
+            echo "::error::Only the owner may change: $locked"; exit 1
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  # Every e2e job needs this one, so a draft skips them all.
+  changes:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full-suite: ${{ steps.diff.outputs.full-suite }}
+      specs-changed: ${{ steps.diff.outputs.specs-changed }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "$BASE"...HEAD)
+          added_or_changed=$(git diff --name-only --diff-filter=AMR "$BASE"...HEAD)
+          full_suite=false
+          if grep -qE '^(src/|fonts/|images/|public/|e2e/|migrations/|playwright\.config\.ts$|package-lock\.json$|wrangler\.jsonc$|\.github/workflows/ci\.yml$|\.github/workflows/e2e-scheduled\.yml$)' <<<"$changed"; then full_suite=true; fi
+          specs_changed=false
+          if grep -qE '^e2e/.*\.spec\.ts$' <<<"$added_or_changed"; then specs_changed=true; fi
+          echo "Full suite: $full_suite. Specs added or changed: $specs_changed."
+          echo "full-suite=$full_suite" >> "$GITHUB_OUTPUT"
+          echo "specs-changed=$specs_changed" >> "$GITHUB_OUTPUT"
+
+  e2e-shard:
+    needs: changes
+    if: needs.changes.outputs.full-suite == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/e2e-part.ts --shard=${{ matrix.shard }}/10 --retries=1
+        env:
+          WRANGLER_SEND_METRICS: "false"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-screenshots-${{ matrix.shard }}
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
+
+  e2e-privacy:
+    needs: changes
+    if: needs.changes.outputs.full-suite != 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright test e2e/privacy.spec.ts --retries=1
+        env:
+          WRANGLER_SEND_METRICS: "false"
+
+  e2e-new-tests:
+    needs: changes
+    if: needs.changes.outputs.specs-changed == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/new-tests-fail-on-main.ts --e2e
+        env:
+          WRANGLER_SEND_METRICS: "false"
+
+  # Branch protection requires this check, and GitHub counts a skipped required job as passing, so it fails on a draft.
+  e2e:
+    needs: [changes, e2e-shard, e2e-privacy, e2e-new-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          if [ "$IS_DRAFT" = true ]; then
+            echo "::error::This is a draft. The e2e tests run when it is marked ready for review."; exit 1
+          fi
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          all_passed_or_skipped=$(jq 'all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS")
+          suite_ran=$(jq '.["e2e-shard"].result == "success" or .["e2e-privacy"].result == "success"' <<<"$NEEDS")
+          if [ "$all_passed_or_skipped" != true ] || [ "$suite_ran" != true ]; then
+            echo "::error::An e2e job failed or was cancelled, or no e2e suite ran."; exit 1
+          fi
+
+  deploy:
+    needs: [test, e2e]
+    # Explicit results, because the e2e jobs skipped on every push would otherwise skip this too.
+    if: >-
+      !cancelled() && needs.test.result == 'success' && needs.e2e.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: production
+    env:
+      APP_VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - id: site-secrets
+        run: |
+          if [ -z "$SITE_DOMAIN" ] || [ -z "$EMAIL_FROM" ]; then
+            echo "::error::Set the SITE_DOMAIN and EMAIL_FROM repository secrets (e.g. photos.example.com and photos@example.com) before deploying."
+            exit 1
+          fi
+          if [ "$REDIRECT_DOMAIN" = "$SITE_DOMAIN" ]; then
+            echo "::error::REDIRECT_DOMAIN is the same as SITE_DOMAIN, so the site would redirect to itself. Change one or delete REDIRECT_DOMAIN."
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets before deploying."
+            exit 1
+          fi
+        env:
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+          REDIRECT_DOMAIN: ${{ secrets.REDIRECT_DOMAIN }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx wrangler d1 migrations apply photoji --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # A deploy detaches every domain it doesn't name.
+      - run: |
+          domains=(--domain "$SITE_DOMAIN")
+          if [ -n "$REDIRECT_DOMAIN" ]; then domains+=(--domain "$REDIRECT_DOMAIN"); fi
+          npx wrangler deploy --define "DEPLOYED_VERSION:\"${APP_VERSION}\"" --define "SITE_ORIGIN:\"https://${SITE_DOMAIN}\"" --define "EMAIL_FROM:\"${EMAIL_FROM}\"" --define "REDIRECT_DOMAIN:\"${REDIRECT_DOMAIN}\"" "${domains[@]}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+          REDIRECT_DOMAIN: ${{ secrets.REDIRECT_DOMAIN }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+      - id: smoke
+        env:
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+        run: |
+          site="https://${SITE_DOMAIN}"
+          for attempt in 1 2 3 4 5 6; do
+            sleep 10
+            unknown_event=$(curl -s -o /dev/null -w '%{http_code}' "$site/e/00000000000000000000000000000000")
+            version=$(curl -fsS "$site/health" | jq -r .version || true)
+            if [ "$version" = "$APP_VERSION" ] && curl -fsS -o /dev/null "$site/login" && [ "$unknown_event" = 404 ]; then exit 0; fi
+            echo "Attempt $attempt failed (version $version, unknown event returned $unknown_event)"
+          done
+          exit 1
+      - id: upload-smoke
+        run: |
+          if [ -z "$SMOKE_EVENT_LINK" ]; then
+            echo "::warning::SMOKE_EVENT_LINK is not set as a repository secret, so the upload smoke test was skipped"
+            exit 0
+          fi
+          npm run smoke
+        env:
+          SMOKE_SITE_URL: https://${{ secrets.SITE_DOMAIN }}
+          SMOKE_EVENT_LINK: ${{ secrets.SMOKE_EVENT_LINK }}
+          SMOKE_OTHER_EVENT_LINK: ${{ secrets.SMOKE_OTHER_EVENT_LINK }}
+      - if: failure() && (steps.smoke.outcome == 'failure' || steps.upload-smoke.outcome == 'failure')
+        run: npx wrangler rollback -y -m "Smoke test failed for ${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Not rolled back: the version before has the same secrets missing. The red deploy is what tells the owner.
+      - id: configured
+        env:
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+        run: |
+          health=$(curl -fsS --retry 3 "https://${SITE_DOMAIN}/health")
+          missing=0
+          if [ "$(echo "$health" | jq -r .payments_configured)" != true ]; then
+            echo "::error::Payments are not set up on the live site, so a host who pays is never upgraded. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET with wrangler secret put. See Going live in README.md."
+            missing=1
+          fi
+          if [ "$(echo "$health" | jq -r .email_configured)" != true ]; then
+            echo "::error::Email is not set up on the live site, so no sign-in code or notice is sent. Set RESEND_API_KEY with wrangler secret put. See Going live in README.md."
+            missing=1
+          fi
+          exit "$missing"

@@ -1,0 +1,37 @@
+name: Mutation
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-scheduled
+  cancel-in-progress: false
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run mutate -- --mutate "$(jq -r '[.mutate | to_entries[] | select(.key % 2 == ${{ matrix.half }}) | .value] | join(",")' stryker.config.json)"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report-${{ matrix.half }}
+          path: reports/mutation/

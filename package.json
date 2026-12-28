@@ -1,0 +1,40 @@
+{
+  "name": "photoji",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "typecheck": "node scripts/build-client.ts && tsc --noEmit && tsc --noEmit -p src/client",
+    "test": "vitest run --coverage && node scripts/new-tests-fail-on-main.ts && node scripts/tests-not-removed.ts && node scripts/stale-copy.ts && node scripts/untested-changes.ts && node scripts/unpinned-changes.ts && node scripts/escape-hatches.ts && node scripts/db-rows.ts --check",
+    "db-rows": "node scripts/db-rows.ts",
+    "escape-hatches": "node scripts/escape-hatches.ts",
+    "untested-changes": "node scripts/untested-changes.ts",
+    "unpinned-changes": "node scripts/unpinned-changes.ts",
+    "stale-copy": "node scripts/stale-copy.ts",
+    "e2e": "playwright test",
+    "mutate": "node scripts/build-client.ts && stryker run",
+    "smoke": "node scripts/smoke.ts",
+    "rehearsal": "node scripts/rehearsal.ts",
+    "seed": "node scripts/seed.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.4",
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@playwright/test": "^1.65.2",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@vitest/coverage-istanbul": "^5.1.2",
+    "esbuild": "0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
+  },
+  "dependencies": {
+    "heic-decode": "^2.1.0",
+    "hono": "^5.0.0",
+    "mediabunny": "1.66.8",
+    "onnxruntime-web": "1.31.1",
+    "qrcode-generator": "^2.0.4"
+  }
+}

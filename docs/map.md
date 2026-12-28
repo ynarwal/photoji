@@ -1,0 +1,566 @@
+# Map of the source files
+
+One line per file under `src/`, saying what it is for. `test/source-map.test.ts` fails when a file has no line here or a line names a file that no longer exists, so add, rename or remove lines along with the files.
+
+Each line starts with the file's path in backticks, then a colon. A line may name several files, separated by commas.
+
+## src/
+
+- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts, the marketing pages' stylesheet and the one it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, passes announcements to the features that react to them, and runs the scheduled jobs.
+- `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
+- `src/defines.d.ts`: the types of the values CI sets with `wrangler deploy --define`: `DEPLOYED_VERSION` (such as `1.0.2310`, ending in the CI run number), `SITE_ORIGIN`, `REDIRECT_DOMAIN` and `EMAIL_FROM` (from the `SITE_DOMAIN`, `REDIRECT_DOMAIN` and `EMAIL_FROM` repository secrets). `wrangler.jsonc` has the defaults used everywhere else.
+- `src/app-icon.ts`: the app icon, a crowd of dots standing in the shape of a camera.
+- `src/icons.ts`: the SVG icon symbols.
+- `src/fonts.ts`: the paths, `@font-face` rules and stacks of our fonts. The files are in `public/fonts/`, where Cloudflare serves them, and `src/index.ts` imports them as binary modules for the routes behind them.
+
+## src/core/
+
+What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
+
+- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql` and `expiryForNewDatesSql`, which decide when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
+- `src/core/early-reads.ts`: lets a feature start a read beside the access check, from the event as an earlier request saw it, and use it only when nothing differs.
+- `src/core/event-start.ts`: when an event starts, how many photos it takes before that, how many fix its dates, and the words for each.
+- `src/core/guest-id.ts`: signs the guest id cookie and checks it, so uploads count only guests the event page let in.
+- `src/core/guest-id/queries.ts`: reads the key that signs guest ids, for when no event was loaded with it.
+- `src/core/early-files/queries.ts`: starts fetching a photo from R2 while the database checks who may see it, and drops it when the answer is no.
+- `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, reading it once per request with what the password and invite gates need and the photo asked for, counting password attempts, reading a session, reading an event's reveal setting, and the only two queries that check a host owns an event: one event as an `OwnedEvent`, read together with the session, and the host's list of events.
+- `src/core/reveal.ts`: the reveal rule: when guests see each other's photos, and `seesEveryone`, which lets the host see them all along.
+- `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, `eventGate`, `inviteLinkGate` and `paidOnly`, the middleware that applies them to a feature's routes, and `passwordForm` and `refusedOrNotFound`, which answer the password form and any `/e/` path no route answers.
+- `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
+- `src/core/host-session.ts`: the host's session cookie and reading it, `sessionRenewal`, which gives a session in use another 30 days at most once a day, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
+- `src/core/host-layout.tsx`: the app bar shared by host pages, and the footer of help, pricing, privacy and terms links that ends them, with its styles.
+- `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
+- `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
+- `src/core/kept-days.ts`: how many days a free and a paid event are kept, and how many extending adds.
+- `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the head tags of guest pages.
+- `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
+- `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
+- `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.
+- `src/core/site-setup.ts`: the checks a company's name, web addresses, members' emails and theme files must pass, shared by the admin pages, their live preview and `scripts/site.ts`.
+- `src/core/theme-css.ts`: the stylesheet a company's theme becomes: its colours, corners, filled or image header and fonts, and the file name it is kept under.
+- `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
+- `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
+- `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
+- `src/core/toast.tsx`: the toast element pages include for short messages.
+- `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
+- `src/core/show-password.ts`: the Show button beside event password fields, for guests and hosts.
+- `src/core/email.ts`: the shared HTML and plain-text layout of every email, which on a paid company event uses the company's colours and logo and its app name as the From name, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
+- `src/core/email-cover/queries.ts`: the cover photo an email about an event may show, or none when it needs a sign-in, a password or a reveal.
+- `src/core/host-email.ts`: sending an event's own emails to its creator, or to the company's current members once the creator has left.
+- `src/core/host-email/queries.ts`: who those emails go to.
+- `src/core/zip-format.ts`: the bytes of a store-only zip and its exact length, for the server and for a zip made in the browser.
+- `src/core/zip.ts`: streaming a zip file and describing its size.
+- `src/core/photos.ts`: file extensions and download file names for photos, and `PHOTO_TABLES`, the tables whose rows go when a photo is deleted.
+- `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
+- `src/core/counted-photos.ts`: a number of photos in words, for both the server and the browser.
+- `src/core/client-scripts.ts`: the hashed URL of each built browser script.
+- `src/core/client-scripts.generated.ts`: generated by `scripts/build-client.ts` from `src/client/` and each feature's `client/`; holds each browser script's hash, and imports its code from a text file in `src/core/client-scripts/`. The build also writes each script to `public/assets/`, where Cloudflare serves it. Not checked in.
+- `src/core/db-rows.generated.ts`: generated by `scripts/db-rows.ts` from `migrations/`; one row type per table. Checked in; `npm test` fails when it is stale.
+
+## src/features/
+
+One folder per feature, each listed in the registry. A feature's browser code is in its `client/` folder. `docs/architecture.md` describes the pattern.
+
+- `src/features/admin/index.ts`: the admin feature: the owner's pages for company sites, at `/admin`.
+- `src/features/admin/gate.ts`: who may open `/admin`: the emails in the `ADMIN_EMAILS` secret. Everyone else gets the not-found page.
+- `src/features/admin/routes.ts`: listing and adding companies, and changing one's name, addresses, members and look.
+- `src/features/admin/queries.ts`: the admin pages' D1 and R2 calls: companies with their addresses, members, saved themes and events.
+- `src/features/admin/site-details.ts`: the types of what those queries return.
+- `src/features/admin/theme-form.ts`: the look form's fields as a theme, and the variables of its preview, read the same way by the save and the live preview.
+- `src/features/admin/views.tsx`: the two pages: the list of companies, and one company's page made of the cards below.
+- `src/features/admin/look-card.tsx`: the look form and its light and dark preview.
+- `src/features/admin/site-cards.tsx`: the cards for a company's web addresses, members, published looks and events.
+- `src/features/admin/parts.tsx`: what both pages use: a text field with its error, a look's swatches, and counts and dates in words.
+- `src/features/admin/styles.ts`: the admin pages' styles, inline on those pages so guests never load them.
+- `src/features/admin/client/admin-site.ts`: the company page's script: the message after a save and asking before something is removed.
+- `src/features/admin/client/_look-files.ts`: which files a look would have once published, from the saved ones and what was chosen or removed on the page.
+- `src/features/admin/client/dom/look.ts`: the live preview: redraws it and lists the problems on every change.
+- `src/features/index.ts`: the registry, a plain array of every feature. Only `src/index.ts` imports it.
+- `src/features/ai-check/index.ts`: the AI photo check feature: its route under `/host/events/:id`, the host's row and sheet on the host event page, and the check and email that photo uploads use.
+- `src/features/ai-check/routes.ts`: the host turning the AI photo check on or off.
+- `src/features/ai-check/check.ts`: asking the Workers AI model, in one call, about a photo's thumbnail and the copy that opens full size, and the reasons a photo is flagged.
+- `src/features/ai-check/flag-email.ts`: the email telling the host a flagged photo is waiting, at most once an hour per event.
+- `src/features/ai-check/queries.ts`: saving the event's setting, and claiming or releasing the hour's email.
+- `src/features/ai-check/views.tsx`: the host's "Flag inappropriate photos" row and sheet.
+- `src/features/albums/index.ts`: the albums view feature: its tab and section on the guest event page, and the route that fills it.
+- `src/features/albums/routes.ts`: the albums view's cards for one guest, as HTML.
+- `src/features/albums/queries.ts`: the names of the albums a host made.
+- `src/features/albums/shelf.ts`: sorts the photos a guest may see into the cards for albums, Highlights, Most liked and people.
+- `src/features/albums/views.tsx`: the Albums tab, the cards and their styles.
+- `src/features/albums/client/albums.ts`: the albums view in the browser: opening it, filling it, and showing a card's photos.
+- `src/features/albums/client/_card-view.ts`: what the grid shows for a card, and how to undo it.
+- `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
+- `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
+- `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits, wrong-code limits and sessions.
+- `src/features/auth/create-event-page.tsx`: the page a new host lands on to name their event on a sign and ask for a sign-in link.
+- `src/features/auth/sign-in-page.tsx`: the sign-in page, its message pages and its wall of sample photos, which develop as the visitor types.
+- `src/features/auth/client/create-event.ts`: writes the typed name on that sign and keeps it for the new event form.
+- `src/features/auth/client/_create-event.ts`: what the sign says for a typed name, and when it needs smaller type.
+- `src/features/auth/client/sign-in-wall.ts`: develops the photos on the sign-in page while the email or the code is typed.
+- `src/features/auth/client/_sign-in-wall.ts`: how much of an email or a code is typed, and how many photos that develops.
+- `src/features/auth/views.tsx`: the sign-in page and its message pages.
+- `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
+- `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
+- `src/features/demo/client/_big-screen.ts`: which photo is on the big screen, the photo count after each one sent, and what screen readers are told.
+- `src/features/demo/client/photo-check-demo.ts`: makes the landing page's demo of the AI photo check work: send a photo, then approve or delete the one that waits.
+- `src/features/demo/client/_photo-check-demo.ts`: what is on the big screen and what waits for the host after each step of that demo, and what screen readers are told.
+- `src/features/demo/client/table-tent.ts`: puts the name a visitor types on the landing page's table tent, and keeps it for the new event form.
+- `src/features/demo/client/_table-tent.ts`: which name the tent shows, when it is set smaller, and what screen readers are told.
+- `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow, zip and the trial link for real photos.
+- `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
+- `src/features/demo/client/sample.ts`: the sample event's page script: keeps what a visitor adds in the page, then starts the guest page's own scripts.
+- `src/features/demo/client/_sample-event.ts`: the visitor's photos, likes, comments and name while the sample is open, and where their photos go among the sample's.
+- `src/features/demo/client/_sample-request.ts`: what each request from the sample's page asks for, and which may reach the server.
+- `src/features/demo/client/_sample-answers.ts`: answers those requests in the page, the way the server answers a real event's.
+- `src/features/demo/client/_sample-zip.ts`: makes a zip in the browser, and names the sample's photos in it.
+- `src/features/demo/client/dom/sample-network.ts`: puts the page's own answers in place of its requests, and pretends to upload a photo.
+- `src/features/demo/client/dom/sample-storage.ts`: stops the sample's page from saving anything in the browser.
+- `src/features/demo/client/dom/sample-tiles.ts`: builds tiles for the visitor's photos and adds them, with likes and comments, to the server's.
+- `src/features/demo/client/dom/sample-name.ts`: changes the visitor's name without sending it.
+- `src/features/demo/client/dom/sample-downloads.ts`: downloads from the sample with the visitor's photos included.
+- `src/features/demo/sample-grid.ts`: which sample photos a tab, a filter and a sort show, in order, with their counts.
+- `src/features/demo/views.tsx`: the sample event page, built from the guest event page, with a way back, a button to create an event and the settings for `sample.ts`.
+- `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and an office party: names, guests and photos.
+- `src/features/demo/client/hero-demo.ts`: the controls of the landing page's first screen: the kinds of event, the typed name, the photos to drop in and the tour of every kind.
+- `src/features/demo/client/dom/photo-table.ts`: moves the photos on the landing page's table: into a shape, into the gap, and open when tapped.
+- `src/features/demo/client/_spell.ts`: places the photos so that they spell what the visitor typed.
+- `src/features/demo/formations.ts`: the shape the landing page's photos make for each kind of event, and how each shape moves.
+- `src/features/demo/client/_hero-demo.ts`: how a photo slides to its place on the landing page's table, the order of the tour, and what screen readers are told.
+- `src/features/demo/client/_landing-kind.ts`: which kind of event the landing page shows, the address that keeps it, and whether the page is one kind's own.
+- `src/features/demo/client/dom/landing-kind.ts`: the kind of event chosen on the landing page: read it, change it, or run something when it changes.
+- `src/features/demo/landing-spots.ts`: which of each kind's photos go where on the landing page, and what its magnifying glass opens on.
+- `src/features/demo/landing-sample.ts`: what the landing page knows about one kind of event, the address of its own page, and which of its photos are left to send and which go on the big screen.
+- `src/features/demo/client/access-demo.ts`: walks the guest in and turns the stranger away at the landing page's door, and tells screen readers what each phone shows.
+- `src/features/demo/client/magnifier.ts`: moves the landing page's magnifying glass with the pointer or the arrow keys.
+- `src/features/demo/client/_magnifier.ts`: where the glass is and which part of the photo it shows.
+- `src/features/demo/client/steps-demo.ts`: makes the small phone in the landing page's steps work: open the event, type a name, pick a photo and see it join everyone's.
+- `src/features/demo/client/_steps-demo.ts`: the phone's screens in those steps, and what screen readers are told.
+- `src/features/demo/client/dom/motion.ts`: flies a copy of a photo from place to place on the landing page and makes a crowd cheer, or does neither with reduced motion.
+- `src/features/demo/client/_access-demo.ts`: the ways into an event and what a guest and a stranger see with each.
+- `src/features/demo/client/reveal-demo.ts`: makes the landing page's clock hide and show the guest's photos.
+- `src/features/demo/client/_reveal-demo.ts`: what a guest sees at each time before and after the reveal.
+- `src/features/demo/client/price-demo.ts`: makes the landing page's guest slider show the price and the guests at the door.
+- `src/features/demo/client/_price-demo.ts`: the price for a number of guests, and whose photos wait for the host on a free event.
+- `src/features/demo/client/event-fan.ts`: uses a card of the fan on a tap, counts what is left and follows the pack picker beside it.
+- `src/features/demo/client/_event-fan.ts`: how many cards fit in the fan, and what a card says about its use.
+- `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
+- `src/features/demo/sample-photos.tsx`: turns a sample photo's drawing into a picture of the right shape, and holds the marble statue in the landing page's demo of the AI photo check.
+- `src/features/demo/drawings/brush.tsx`: the shapes every drawing is made from: backgrounds, lights, bunting, flowers and drawn letters.
+- `src/features/demo/drawings/people.tsx`: the people, party hats and plates in the drawings.
+- `src/features/demo/drawings/wedding-day.tsx`: the sample wedding's pictures of the day: the couple, the rings, the cake and the car.
+- `src/features/demo/drawings/wedding-party.tsx`: the sample wedding's pictures of the party, and where the dog's eyes are.
+- `src/features/demo/drawings/birthday.tsx`: the pictures in the sample birthday.
+- `src/features/demo/drawings/race.tsx`: the pictures in the sample race.
+- `src/features/demo/drawings/conference.tsx`: the pictures in the sample conference.
+- `src/features/demo/drawings/trip.tsx`: the pictures in the sample trip.
+- `src/features/demo/drawings/work.tsx`: the pictures in the sample office party.
+- `src/features/demo/drawings/street.tsx`: the pictures in the sample street party.
+- `src/features/demo/evening-sky.ts`: how light the sky is and where the sun and moon stand at each hour behind the landing page's reveal.
+- `src/features/demo/drawings/evening.tsx`: that sky, and the back of a photo.
+- `src/features/demo/drawings/door.tsx`: the door in the landing page's demo of who gets in, with a guest and a stranger.
+- `src/features/demo/drawings/scenes.tsx`: the table, party and confetti backgrounds on the landing page.
+- `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
+- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the "Photos I'm in" tab for a guest who has just given their name.
+- `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
+- `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, and the "Photos I'm in" tab with its selfie sheet.
+- `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
+- `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: the selfie sheet, adding a second selfie, the check on the phone and the photos it finds, downloading them, picking up where it stopped, and turning it off.
+- `src/features/faces/client/found-after-name.ts`: brings the "Photos I'm in" tab onto the open page once a new guest gives their name.
+- `src/features/faces/client/face-worker.ts`: a worker that loads the face models, reads a selfie and scores photos against the closest of the guest's selfies.
+- `src/features/faces/client/_face-files.ts`: where the face models and their runtime are served from.
+- `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
+- `src/features/faces/client/_share-work.ts`: sharing the photos between face workers that run at the same time.
+- `src/features/faces/client/_photos-im-in.ts`: what the "Photos I'm in" tab decides: whether a selfie will do, when a second one can be added and what it leaves to check again, what counts as found, where a found photo goes, what the download button says, and what a saved check has left to check.
+- `src/features/faces/client/dom/optin.ts`: saving whether the guest uses "Photos I'm in".
+- `src/features/faces/client/dom/check-store.ts`: keeps one event's face check on the phone in IndexedDB: the face numbers of the guest's one or two selfies, the photos checked and the ones found.
+- `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for another tab or a new upload.
+- `src/features/faces/client/dom/found-download.ts`: the "Photos I'm in" tab's download button: the found photos' ids it posts for one zip, and what it says.
+- `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.
+- `src/features/faces/client/dom/event-photos.ts`: the photo ids in the guest's own grid, and the grid's tile for a found photo.
+- `src/features/feedback/index.ts`: the feedback feature: its routes, the job that emails new notes and the nightly clean-up of its limit.
+- `src/features/feedback/routes.ts`: the feedback page, sending a note and answering its follow-up question.
+- `src/features/feedback/note.ts`: the three kinds of note with their words, and the parsing of a note and an answer.
+- `src/features/feedback/digest.ts`: the email with new notes, sent to the site's own address.
+- `src/features/feedback/queries.ts`: the notes in D1, the hourly limit on sending them, and which ones are ready to email.
+- `src/features/feedback/views.tsx`: the feedback page: the form, the thank-you with the camera and follow-up question, and their styles.
+- `src/features/feedback/client/feedback.ts`: the feedback page in the browser: sending without a reload, and telling the crowd when someone writes.
+- `src/features/feedback/client/_crowd.ts`: where each person in the crowd stands, who comes over to listen, and how they walk.
+- `src/features/feedback/client/dom/crowd.ts`: draws the crowd round the feedback form and walks it into the shape of the camera.
+- `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
+- `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, likes, comments, just-me, approval, password, the download link email and revoking the link.
+- `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo, the guest and photo counts and its parts' statements, and the updates its settings make.
+- `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
+- `src/features/host-event-page/settings.tsx`: the checklist and its items, and the Look, Settings and Danger groups of rows.
+- `src/features/host-event-page/setting-row.tsx`: one setting as a row on the Look or Settings page.
+- `src/features/host-event-page/settings-list.ts`: every setting of one event in order, the page's own and other features', with their words and values.
+- `src/features/host-event-page/settings-sheets.tsx`: the sheets those settings open, and the sheets to extend, revoke and delete an event.
+- `src/features/host-event-page/cover-sheet.tsx`: the sheet for choosing the cover photo.
+- `src/features/host-event-page/edit-event.tsx`: everything Edit event adds to the event page: the outlines, the buttons, More settings and the sheets they open.
+- `src/features/host-event-page/edit-styles.ts`: the styles for Edit event, sent only to a host who opens it.
+- `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
+- `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
+- `src/features/host-event-page/client/host.ts`: every page of the host's event: sheets, saving settings in place and back to the same page, the cover photo picker.
+- `src/features/host-event-page/client/edit-event.ts`: Edit event: turns it on and off, saves each sheet and shows the change behind it.
+- `src/features/host-event-page/client/email-zip.ts`: "Email me a zip link" in the event page's download panel, for hosts: sends it and says there whether it went.
+- `src/features/host-event-page/client/_email-zip.ts`: whether the zip link was emailed, and what to tell the host.
+- `src/features/host-event-page/client/_edit-event.ts`: which saves close their sheet or leave the page, what happens after a save or Done, and where outlines go.
+- `src/features/host-event-page/client/_drafts.ts`: what in a form is unsaved, and whether a save that got no answer reached the server.
+- `src/features/host-event-page/client/_save-queue.ts`: runs Edit event's saves one at a time, and goes on when one breaks.
+- `src/features/host-event-page/client/_cover-page.ts`: reads one page of photos for the cover sheet.
+- `src/features/host-event-page/client/_save-answer.ts`: whether a save worked, and what to tell the host when it didn't.
+- `src/features/host-event-page/client/dom/send-form.ts`: sends a setting's form, keeps it busy, and hands back the page it saved to.
+- `src/features/host-event-page/client/dom/drafts.ts`: finds unsaved text and switches in a sheet, asks before discarding them, and keeps them through a redraw and through Back.
+- `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves and the note's letter count.
+- `src/features/host-event-page/client/dom/delete-confirm.ts`: keeps the delete-event button off until the host types the event's name.
+- `src/features/host-event-page/client/dom/cover-keys.ts`: one Tab stop for the cover picker's photos, with the arrow keys moving between them.
+- `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
+- `src/features/host-event-page/client/dom/keep-place.ts`: finds the row, switch or button the host was on after a save has redrawn it, or what comes next when it is gone.
+- `src/features/host-event-page/client/dom/edit-controls.ts`: puts Edit event's outlines and buttons on the page, switches the rest off, and takes them away.
+- `src/features/host-event-page/client/dom/edit-sheets.ts`: adds and redraws Edit event's sheets, ties an error to its field on every host page, and says where focus goes.
+- `src/features/host-event-page/client/dom/saved-page.ts`: shows a saved name, cover, strip, note or likes on the event page.
+- `src/features/host-event-page/client/host-share.ts`: the host's Share page: the link, QR code, and copy and share buttons.
+- `src/features/host-event-page/client/host-stats.ts`: the host's Stats page: the busy-hours chart in the viewer's time zone.
+- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, maps the old hash links to pages, and says which forms leave the page and what to tell the host once it has loaded again.
+- `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
+- `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
+- `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.
+- `src/features/host-event-page/client/_review-list.ts`: which photo a review form is about, which row is next, and what to say once it is done.
+- `src/features/host-event-page/client/dom/review-list.ts`: approves, keeps and deletes photos without reloading the Share page, and keeps the host's place in the list.
+- `src/features/host-event-page/client/dom/settling.ts`: fades back in the buttons of photos that have just moved, and ignores taps on them until then.
+- `src/features/host-event-page/client/dom/review-sheet.ts`: the sheets where the host looks at a photo waiting for review, and confirms deleting it.
+- `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date checks the host event page reuses.
+- `src/features/host-home/event-dates.ts`: checks the day an event starts and its optional last day, up to 14 days later, and that the dates of an event with more than 100 photos don't change.
+- `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.
+- `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
+- `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events, with its styles.
+- `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, and the choice between a company the host belongs to and a personal event.
+- `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and the note after an event is deleted.
+- `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
+- `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
+- `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests up to the plan's guest limit, sending an invitation again, each guest's own invite link at `/i/:token`, and emailing it again on request.
+- `src/features/invites/guest-list.ts`: reading a pasted list of guest addresses into the valid ones and the skipped entries, and what the host is told after inviting them.
+- `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, the limits on how many invitation emails go out, and the invited guests for the host event page's batch.
+- `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
+- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.
+- `src/features/notifications/routes.ts`: a host or guest turning notifications on or off for one device, and whether they are on there.
+- `src/features/notifications/protocol.ts`: the type of the answer about one device, shared with the browser.
+- `src/features/notifications/subscription.ts`: reads a browser's push subscription, accepting only the browser makers' push services.
+- `src/features/notifications/keys.ts`: the site's signing key, a browser's key, and the base64url they are written in.
+- `src/features/notifications/push.ts`: encrypts, signs and sends one Web Push message with Web Crypto.
+- `src/features/notifications/notify.ts`: the five-minute job that sends each device one notification for its new photos.
+- `src/features/notifications/queries.ts`: saving and deleting the devices of hosts and guests, and finding the ones with new photos to hear about.
+- `src/features/notifications/views.tsx`: the host's "Notify me about new photos" row and sheet, and the guest's setting with its styles.
+- `src/features/notifications/client/notifications.ts`: turns notifications on or off in the browser and shows this device's state.
+- `src/features/notifications/client/_notify-state.ts`: what a device can do about notifications, and the words for each state.
+- `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, removing a photo for the host's review, and nightly clearing of old like counts.
+- `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
+- `src/features/photo-actions/queries.ts`: the D1 rows for likes and each guest's hourly like limit, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
+- `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, its styles for the site's stylesheet, and its host event page part, which places the review, held and reported cards and the review sheets.
+- `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
+- `src/features/photo-review/queries.ts`: the statement for the photos waiting for review, held and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
+- `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
+- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes and tried again every five minutes when one failed, the upgrade card and sheet it adds to the host event page, the guest limits and price list that other features and the landing page show.
+- `src/features/plans/routes.ts`: the page where a host buys a pack of events of any size and count and refunds an unused one within 14 days, starting Stripe Checkout for a pack or a bigger tier, and the Stripe webhook that marks an event paid or adds a pack's credits once its signature checks out, removes a pack's unused credits once its payment is refunded in full, moves an event back to the plan it had before a payment that is refunded in full, and logs and refunds a payment that bought nothing or cost more than the difference due.
+- `src/features/plans/stripe.ts`: opening a Stripe Checkout page that closes after half an hour, refunding all or part of a payment, checking a webhook's signature, reading it as an event upgrade, a pack or a full refund, and asking Stripe which pack an older refunded payment bought.
+- `src/features/plans/packs.ts`: the counts and discounts of event packs, reading a pack's count and size from a form or from Checkout metadata, what each pack costs, and the one pack sold before December 2026.
+- `src/features/plans/packs-page.tsx`: the event packs page: what the host has left of each size, the refund buttons, and the picker.
+- `src/features/plans/pack-picker.tsx`: the form that picks how many events and guests, with every price already in it, on the packs page and the organisers page.
+- `src/features/plans/pack-picker-styles.ts`: the picker's styles, including the rules that show the price of the checked count and size without a script.
+- `src/features/plans/packs-styles.ts`: that page's styles.
+- `src/features/plans/checkout-form.ts`: what every payment form shares: reading it, its currency and the way to Checkout.
+- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, keeping what a refund of that payment needs and moving the event back when it is refunded in full, keeping the Stripe payment behind each pack and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits, with a count kept for each size.
+- `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
+- `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, so the page can say when it is full, and the host's unused credits above the event's plan for the plan card and upgrade sheet.
+- `src/features/plans/limit-retry/queries.ts`: releasing a guest-limit or photo-limit email that failed to send and marking its event, and taking the marked events for the five-minute job to try again.
+- `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos.
+- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan, and the plan line and the plan card's row of marks on the host event page.
+- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit, tried again when they fail; and turning photos away from a full event, with the email to the host when it is nearly full.
+- `src/features/plans/views.tsx`: the plan card and upgrade sheet on the host event page, both offering the host's prepaid events, and the card that leads it while the event is full of photos.
+- `src/features/plans/client/pack-picker.ts`: moves the picker's count with a slider, plus and minus buttons and the discounts, and reads the new price aloud.
+- `src/features/plans/client/_pack-picker.ts`: where a step lands, which discount a count reaches and how the slider reads aloud.
+- `src/features/plans/client/price-sizes.ts`: picks a size on the `/pricing` page by tapping, swiping, dragging or the arrow keys, and keeps the photos, the cards and the price at one position.
+- `src/features/plans/client/_price-sizes.ts`: that position: where a scroll or a drag puts it, which size it settles on, how it glides there and how much of each price shows.
+- `src/features/plans/client/_photo-sheet.ts`: where each guest's photo goes on the `/pricing` page's sheet, at a size and between two.
+- `src/features/plans/client/payment-confirming.ts`: after Checkout, checks every few seconds whether Stripe has confirmed the payment, reloads the host event page or the packs page when it has, and asks the host to reload after two minutes.
+- `src/features/plans/client/_payment-confirming.ts`: what to do after each of those checks: reload, check again or stop and ask.
+- `src/features/plans/client/dom/fetch-page.ts`: fetches the page as the server sends it now, or nothing when it can't.
+- `src/features/plans/client/dom/photo-sheet.ts`: draws that sheet of photos on its canvas.
+- `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
+- `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
+- `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
+- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, in our own look or a paid company event's theme, and the line's length limit.
+- `src/features/print-kit/client/print.ts`: the print button on the print kit.
+- `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, its row, sheet and styles on the host event page, its band on the guest event page, and the waiting page the slideshow shows.
+- `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
+- `src/features/reveal/queries.ts`: saving the event's reveal setting, and counting other guests' photos for the band.
+- `src/features/reveal/views.tsx`: the host's reveal row, sheet and form, the band guests see before the reveal, the waiting page the slideshow shows until then, and their styles.
+- `src/features/reveal/client/reveal.ts`: pages that show a reveal time in the guest's own words.
+- `src/features/stats/index.ts`: the stats feature: the event's counts and the stats card, which the host event page loads and places itself, since its header shows the same counts. No routes of its own.
+- `src/features/stats/queries.ts`: counting an event's guests and photos for every host page, and its likes, comments, top uploaders, busy hours, time to first upload and failed uploads for the Stats page.
+- `src/features/stats/views.tsx`: the stats card on the host event page.
+- `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
+- `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
+- `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.
+- `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen, and a company's logo, screen colours, corners and fonts.
+- `src/features/slideshow/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
+- `src/features/slideshow/client/_keys.ts`: what a key press does in the slideshow, and when Space belongs to the focused button.
+- `src/features/slideshow/client/_slide-pairing.ts`: which photos share a slide: how many fit across the screen and when a photo joins, waits or ends it.
+- `src/features/slideshow/client/dom/frame-counter.ts`: the slideshow's photo counter.
+- `src/features/slideshow/client/dom/slide-loader.ts`: loading the slideshow's next photos ahead of time.
+- `src/features/slideshow/client/dom/keep-awake.ts`: keeps the slideshow's screen awake, and goes full screen on the first click.
+- `src/features/site-theme/index.ts`: a company's theme on its events: its routes under the event link, the site's icon and preview paths and `/theme/` on the company's address, the styles of the company's logo on the event page, and the line on a company event's host page saying it uses the theme.
+- `src/features/site-theme/routes.ts`: serving the live theme's stylesheet and logo under `/e/<token>/theme/`, its app icon under `/site-icons/<site id>/`, its link preview image under `/site-previews/<site id>/`, its fonts under `/site-fonts/<site id>/` and its header image under `/site-headers/<site id>/`, and the logo alone at `/theme/` on the company's address, where emails load it without the event's cookies.
+- `src/features/site-theme/queries.ts`: reading a company's theme files from R2 under `sites/<site id>/`, and its live theme by site id.
+- `src/features/site-theme/views.tsx`: the host page's line saying the event uses the company's theme, and its style.
+- `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, its styles for the site's stylesheet, the page, limits and sort options the sample event and the photo routes reuse, and the setter that hands `guestEvent` the page's parts.
+- `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest and upload failure reports.
+- `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, along with the statements its parts add, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details and upload failures.
+- `src/features/event-page/page.ts`: the props the guest page is built from, the styles its parts add, and the sort options, tabs and paging cursors the photo grid is read with.
+- `src/features/event-page/views.tsx`: the guest event page's document and body, and the selection and photo size limits.
+- `src/features/event-page/header.tsx`: the top of the guest event page: the preview bar, the band, welcome note, toolbar and sort chips.
+- `src/features/event-page/admin-bar.tsx`: the host's bar above their event page, with the Edit event button.
+- `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, its words, the upload status, the flash and where messages sit, and where they float from 900px and on short screens, and the selection bar that replaces it in select mode.
+- `src/features/event-page/screen-fit-styles.ts`: the guest event page's rules for phones on their side (a portrait phone with its keyboard open is this short but never this wide) and for notches, and the new photos button that stays under the header.
+- `src/features/event-page/viewer-stage-styles.ts`: the photo in the viewer, its blurred stand-in and the photos on either side.
+- `src/features/event-page/viewer-phone-styles.ts`: the photo viewer on phones: the name above the photo, the icon buttons below it, both at the sides when the phone is on its side, and when a computer window is too small for words.
+- `src/features/event-page/short-screen.ts`: which screens count as short, such as a phone on its side, and which get the bottom bar or the floating buttons.
+- `src/features/event-page/invitation.tsx`: the invitation to create an event under a guest's last photo.
+- `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
+- `src/features/event-page/grid-fragment.tsx`: the chips and tiles for one view, which the page swaps in without a reload; the sample event uses it too.
+- `src/features/event-page/tile.tsx`: one photo tile in the grid.
+- `src/features/event-page/first-photos.ts`: makes the other photos wait until the first ones have loaded, one row at a time on a slow connection.
+- `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, with its sheets.
+- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
+- `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: opening, closing and moving between them.
+- `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
+- `src/features/event-page/client/_name-sheet.ts`: what the name sheet's button says, by what happens after the guest gives a name, and the first letter of a name.
+- `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
+- `src/features/event-page/client/_filter-choice.ts`: which of the filter sheet's choices differ from the view on the page.
+- `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls may leave the screen.
+- `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
+- `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, how far a photo gives past them, where it comes to rest and what a double-tap does.
+- `src/features/event-page/client/dom/photo-addresses.ts`: the address of each of a photo's files, on the server or held by the page.
+- `src/features/event-page/client/dom/host-share.ts`: the host's Share link and QR code buttons on the guest page.
+- `src/features/event-page/client/dom/photo-link.ts`: copying the link to the open photo, and opening the photo a link points to.
+- `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
+- `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it over a zoomed photo, showing it again, and the arrow keys.
+- `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
+- `src/features/event-page/client/_view-words.ts`: what a screen reader hears after the tab or filter changes: how many photos, by whom and in what order.
+- `src/features/event-page/client/dom/viewer-comment-delete.ts`: asking the host before a comment is deleted, then deleting it.
+- `src/features/event-page/client/_photo-words.ts`: what the viewer says about the open photo, and about one that was deleted.
+- `src/features/event-page/client/_pull-down.ts`: when a pull closes the viewer, and how far it shrinks and fades the picture.
+- `src/features/event-page/client/_zip-hint.ts`: what an iPhone is told about the zip it downloads.
+- `src/features/event-page/client/dom/viewer-flight.ts`: the open photo flying between its tile and the screen, and following a pull.
+- `src/features/event-page/client/dom/viewer-pull.ts`: pulling the open photo down to close it.
+- `src/features/event-page/client/dom/viewer-report.ts`: reporting the open photo, once the guest has confirmed.
+- `src/features/event-page/client/dom/page-announce.ts`: words for a screen reader about the page behind the viewer, such as a deleted photo.
+- `src/features/event-page/client/dom/download-sheet.ts`: the Download all sheet, which asks the server again how many photos there are and how big they are.
+- `src/features/event-page/client/dom/viewer-delete.ts`: deleting the open photo, and taking its tiles off the page.
+- `src/features/event-page/client/dom/viewer-gone.ts`: leaving a photo that someone else deleted while it was open.
+- `src/features/event-page/client/dom/viewer-cover.ts`: the host making the open photo the cover.
+- `src/features/event-page/client/dom/viewer-order.ts`: the open photo's place in the grid.
+- `src/features/event-page/client/dom/viewer-more.ts`: the host's More sheet on phones, whose choices press the viewer's own buttons.
+- `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
+- `src/features/event-page/client/dom/viewer-save.ts`: the viewer's download button: the share sheet where it can, or a file or zip.
+- `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
+- `src/features/event-page/client/dom/placeholder.ts`: the blurred thumbnail that stands in for a photo in the viewer until the sharp one has loaded.
+- `src/features/event-page/client/dom/side-slides.ts`: the photos waiting on either side of the open one, and whether one has already loaded.
+- `src/features/event-page/client/dom/motion.ts`: turns a spring or a glide into animation timing, with a plain curve for browsers that can't follow one.
+- `src/features/event-page/client/upload.ts`: the guest page's upload queue: resizing, retries and the store of unsent photos.
+- `src/features/event-page/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
+- `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
+- `src/features/event-page/client/_heic-loader.ts`: downloads the HEIC converter, and downloads it again after a failure.
+- `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
+- `src/features/event-page/client/_queue-stop.ts`: which waiting photos stop after a full-event or hourly-limit refusal, instead of being sent.
+- `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
+- `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
+- `src/features/event-page/client/_exif.ts`: reading when a photo was taken from its EXIF data.
+- `src/features/event-page/client/_prepare.ts`: making a photo's thumbnail and display copies.
+- `src/features/event-page/client/_saved-view.ts`: whether to bring back the sort and filter from the guest's last visit.
+- `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
+- `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
+- `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version.
+- `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
+- `src/features/event-page/client/_thumb-retry.ts`: what to do after a grid thumbnail fails: retry soon, later or once back online, or give up; a guest's own upload never gives up.
+- `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again, failed, or sent and waiting for its real tile.
+- `src/features/event-page/client/_share-selection.ts`: keeps the files fetched for sharing several photos when the browser wants a new tap, and what the Share button says then.
+- `src/features/event-page/client/_server-words.ts`: the server's own words about what went wrong, or none when it answered with a web page.
+- `src/features/event-page/client/_turns.ts`: running only so many jobs at a time, which keeps uploads through the Worker to three.
+- `src/features/event-page/client/_upload-slots.ts`: which photos are sending and which only wait for the server, and whether another can start.
+- `src/features/event-page/client/_refusal.ts`: why a picked file can't be shared.
+- `src/features/event-page/client/_ready-photos.ts`: getting the next photos ready while others send: their copies, and whether the event already has them.
+- `src/features/event-page/client/_upload-speed.ts`: measuring the whole connection's upload speed, and how many photos to upload at once for it.
+- `src/features/event-page/client/_upload-status.ts`: the upload status line and its retry button.
+- `src/features/event-page/client/_wake-lock.ts`: keeps the screen awake while photos upload.
+- `src/features/event-page/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
+- `src/features/event-page/client/dom/preparer.ts`: picks whether to prepare photos in a worker or on the page.
+- `src/features/event-page/client/dom/send-photo.ts`: sending one photo, straight to R2 or through the server, and asking whether a file is already there.
+- `src/features/event-page/client/dom/send-direct.ts`: sending one photo's files straight to R2 when that is switched on.
+- `src/features/event-page/client/dom/photo-details.ts`: what is sent about a photo besides its files, and what comes back once it is saved.
+- `src/features/event-page/client/dom/watched-request.ts`: a request that reports its progress and gives up when nothing moves, and the errors a failed upload ends in.
+- `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
+- `src/features/event-page/client/_direct-rest.ts`: how long photos go through the server after sending straight to R2 failed.
+- `src/features/event-page/client/dom/live-check.ts`: asks for the photos newer than one, and shows or hides the Add photos and camera buttons as the event fills its try-out photos and starts.
+- `src/features/event-page/client/dom/given-up.ts`: telling the server which uploads straight to R2 this page gave up on.
+- `src/features/event-page/client/_direct-upload.ts`: reading the server's answers to an upload straight to R2, and how much of its files has been sent.
+- `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
+- `src/features/event-page/client/dom/unsent-item.ts`: a photo in the grid that isn't shared yet, and its tile's look.
+- `src/features/event-page/client/dom/pick-files.ts`: hands each batch of picked files to the upload queue.
+- `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
+- `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
+- `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets and new-photo checks.
+- `src/features/event-page/client/_band.ts`: when the guest page's header shrinks on scroll.
+- `src/features/event-page/client/dom/cover-view.ts`: opens the round cover photo in the header full screen, and closes it by tap or swipe.
+- `src/features/event-page/client/dom/band.ts`: shrinks and grows the guest page's header as it scrolls, without moving the photos under it.
+- `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
+- `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading, when to say the list did not load, and which words to show when a comment is refused.
+- `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
+- `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
+- `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
+- `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
+- `src/features/event-page/client/_after-upload.ts`: which offers show after an upload: the digest, the home screen sheet and the first-upload message, and why a digest address wasn't saved.
+- `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
+- `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
+- `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
+- `src/features/event-page/client/_tabs.ts`: which tab the grid belongs to, and what tapping a tab means while another loads.
+- `src/features/event-page/client/dom/tab-bar.ts`: marks a tab as pressed, keeps it in view and makes the Highlights tab.
+- `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
+- `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
+- `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
+- `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
+- `src/features/event-page/client/dom/kept-files.ts`: keeps unsent photos on the phone, and reads them back after a reload.
+- `src/features/event-page/client/dom/name-sheet.ts`: the sheet that asks for the guest's name, and tells the rest of the page once it has it.
+- `src/features/event-page/client/dom/photo-picker.ts`: the shutter and camera buttons, and which picker each opens after the album and name sheets.
+- `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping or pasting them onto the guest page.
+- `src/features/event-page/client/dom/filter-sheet.ts`: the filter sheet: moving through the choices with the arrow keys, and changing the grid when it closes.
+- `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
+- `src/features/event-page/client/dom/report-failure.ts`: tells the host's stats that a photo didn't upload, once per photo.
+- `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
+- `src/features/event-page/client/dom/old-copy.ts`: brings the grid, name and count up to date when Back shows an old copy of the event.
+- `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
+- `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
+- `src/features/event-page/client/dom/home-screen-zip.ts`: opens photo zips outside an iPhone's Home Screen app, which would get stuck on them.
+- `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
+- `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails, keeping the phone's copy on a guest's new upload until its thumbnail loads, and loading them ahead of a scroll.
+- `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
+- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending and deleting, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
+- `src/features/expiry/routes.ts`: extending or deleting an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
+- `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails, sent in capped batches that the five-minute job finishes, and a few more tries within the hour for a warning that failed.
+- `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
+- `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.
+- `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
+- `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads (all, a selection, or the photos someone is in), the short-lived zip links for an iPhone's Home Screen app.
+- `src/features/photo-files/upload.ts`: receiving an uploaded photo, recording it however its files reached R2, and recognising a file already uploaded.
+- `src/features/photo-files/image-bytes.ts`: whether a file's opening bytes match the image type it was sent as.
+- `src/features/photo-files/direct-upload.ts`: photos the browser sends straight to R2: handing out the links, and recording the photo once its files are there.
+- `src/features/photo-files/presign.ts`: the `FEATURE_FLAG_PRESIGNED_URLS` flag and the signed five-minute links to read or write one file in R2.
+- `src/features/photo-files/zip-link.ts`: what a saved zip link holds: whose view of the event it is, and which photos.
+- `src/features/photo-files/zip-links/queries.ts`: saves and finds zip links.
+- `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
+- `src/features/photo-files/pending/queries.ts`: photos on their way straight to R2: checking one and holding room for it, finding it and its files when it arrives, and clearing the ones that never did.
+
+## src/pages/
+
+- `src/pages/landing.ts`: the landing page, at `/` and at each kind of event's own page such as `/weddings`, and the footer every marketing page shares.
+- `src/pages/site-menu.ts`: the top row of every marketing page: the name, the links between pages, and the menu sheet that holds them on phones.
+- `src/pages/site-menu-styles.ts`: that row's and the menu's styles.
+- `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the table of photos.
+- `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
+- `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
+- `src/pages/landing-demo-styles.ts`: the styles of the landing page's demos below the hero.
+- `src/pages/nearby-scripts.tsx`: the script that loads a section's own script when it comes near the screen, and hides its controls when it can't.
+- `src/pages/table-sign.ts`: the sign with an event's name and QR code, and its styles.
+- `src/pages/landing-steps.ts`: the landing page's three steps: the sign on a table, a guest's phone that works, and everyone's photos.
+- `src/pages/landing-steps-styles.ts`: the steps' styles, and those of the sign, the crowd and a photo in flight that other sections share.
+- `src/pages/landing-crowd.ts`: draws the crowd in front of the landing page's big screens.
+- `src/pages/landing-door-styles.ts`: the styles of the door in the demo of who gets in.
+- `src/pages/landing-access.ts`: the landing page's demo of who gets into an event.
+- `src/pages/landing-pictures.ts`: the landing page's whole photo under a magnifying glass.
+- `src/pages/landing-pictures-styles.ts`: the styles of that photo and the magnifying glass.
+- `src/pages/landing-reveal-styles.ts`: the styles of the reveal's clock, evening sky, pile of photos and phone.
+- `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
+- `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door, the full price list and a link to `/pricing`.
+- `src/pages/landing-offers.ts`: the landing page's section for people who run several events.
+- `src/pages/offer-styles.ts`: the styles of a section with words on one side and something to play with on the other.
+- `src/pages/organisers.tsx`: the `/organisers` page: event packs, the company version and what an event day looks like.
+- `src/pages/organisers-copy.ts`: that page's words, title and description.
+- `src/pages/organisers-styles.ts`: that page's styles.
+- `src/pages/company-demo.tsx`: three made-up companies' looks to try, and the phone that wears the chosen one.
+- `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the landing page and the organisers page.
+- `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
+- `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
+- `src/pages/pricing.ts`: the `/pricing` page: the four sizes to pick from with their prices in the visitor's currency, what's included, packs and the pricing questions.
+- `src/pages/pricing-copy.ts`: the `/pricing` page's words, and what each size costs, holds and is kept for.
+- `src/pages/pricing-styles.ts`: the `/pricing` page's styles.
+- `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.
+- `src/pages/landing-big-screen.ts`: the landing page's slideshow section: a venue screen and a small phone that sends photos to it.
+- `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.
+- `src/pages/landing-photo-check.ts`: the landing page's demo of the AI photo check: a guest's phone, the big screen and the host's phone.
+- `src/pages/landing-photo-check-styles.ts`: that demo's styles.
+- `src/pages/landing-table-tent.ts`: the landing page's print section: a table tent with the visitor's own event name.
+- `src/pages/landing-table-tent-styles.ts`: the print section's styles.
+- `src/pages/landing-styles.ts`: the styles of the rest of the landing page.
+- `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
+- `src/pages/styles.ts`: the rules every page shares.
+- `src/pages/stylesheet.ts`: the hashed URL of the site's stylesheet, which `src/index.ts` sets and every page links, and the second stylesheet that only marketing pages add.
+- `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages, in our look or a company's.
+- `src/pages/offline-worker.ts`: the service worker that shows notifications and saves the offline page, its stylesheet and its font, and nothing about events.
+- `src/pages/privacy.tsx`: the privacy policy page.
+- `src/pages/terms.tsx`: the terms page.
+- `src/pages/info-page.tsx`: the shell privacy, terms and similar pages share: the header with the site's name, the "Last updated" line and the site footer. On a company's address it wears the company's theme and says we store its photos.
+
+## src/client/
+
+Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
+
+- `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on, and sends a form once when it is tapped twice.
+- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded, and keeps Chrome's install bar off the page.
+- `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
+- `src/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
+- `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
+- `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
+- `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
+- `src/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
+- `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
+- `src/client/_strip.ts`: whether a strip swiped sideways has moved on to the next or previous photo.
+- `src/client/dom/strip.ts`: moves on to the next photo once a swipe has carried the strip there and the finger is up.
+- `src/client/dom/tile-order.ts`: the photo before or after another in the grid, and loading more of the grid to find one.
+- `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
+- `src/client/dom/copy-text.ts`: copies text and says whether it worked.
+- `src/client/dom/may-close.ts`: asks a sheet's listeners whether it may close.
+- `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
+- `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
+- `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
+- `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.
+- `src/client/dom/copy-text.ts`: copies text, and says whether it worked.
+- `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
+- `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.
+- `src/client/_history-visit.ts`: whether Back opened the page, and whether from an old copy.
+- `src/client/dom/history-visit.ts`: how the browser opened this page: a link, a reload or Back.
+- `src/client/dom/kept-page.ts`: loads a page again when Back brings it from the browser's memory, so a revoked link goes away.
+- `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
+- `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
+- `src/client/_toast.ts`: how long a short message stays, when a failure goes away, and which open sheet it sits in.
+- `src/client/dom/toast.ts`: shows a short message on the page or in the sheet that is open, and puts it away when it is dismissed.
+
+## e2e/
+
+Only the layout check has lines here. Most other files in `e2e/` are specs named after what they test.
+
+- `e2e/page-layout.ts`: finds a page's layout faults from inside the browser and names them in words. `e2e/page-layout.spec.ts` shows it a page with each fault and a like one without.
+- `e2e/page-layout-rules.ts`: every page the check opens, the routes that have no page, and the faults known to be on `main`. `test/page-layout-rules.test.ts` fails when a route is missing.
+- `e2e/page-layout-changes.ts`: the states of an event's pages that come after they have loaded, such as the first upload or an open album, and how to reach each.
+- `e2e/page-layout-visit.ts`: makes the event a check needs, opens the page as a guest or the host, and measures it at each size.
+- `e2e/guest-page-layout.spec.ts`, `e2e/host-page-layout.spec.ts`, `e2e/public-page-layout.spec.ts`, `e2e/changed-page-layout.spec.ts`, `e2e/phone-iphone-layout.spec.ts`: run the check, split up so no CI runner gets all of it.
+
+## scripts/
+
+`test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
+
+- `scripts/e2e-part.ts`: run by each of CI's ten runners. Shares the end-to-end specs out by the times in `e2e/spec-seconds.ts`, so that every runner finishes at about the same time.
+- `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request, with the specs for its change. Runs those, or the whole end-to-end suite when given none, in the container CI uses, with as many parts at a time as Docker's memory allows.
+- `scripts/untested-changes.ts`: run by `npm test` after `vitest run --coverage`. Names the changed lines in `src/` that no unit test ran, and fails when browser wiring (a `client/` file without a leading `_`) changes with no e2e spec changed. An `Untested: <path> — <why>` commit trailer skips a file.
+- `scripts/unpinned-changes.ts`: run by `npm test` after `scripts/untested-changes.ts`. For each changed server file in `src/` it puts back main's copy of that one file, runs the unit tests that import it, directly or through other files, and fails when they all still pass. The tests the branch changed go first, and the rest run only if those pass. An `Unpinned: <path> — <why>` commit trailer skips a file.
+- `scripts/stale-copy.ts`: run by `npm test` after `scripts/tests-not-removed.ts`. Fails when a file in `test/` or `e2e/` still expects, word for word, a string of four or more words that the branch changed or removed in `src/`, naming the test line and the source file.
+- `scripts/site.ts`: the owner's hand-run setup of a company's site from a folder outside the repo. Reads the database, prints the plan and the SQL, and with `--apply` uploads the logo, icon and preview image and writes the rows. `docs/company-sites.md` explains it.
+- `scripts/site-plan.ts`: the pure half of `scripts/site.ts`, tested in `test/site-plan.test.ts`. Parses the folder with the Worker's theme parser and `src/core/site-setup.ts`, finds the site its hostnames already belong to, and plans the SQL that makes the site, hostnames, members and a new theme version match the folder.

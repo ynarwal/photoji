@@ -1,0 +1,141 @@
+name: E2E
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: "Run only this spec, e.g. e2e/viewer.spec.ts"
+        required: false
+        default: ""
+      repeat:
+        description: "With a spec, how many times to run each of its tests (1 to 50)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  # A repeat run has its own group, so it neither waits for nor displaces the scheduled suite.
+  group: e2e-scheduled-${{ github.ref }}-${{ inputs.spec || 'suite' }}
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    if: github.ref == 'refs/heads/main' && !inputs.spec
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+        run: |
+          if [ -z "$SITE_DOMAIN" ]; then
+            echo "::error::Set the SITE_DOMAIN repository secret, e.g. photos.example.com."; exit 1
+          fi
+          finished_at=$(curl -fsS --retry 3 "https://${SITE_DOMAIN}/health" | jq -r '.nightly_finished_at // empty')
+          if [ -z "$finished_at" ]; then
+            echo "::error::/health reported no nightly_finished_at."; exit 1
+          fi
+          age_hours=$(( ($(date +%s) * 1000 - finished_at) / 3600000 ))
+          echo "The nightly jobs last finished $age_hours hours ago."
+          if [ "$age_hours" -lt 26 ]; then exit 0; fi
+          stalled_since=$(date -u -d "@$((finished_at / 1000))" '+%Y-%m-%d %H:%M UTC')
+          echo "::error::The nightly jobs have not finished since $stalled_since, so expired events are not deleted and no expiry, digest, recap or summary emails go out. Look for 'nightly ... failed' lines in the Worker logs around 03:00 UTC."
+          exit 1
+
+  shard:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - shell: bash
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          SHARD: ${{ matrix.shard }}
+          SPEC: ${{ inputs.spec }}
+          REPEAT: ${{ inputs.repeat || '1' }}
+        run: |
+          if [ -z "$SPEC" ] && [ "$REPEAT" = "1" ]; then
+            npx playwright test --shard="$SHARD/10" --retries=1 --reporter=list,blob
+            exit
+          fi
+          if [ -z "$SPEC" ]; then echo "::error::repeat needs a spec."; exit 1; fi
+          if ! [[ "$SPEC" =~ ^e2e/[A-Za-z0-9._/-]+\.spec\.ts$ ]] || [ ! -f "$SPEC" ]; then
+            echo "::error::spec must name a spec file such as e2e/viewer.spec.ts, not '$SPEC'."; exit 1
+          fi
+          # Capped because every repeat costs Actions minutes on ten runners.
+          if ! [[ "$REPEAT" =~ ^[0-9]+$ ]] || [ "$REPEAT" -lt 1 ] || [ "$REPEAT" -gt 50 ]; then
+            echo "::error::repeat must be a whole number from 1 to 50, not '$REPEAT'."; exit 1
+          fi
+          npx playwright test "$SPEC" --shard="$SHARD/10" --repeat-each="$REPEAT" --retries=0 --pass-with-no-tests --reporter=list,blob
+      # Also after a pass, so a test that passed only on its retry keeps the failed attempt's trace.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 7
+
+  report:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: blob-reports
+          merge-multiple: true
+      - id: merge
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: results.json
+        run: |
+          mkdir -p blob-reports
+          reports=$(find blob-reports -name '*.zip' | wc -l)
+          echo "reports=$reports" >> "$GITHUB_OUTPUT"
+          npx playwright merge-reports --reporter=dot,json blob-reports || echo "Some tests failed."
+          if [ ! -s results.json ]; then
+            echo "::error::Merging the shard reports wrote no results.json, so the suite didn't start. See the shard logs."; exit 1
+          fi
+
+      - if: inputs.spec
+        env:
+          SPEC: ${{ inputs.spec }}
+        run: |
+          jq -r '[.. | objects | select(has("specs")) | .specs[].tests[].results[].status]
+            | group_by(.) | map("\(length) \(.[0])") | .[]' results.json
+          failed=$(jq '[.. | objects | select(has("specs")) | .specs[] | select(.ok == false)] | length' results.json)
+          if [ "$failed" -gt 0 ]; then echo "::error::$failed tests in $SPEC failed at least once."; exit 1; fi
+
+      - if: steps.merge.outputs.reports != '10'
+        env:
+          REPORTS: ${{ steps.merge.outputs.reports }}
+        run: |
+          echo "::error::Only $REPORTS of 10 shards wrote a report, so the results above are missing the other shards."; exit 1

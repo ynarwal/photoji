@@ -1,0 +1,153 @@
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "./test";
+import { BASE_URL, runSql, TODAY } from "./worker";
+
+const RUN = randomBytes(3).toString("hex");
+const WIDTH = 200;
+
+test.use({ viewport: { width: WIDTH, height: 740 } });
+
+test("host sees Share only when the browser can share, and the QR fits the screen", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'share-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  runSql(sql);
+  const context = await browser.newContext({ viewport: { width: WIDTH, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Share party ${RUN}`;
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill(TODAY);
+  await host.getByRole("button", { name: "Create event" }).click();
+  const card = host.locator("section.event");
+  await expect(card.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Share" })).toBeHidden();
+  await card.getByRole("button", { name: "Show QR code" }).click();
+  const qr = await host.locator(".qr svg").boundingBox();
+  expect(qr!.width).toBeLessThanOrEqual(WIDTH);
+
+  await host.addInitScript(() => {
+    const shared: unknown[] = [];
+    Object.assign(window, { shared });
+    navigator.share = async (data) => {
+      shared.push(data);
+    };
+  });
+  await host.reload();
+  const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await card.getByRole("button", { name: "Share" }).click();
+  const shared = await host.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
+  expect(shared).toEqual([{ title: name, text: name, url: link }]);
+});
+
+test("host downloads the event's QR code as an SVG", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'qrfile-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 390, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`QR file ${RUN}`);
+  await host.getByLabel("Date").fill(TODAY);
+  await host.getByRole("button", { name: "Create event" }).click();
+  await host.getByRole("button", { name: "Show QR code" }).click();
+  const downloadStarted = host.waitForEvent("download");
+  await host.getByRole("link", { name: "Download for a print shop (SVG)" }).click();
+  const download = await downloadStarted;
+  expect(download.suggestedFilename()).toMatch(/\.svg$/);
+});
+
+test("host downloads the event's QR code as a PNG named after the event", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'qrpng-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 390, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Anna and Ben ${RUN}`);
+  await host.getByLabel("Date").fill(TODAY);
+  await host.getByRole("button", { name: "Create event" }).click();
+  await host.getByRole("button", { name: "Show QR code" }).click();
+  const downloadStarted = host.waitForEvent("download");
+  await host.getByRole("button", { name: "Download QR code" }).click();
+  const download = await downloadStarted;
+  expect(download.suggestedFilename()).toBe(`anna-and-ben-${RUN}-qr.png`.toLowerCase());
+});
+
+test("tapping the short link shows the full link, and tapping again shortens it", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'expand-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 390, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Expand ${RUN}`);
+  await host.getByLabel("Date").fill(TODAY);
+  await host.getByRole("button", { name: "Create event" }).click();
+  await host.getByRole("button", { name: "Show QR code" }).click();
+  const linkText = host.locator("#qr-sheet .link");
+  const link = await linkText.evaluate((el) => (el as HTMLElement).dataset.link!);
+  const short = (await linkText.textContent())!;
+  expect(short).toContain("…");
+  await linkText.click();
+  await expect(linkText).toHaveText(link);
+  await linkText.click();
+  await expect(linkText).toHaveText(short);
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`QR tile is white in ${scheme} mode and Copy puts the full link on the clipboard`, async ({ browser }) => {
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'tile-${scheme}-${RUN}@example.com', ${Date.now() + 3600_000})`;
+    runSql(sql);
+    const context = await browser.newContext({ viewport: { width: 390, height: 740 }, colorScheme: scheme });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE_URL });
+    await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+    const host = await context.newPage();
+    await host.goto("/host/new");
+    await host.getByLabel("Event name").fill(`Tile ${scheme} ${RUN}`);
+    await host.getByLabel("Date").fill(TODAY);
+    await host.getByRole("button", { name: "Create event" }).click();
+    const card = host.locator("section.event");
+    await card.getByRole("button", { name: "Show QR code" }).click();
+    await expect(host.locator(".qr .tile")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await host.getByRole("button", { name: "Close" }).click();
+
+    const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
+    await card.getByRole("button", { name: "Copy link" }).click();
+    await expect(host.getByRole("status")).toHaveText("Copied");
+    expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  });
+}
+
+test("the share card leaves the QR code and the address to the QR code sheet, on a phone and a laptop", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'sharecard-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Card party ${RUN}`);
+  await host.getByLabel("Date").fill(TODAY);
+  await host.getByRole("button", { name: "Create event" }).click();
+
+  const card = host.locator("#share");
+  const sheet = host.locator("#qr-sheet");
+  for (const width of [360, 1280]) {
+    await host.setViewportSize({ width, height: 800 });
+    await expect(card.getByRole("button", { name: "Copy link" })).toHaveText("Copy link");
+    await expect(card.locator(".qr, .link")).toHaveCount(0);
+    await expect(card).not.toContainText("/e/");
+    await card.getByRole("button", { name: "Show QR code" }).click();
+    await expect(sheet.locator(".qr svg")).toBeVisible();
+    await expect(sheet.locator(".link")).toContainText("/e/");
+    expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await sheet.getByRole("button", { name: "Close" }).click();
+  }
+});

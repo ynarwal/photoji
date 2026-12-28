@@ -1,0 +1,20 @@
+node_modules/
+src/core/client-scripts.generated.ts
+src/core/client-scripts/
+.wrangler/
+.dev.vars
+!package-lock.json
+!CLAUDE.md
+!.claude/
+test-results/
+playwright-report/
+reports/
+coverage/
+.stryker-tmp/
+stryker.log
+
+# Copied from node_modules by scripts/build-client.ts.
+public/face/ort-*/
+
+# Built by scripts/build-client.ts.
+public/assets/

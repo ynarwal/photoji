@@ -1,0 +1,206 @@
+export type PhotoShape = "wide" | "landscape" | "portrait";
+export type SamplePhoto = {
+  id: string;
+  guest: string;
+  album: number | null;
+  likes: number;
+  starred: boolean;
+  shape: PhotoShape;
+  comments: { guest_name: string; body: string }[];
+};
+export type SamplePhotos = [SamplePhoto, ...SamplePhoto[]];
+
+export const SAMPLE_KINDS = ["wedding", "birthday", "race", "conference", "trip", "work", "street"] as const;
+export type SampleKind = (typeof SAMPLE_KINDS)[number];
+
+export type SampleContent = {
+  label: string;
+  name: string;
+  daysAgo: number;
+  note: string;
+  gap: string;
+  albums: { id: number; name: string }[];
+  likers: string[];
+  firstTen: string[];
+  lookers: [string, string, string];
+  photos: SamplePhotos;
+};
+
+export function parseSampleKind(value: string | null | undefined): SampleKind {
+  return SAMPLE_KINDS.find((kind) => kind === value) ?? "wedding";
+}
+
+function sampleId(n: number): string {
+  return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+}
+
+export const SAMPLE_PHOTOS: SamplePhotos = [
+  { id: sampleId(1), guest: "John", album: 1, likes: 12, starred: true, shape: "wide", comments: [{ guest_name: "Nana Rose", body: "My favourite of the whole day" }, { guest_name: "Leo", body: "Frame this one!" }] },
+  { id: sampleId(2), guest: "Sam", album: 2, likes: 8, starred: true, shape: "landscape", comments: [{ guest_name: "Jordan", body: "Best dance floor ever" }] },
+  { id: sampleId(3), guest: "Jordan", album: null, likes: 3, starred: false, shape: "landscape", comments: [] },
+  { id: sampleId(4), guest: "Nana Rose", album: 1, likes: 9, starred: false, shape: "portrait", comments: [{ guest_name: "John", body: "So pretty" }] },
+  { id: sampleId(5), guest: "Leo", album: null, likes: 2, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(6), guest: "John", album: 2, likes: 5, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(7), guest: "Ana", album: null, likes: 1, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(8), guest: "Sam", album: 1, likes: 4, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(9), guest: "Jordan", album: null, likes: 6, starred: true, shape: "wide", comments: [{ guest_name: "Ana", body: "That sky!" }] },
+  { id: sampleId(10), guest: "Leo", album: 2, likes: 2, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(11), guest: "Nana Rose", album: 1, likes: 7, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(12), guest: "Ana", album: null, likes: 0, starred: false, shape: "landscape", comments: [] },
+  { id: sampleId(13), guest: "John", album: 2, likes: 3, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(14), guest: "Sam", album: null, likes: 1, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(15), guest: "Jordan", album: 2, likes: 10, starred: false, shape: "wide", comments: [{ guest_name: "Sam", body: "Who taught Theo to dance?" }, { guest_name: "John", body: "Nobody, clearly" }] },
+];
+
+const BIRTHDAY_PHOTOS: SamplePhotos = [
+  { id: sampleId(101), guest: "Nora", album: 1, likes: 9, starred: true, shape: "wide", comments: [{ guest_name: "Cass", body: "Thirty candles is a fire risk" }, { guest_name: "Big Tom", body: "Worth it" }] },
+  { id: sampleId(102), guest: "Eli", album: 2, likes: 6, starred: true, shape: "portrait", comments: [{ guest_name: "Nora", body: "One of these is still on my ceiling" }] },
+  { id: sampleId(103), guest: "Sam’s mum", album: 2, likes: 8, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(104), guest: "Cass", album: null, likes: 4, starred: false, shape: "wide", comments: [{ guest_name: "Eli", body: "The worm happened about here" }] },
+  { id: sampleId(105), guest: "Big Tom", album: 2, likes: 3, starred: false, shape: "landscape", comments: [] },
+  { id: sampleId(106), guest: "Nora", album: null, likes: 2, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(107), guest: "Eli", album: 2, likes: 5, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(108), guest: "Sam’s mum", album: 1, likes: 7, starred: false, shape: "portrait", comments: [{ guest_name: "Big Tom", body: "Is there any left?" }] },
+];
+
+const TRIP_PHOTOS: SamplePhotos = [
+  { id: sampleId(201), guest: "Martha", album: 1, likes: 8, starred: true, shape: "wide", comments: [{ guest_name: "Joe", body: "That’s our window, third from the left" }] },
+  { id: sampleId(202), guest: "Joe", album: 2, likes: 5, starred: false, shape: "wide", comments: [{ guest_name: "Wren", body: "Coldest swim of my life" }] },
+  { id: sampleId(203), guest: "Wren", album: 1, likes: 7, starred: true, shape: "portrait", comments: [] },
+  { id: sampleId(204), guest: "Auntie Di", album: 2, likes: 6, starred: false, shape: "wide", comments: [{ guest_name: "Martha", body: "We ran up four hundred steps for this" }] },
+  { id: sampleId(205), guest: "Luke", album: 1, likes: 3, starred: false, shape: "landscape", comments: [] },
+  { id: sampleId(206), guest: "Martha", album: null, likes: 4, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(207), guest: "Joe", album: 2, likes: 2, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(208), guest: "Luke", album: null, likes: 5, starred: false, shape: "wide", comments: [{ guest_name: "Auntie Di", body: "Whose idea was the hill" }] },
+];
+
+const WORK_PHOTOS: SamplePhotos = [
+  { id: sampleId(301), guest: "Helen", album: 1, likes: 7, starred: true, shape: "wide", comments: [{ guest_name: "Marcus", body: "The speech was only ten minutes" }, { guest_name: "Lucy", body: "Twelve" }] },
+  { id: sampleId(302), guest: "Marcus", album: 1, likes: 5, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(303), guest: "Lucy", album: null, likes: 4, starred: false, shape: "portrait", comments: [{ guest_name: "Helen", body: "Meeting room 2 has never looked better" }] },
+  { id: sampleId(304), guest: "Desk 4 Dave", album: 2, likes: 6, starred: true, shape: "wide", comments: [{ guest_name: "Lucy", body: "Finance can really dance" }] },
+  { id: sampleId(305), guest: "Helen", album: null, likes: 2, starred: false, shape: "landscape", comments: [] },
+  { id: sampleId(306), guest: "Emma", album: null, likes: 3, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(307), guest: "Marcus", album: 2, likes: 5, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(308), guest: "Emma", album: 1, likes: 1, starred: false, shape: "wide", comments: [] },
+];
+
+const RACE_PHOTOS: SamplePhotos = [
+  { id: sampleId(401), guest: "Natalie", album: 1, likes: 9, starred: true, shape: "wide", comments: [{ guest_name: "Coach Bill", body: "Ninety seconds of calm" }, { guest_name: "Toby", body: "I was already lost" }] },
+  { id: sampleId(402), guest: "Toby", album: 1, likes: 5, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(403), guest: "Iris", album: 1, likes: 6, starred: true, shape: "wide", comments: [{ guest_name: "Natalie", body: "Straight through it. Of course" }] },
+  { id: sampleId(404), guest: "Coach Bill", album: 2, likes: 8, starred: false, shape: "wide", comments: [{ guest_name: "Iris", body: "Mine is on the fridge" }] },
+  { id: sampleId(405), guest: "Iris’s dad", album: null, likes: 4, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(406), guest: "Natalie", album: 1, likes: 3, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(407), guest: "Toby", album: 1, likes: 2, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(408), guest: "Coach Bill", album: 2, likes: 5, starred: false, shape: "portrait", comments: [{ guest_name: "Toby", body: "Worth all ten kilometres" }] },
+];
+
+const CONFERENCE_PHOTOS: SamplePhotos = [
+  { id: sampleId(501), guest: "Amy", album: 1, likes: 7, starred: true, shape: "wide", comments: [{ guest_name: "Jules", body: "Row two, best seat in the house" }] },
+  { id: sampleId(502), guest: "Jules", album: null, likes: 3, starred: false, shape: "landscape", comments: [] },
+  { id: sampleId(503), guest: "Front desk", album: null, likes: 2, starred: false, shape: "landscape", comments: [] },
+  { id: sampleId(504), guest: "Amy", album: 1, likes: 5, starred: true, shape: "wide", comments: [{ guest_name: "Lena", body: "Nobody ever asks the first question" }] },
+  { id: sampleId(505), guest: "Lena", album: 1, likes: 6, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(506), guest: "Victor", album: 2, likes: 4, starred: false, shape: "landscape", comments: [{ guest_name: "Amy", body: "We still have the orange ones" }] },
+  { id: sampleId(507), guest: "Jules", album: null, likes: 5, starred: false, shape: "wide", comments: [{ guest_name: "Victor", body: "The best session of the day" }] },
+  { id: sampleId(508), guest: "Lena", album: 2, likes: 1, starred: false, shape: "landscape", comments: [] },
+];
+
+const STREET_PHOTOS: SamplePhotos = [
+  { id: sampleId(601), guest: "Mo", album: 1, likes: 9, starred: true, shape: "wide", comments: [{ guest_name: "Sheila at 12", body: "That took four ladders" }] },
+  { id: sampleId(602), guest: "Sheila at 12", album: 2, likes: 6, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(603), guest: "The Bakers", album: 2, likes: 8, starred: true, shape: "wide", comments: [{ guest_name: "Mo", body: "Seconds were had" }] },
+  { id: sampleId(604), guest: "Jess", album: null, likes: 5, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(605), guest: "Mo", album: 1, likes: 3, starred: false, shape: "wide", comments: [] },
+  { id: sampleId(606), guest: "Jess", album: null, likes: 4, starred: false, shape: "wide", comments: [{ guest_name: "The Bakers", body: "We left them up till August" }] },
+  { id: sampleId(607), guest: "Old Mr Finch", album: 1, likes: 7, starred: false, shape: "portrait", comments: [] },
+  { id: sampleId(608), guest: "Sheila at 12", album: null, likes: 2, starred: false, shape: "landscape", comments: [] },
+];
+
+export const SAMPLES: Record<SampleKind, SampleContent> = {
+  wedding: {
+    label: "Wedding",
+    name: "Maya & Theo’s wedding",
+    daysAgo: 2,
+    note: "So glad you’re here. Add everything you catch, even the blurry ones.",
+    gap: "The rings are one short.",
+    albums: [{ id: 1, name: "Ceremony" }, { id: 2, name: "Party" }],
+    likers: ["Nana Rose", "Leo", "Sam", "Jordan", "Ana", "John", "Maya", "Theo", "Uncle Jack", "Clara", "Thomas", "Bea", "Felix"],
+    firstTen: ["John", "Sam", "Jordan", "Rose", "Leo", "Ana", "Jack", "Clara", "Thomas", "Bea"],
+    lookers: ["Auntie Jo", "Pam", "the DJ"],
+    photos: SAMPLE_PHOTOS,
+  },
+  birthday: {
+    label: "Birthday",
+    name: "Sam turns 30",
+    daysAgo: 1,
+    note: "Thirty, somehow. Add your photos, flattering or not.",
+    gap: "One candle to go.",
+    albums: [{ id: 1, name: "The cake" }, { id: 2, name: "Garden" }],
+    likers: ["Nora", "Eli", "Cass", "Sam’s mum", "Big Tom", "Sam", "Auntie Jo", "Adam", "Next-door Pam"],
+    firstTen: ["Nora", "Eli", "Cass", "Tom", "Adam", "Jo", "Lucas", "Millie", "Gus", "Tess"],
+    lookers: ["Next-door Pam", "Grandad", "the DJ"],
+    photos: BIRTHDAY_PHOTOS,
+  },
+  trip: {
+    label: "Trip",
+    name: "Lisbon trip",
+    daysAgo: 4,
+    note: "Four days, five of us, one very long lunch. Put them all here.",
+    gap: "The last stop is yours.",
+    albums: [{ id: 1, name: "Old town" }, { id: 2, name: "By the water" }],
+    likers: ["Martha", "Joe", "Wren", "Auntie Di", "Luke", "Joe’s mum", "Little Ana", "Grandpa Lou"],
+    firstTen: ["Martha", "Joe", "Wren", "Di", "Luke", "Ana", "Lou", "Ivy", "Ross", "Bo"],
+    lookers: ["Joe’s mum", "Gran", "the neighbours"],
+    photos: TRIP_PHOTOS,
+  },
+  work: {
+    label: "Work",
+    name: "Office party",
+    daysAgo: 3,
+    note: "No slides tonight. Just add your photos.",
+    gap: "The mirror ball is one short.",
+    albums: [{ id: 1, name: "Food and drinks" }, { id: 2, name: "Dance floor" }],
+    likers: ["Helen", "Marcus", "Lucy", "Desk 4 Dave", "Emma", "Reception", "The new starter"],
+    firstTen: ["Helen", "Marcus", "Lucy", "Dave", "Emma", "Owen", "Beth", "Paul", "Kate", "Jon"],
+    lookers: ["Finance", "Reception", "the boss"],
+    photos: WORK_PHOTOS,
+  },
+  race: {
+    label: "Race",
+    name: "Harbour 10K",
+    daysAgo: 1,
+    note: "You ran it or you shouted. Either way, add your photos.",
+    gap: "One short at the finish line.",
+    albums: [{ id: 1, name: "The course" }, { id: 2, name: "The finish" }],
+    likers: ["Natalie", "Toby", "Iris", "Coach Bill", "Iris’s dad", "Marshal Sue", "Bib 214", "Olive", "Gwen"],
+    firstTen: ["Natalie", "Toby", "Iris", "Bill", "Sue", "Olive", "Gwen", "Mark", "Pete", "Meg"],
+    lookers: ["Iris’s dad", "two marshals", "the dog"],
+    photos: RACE_PHOTOS,
+  },
+  conference: {
+    label: "Conference",
+    name: "Spring conference",
+    daysAgo: 2,
+    note: "Slides, people, coffee. Add whatever you caught.",
+    gap: "One seat left, front row.",
+    albums: [{ id: 1, name: "Talks" }, { id: 2, name: "Workshops" }],
+    likers: ["Amy", "Jules", "Lena", "Victor", "Front desk", "Table nine", "The AV team"],
+    firstTen: ["Amy", "Jules", "Lena", "Victor", "John", "Sam", "Nora", "Ben", "Lucy", "Cleo"],
+    lookers: ["The AV team", "Front desk", "the caterers"],
+    photos: CONFERENCE_PHOTOS,
+  },
+  street: {
+    label: "Street party",
+    name: "Mill Lane street party",
+    daysAgo: 3,
+    note: "Every house, every dish, every dog. Put them all here.",
+    gap: "One flag short.",
+    albums: [{ id: 1, name: "The lane" }, { id: 2, name: "Food" }],
+    likers: ["Mo", "Sheila at 12", "The Bakers", "Jess", "Old Mr Finch", "Number 9", "The twins", "Auntie Bev", "Kit"],
+    firstTen: ["Mo", "Sheila", "Ada", "Jess", "Finch", "Bev", "Kit", "Lou", "Eddie", "Dot"],
+    lookers: ["Number 9", "the twins", "the postman"],
+    photos: STREET_PHOTOS,
+  },
+};

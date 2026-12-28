@@ -1,0 +1,78 @@
+import { LANDING_HERO_CSS } from "./landing-hero-styles";
+import { LANDING_PICTURES_CSS } from "./landing-pictures-styles";
+import { BIG_SCREEN_CSS } from "./landing-big-screen-styles";
+import { PHOTO_CHECK_CSS } from "./landing-photo-check-styles";
+import { TABLE_TENT_CSS } from "./landing-table-tent-styles";
+import { PRICING_CSS } from "./pricing-styles";
+import { SITE_MENU_CSS } from "./site-menu-styles";
+
+// Large text puts the two buttons of the phone's bottom bar on two rows.
+const STACKED_BAR_ROOM = "144px";
+
+export const LANDING_CSS = `
+body.landing { --pad: max(80px, calc((100vw - 1280px) / 2)); --section-gap: clamp(72px, 8vw, 120px); --house-curve: cubic-bezier(0.165, 0.84, 0.44, 1); max-width: none; padding: 0; }
+@media (max-width: 1199px) { body.landing { --pad: 48px; } }
+@media (max-width: 719px) { body.landing { --pad: 20px; } }
+${SITE_MENU_CSS}
+${LANDING_HERO_CSS}
+.landing ::selection { background: color-mix(in srgb, var(--gold) 30%, transparent); }
+.landing .ctas { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+a.cta { display: inline-flex; justify-content: center; align-items: center; text-decoration: none; }
+.landing main > * { margin-block: var(--section-gap); }
+.landing main section { padding-inline: var(--pad); }
+.landing main h2 { max-width: 13em; margin: 0; color: var(--fg); font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; text-wrap: balance; }
+.landing .lede { max-width: 60ch; margin: var(--space-md) 0 0; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
+.landing section.fade { opacity: 0; }
+.landing section.fade :is(h2, .stage, .steps, .tray, .questions) { opacity: 0; transform: translateY(16px); }
+.landing section.fade.shown { opacity: 1; transition: opacity var(--dur-slow) var(--ease); }
+.landing section.fade.shown :is(h2, .stage, .steps, .tray, .questions) { opacity: 1; transform: none; transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
+.landing section.fade.shown :is(.stage, .steps, .tray, .questions) { transition-delay: 70ms; }
+@media (prefers-reduced-motion: reduce) { .landing section.fade :is(h2, .stage, .steps, .tray, .questions) { transform: none; } }
+.landing .price-list { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
+.landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: 16px 20px; color: var(--fg); font: 400 15px/1.2 var(--font); }
+.landing .price-list li + li { border-top: 1px solid var(--hairline); }
+.landing .price-list .price { color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.landing :is(.offer a, .price-all) { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.landing :is(.offer a, .price-all):hover { text-decoration-color: currentColor; }
+.landing :is(.offer a, .price-all):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.landing a.price-all { margin: 0 20px; color: var(--muted); }
+.landing .questions { margin-top: 40px; }
+.landing .faq details + details { border-top: 1px solid var(--hairline); }
+.landing .faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: var(--space-sm) 0; color: var(--fg); font: 600 17px/1.3 var(--font); cursor: pointer; list-style: none; }
+.landing summary::-webkit-details-marker { display: none; }
+.landing .faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); transition: transform var(--dur-base) var(--ease); }
+.landing details[open] > summary::after { transform: rotate(-135deg); }
+.landing .faq summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.landing .faq p { max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.6 var(--font); text-wrap: pretty; }
+.landing .closing { background: var(--bg); color: var(--fg); }
+.landing main .closing h2 { max-width: none; margin: 0 0 32px; color: var(--fg); font: 200 clamp(44px, 5vw, 72px)/1 var(--font-display); }
+.landing :is(.closing, .sticky-bar) a.cta { min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font); }
+.landing :is(.closing, .sticky-bar) a.cta.ghost { border-color: var(--hairline); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); }
+.landing :is(.closing, .sticky-bar) a.cta:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
+.landing :is(.closing, .sticky-bar) a.cta.ghost:hover { background: color-mix(in srgb, var(--fg) 6%, var(--raised)); border-color: var(--hairline); }
+.landing :is(.closing, .sticky-bar) a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (max-width: 599px) { .landing .closing .ctas { flex-direction: column; } }
+:is(body.landing, body.info) > footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding: 48px var(--pad) calc(48px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); background: var(--surface-2); }
+:is(body.landing, body.info) > footer .wordmark { flex-basis: 100%; }
+:is(body.landing, body.info) > footer a:not(.wordmark) { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 600 15px/1 var(--font); text-decoration: none; }
+@media (hover: hover) { :is(body.landing, body.info) > footer a:not(.wordmark):hover { color: var(--fg); } }
+:is(body.landing, body.info) > footer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: var(--radius-button); }
+:is(body.landing, body.info) > footer small { flex-basis: 100%; color: var(--faint); font: 400 13px/1.5 var(--font); }
+.sticky-bar { display: none; }
+@media (max-width: 37.4375rem) {
+  .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
+  .landing .sticky-bar a.cta { flex: 1; padding: 0 var(--space-sm); white-space: nowrap; }
+  html:has(.sticky-bar) { scroll-padding-bottom: calc(${STACKED_BAR_ROOM} + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 329px) { .sticky-bar:not([hidden]) { padding-right: 9px; } }
+@media (min-width: 900px) {
+  .landing .faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
+  .landing .faq h2 { position: sticky; top: 48px; }
+  .landing .questions { margin-top: 0; }
+}
+${LANDING_PICTURES_CSS}
+${BIG_SCREEN_CSS}
+${PHOTO_CHECK_CSS}
+${TABLE_TENT_CSS}
+${PRICING_CSS}
+`;
