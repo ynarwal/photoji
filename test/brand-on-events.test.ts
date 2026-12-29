@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { runDigests, runExpiry, runHostSummaries, runRecaps } from "../src/index";
+import { emailBody, FROM_ADDRESS, guestEmailLook } from "../src/core/email";
 import { APP_NAME } from "../src/core/html";
 import { makeEvent, open, ORIGIN, saveRow, send, signIn, type MadeEvent } from "./brand-helpers";
 
@@ -147,6 +148,21 @@ describe("the print kit", () => {
 });
 
 describe("the Book button's settings", () => {
+  it("keeps the name it was turned on with after the brand is removed, and asks for a name again", async () => {
+    const email = "leaves-brand@example.com";
+    const cookie = await signIn(email);
+    await saveRow(email, { name: "Leaving Studio", colour: GREEN, website: "https://leaving.example.com/" });
+    const event = await makeEvent(email);
+    await send(`/host/events/${event.id}/booking`, cookie, { show: "1" });
+    await send("/host/brand/remove", cookie);
+    const page = await guestPage(event);
+    expect(page).toContain("Leaving Studio");
+    expect(page).toContain('id="book-open"');
+    for (const mark of ["leaving.example.com", GREEN]) expect(page).not.toContain(mark);
+    const settings = (await open(`/host/events/${event.id}/settings`, cookie)).text;
+    expect(settings).toContain('name="booking_name" value="Leaving Studio"');
+  });
+
   it("uses the brand's name without asking for it again", async () => {
     const event = await makeEvent(VERA);
     const page = (await open(`/host/events/${event.id}/settings`, vera)).text;
@@ -199,6 +215,14 @@ describe("emails about a branded event", () => {
     const mails = sentMails(sent).filter((mail) => mail.subject.includes("Guest mail"));
     expect(mails).toHaveLength(3);
     for (const mail of mails) expectBrand(mail);
+  });
+
+  it("keep our own address whatever is in the business name", () => {
+    const brand = { name: 'Smith, Jones" <x@evil.example>', colour: null, website: null, logo: null };
+    const company = guestEmailLook({ site_theme: null, site_origin: null, brand });
+    const { from, html } = emailBody({ company, preheader: "Hi", paragraphs: ["Hi"], button: { label: "See the photos", url: `${ORIGIN}/e/x` } });
+    expect(from).toBe(`"Smith, Jones\\" <x@evil.example> via ${APP_NAME}" <${FROM_ADDRESS}>`);
+    expect(html).not.toContain("<x@evil.example>");
   });
 
   it("keep our look when they go to the photographer", async () => {
