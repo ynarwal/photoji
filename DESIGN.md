@@ -68,7 +68,7 @@ A new look should touch few places, so each decision is written once:
 - **The three grounds, the header, the footer, headings and buttons** of our own pages are in `src/pages/site-styles.ts`, with their markup in `src/pages/site-frame.ts`.
 - **The wordmark** is `wordmark()` in `src/core/wordmark.ts`, and `src/app-icon.ts` draws the icon from the same loop.
 - **The loop** is `loopMark()` in `src/drawn/loop.ts`.
-- **A guest's first screen, the selfie and the photos found** are in `src/features/faces/found-styles.ts`, and the photographer's line above them is in `src/features/leads/views.tsx`.
+- **A guest's first screen and the photos found** are in `src/features/faces/found-styles.ts`, the selfie on screen while the phone looks is in `looking-styles.ts` beside it, and the photographer's line above them is in `src/features/leads/views.tsx`.
 - **The crowd, the contact sheet and the selfie** are in `src/drawn/`.
 
 There is no theming system, and one isn't needed.

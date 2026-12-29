@@ -1,7 +1,9 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { FACES_TAB_CSS, LOOKING_CSS } from "../src/features/faces/found-styles";
+import { CLIENT_SCRIPTS } from "../src/core/client-scripts.generated";
+import { FACES_TAB_CSS } from "../src/features/faces/found-styles";
+import { LOOKING_CSS } from "../src/features/faces/looking-styles";
 import { stylesheet } from "../src/pages/stylesheet";
 
 const TOKEN = "f0".repeat(16);
@@ -75,8 +77,9 @@ describe("the loop on a guest's page", () => {
     expect(LOOKING_CSS.indexOf("view-transition-name")).toBeGreaterThan(LOOKING_CSS.indexOf("@media (prefers-reduced-motion: no-preference)"));
   });
 
-  it("is sent with the selfie sheet, so other pages don't carry its styles", () => {
-    expect(partOf('<dialog id="selfie-sheet"', "</dialog>")).toContain("@keyframes loop-looks");
+  it("comes to the selfie with the tab's script, so neither the page nor the shared stylesheet waits for its styles", () => {
+    expect(CLIENT_SCRIPTS["photos-im-in"]!.code).toContain("@keyframes loop-looks");
+    expect(page).not.toContain("@keyframes loop-looks");
     expect(stylesheet().css).not.toContain("@keyframes loop-looks");
   });
 });
