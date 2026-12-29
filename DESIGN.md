@@ -183,7 +183,7 @@ The gallery belongs to whoever the photos are from. Their name or logo is the fi
 
 **The first screen** is a headline, "Find your photos", the crowd, one sentence that says the selfie never leaves the phone, and one button where a thumb rests. The tabs and the bar at the bottom wait until the guest has started or chosen "Browse the gallery".
 
-**While the phone looks**, the guest's selfie fills the screen from the phone's own memory, and the loop draws around them. It draws fast at first, then slower and slower, and never quite closes, because the page can't know how long a phone will take. The first photo ends it.
+**While the phone looks**, the guest's selfie fills the screen from the phone's own memory, and the loop draws around them. It draws fast at first, then slower and slower, and never quite closes, because the page can't know how long a phone will take. The first photo ends it. A phone that has to look through the photos itself leaves this screen as soon as it starts on them, so the guest can follow the count and browse meanwhile.
 
 **"There you are."** is the reason the product exists. The selfie leaves as soon as the first photo is ready, the photos are already in place under it, and the loop moves from the face to the word "you" in 420ms. Nothing ever waits for the animation. With reduced motion, or in a browser that can't move it, the finished page is there at once. The first photo found takes the full width when it is wide enough to lose nobody (`opensWide`).
 

@@ -152,7 +152,7 @@ body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margi
 @media (min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; } }
 body.event #toolbar { display: flex; align-items: center; gap: var(--space-xs); padding: 2px 0 var(--space-sm); margin-block: 0; }
 body.event #toolbar > * { flex: none; }
-body.event #tabs { display: flex; min-width: 0; margin-inline-end: auto; overflow-x: auto; scrollbar-width: none; }
+body.event #tabs { display: flex; min-width: 0; margin-inline-end: auto; padding-inline-end: 3px; overflow-x: auto; scrollbar-width: none; }
 #tabs::-webkit-scrollbar { display: none; }
 body.event #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; }
 body.host .tabs { padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }

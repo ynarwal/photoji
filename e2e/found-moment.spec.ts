@@ -11,11 +11,11 @@ async function openEvent(browser: Parameters<typeof hostEvent>[0], page: Page): 
   return page.locator("#grid button.open").evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-id")!));
 }
 
-async function holdPhotoChecks(context: BrowserContext): Promise<() => void> {
+async function holdFirstStep(context: BrowserContext): Promise<() => void> {
   let letGo = () => {};
   const isLetGo = new Promise<void>((resolve) => (letGo = resolve));
-  await context.route(/\/photos\/[0-9a-f-]+\/thumb$/, async (route) => {
-    if (route.request().resourceType() === "fetch") await isLetGo;
+  await context.route(/\/e\/[0-9a-f]+\/faces$/, async (route) => {
+    await isLetGo;
     await route.continue();
   });
   return letGo;
@@ -27,15 +27,15 @@ async function takeSelfie(page: Page): Promise<void> {
   await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
 }
 
-test("the guest's selfie stays up with the loop round it until the first photo is ready, and then the loop is in the heading", async ({ browser, context, page }) => {
+test("the guest sees their own selfie with the loop round it while the phone gets ready, and then the loop is in the heading over their photos", async ({ browser, context, page }) => {
   const ids = await openEvent(browser, page);
   await standInFaceWorker(context, ids.slice(0, 2));
-  const letGo = await holdPhotoChecks(context);
+  const letGo = await holdFirstStep(context);
   const sent: string[] = [];
   context.on("request", (request) => request.method() !== "GET" && sent.push(`${new URL(request.url()).pathname.split("/").at(-1)} ${request.postData()}`));
 
   await takeSelfie(page);
-  await expect(page.getByText("Looking for you…")).toBeVisible();
+  await expect(page.locator("#looking").getByText("Looking for you…")).toBeVisible();
   await expect(page.locator("#looking .loop")).toBeVisible();
   await expect(page.locator("#looking-selfie")).toHaveAttribute("src", /^blob:/);
   await expect(page.getByText("There you are.")).toBeHidden();
