@@ -61,12 +61,19 @@ describe("landing claims match pricing", () => {
   it("answers the refund question on the pricing page with what the terms promise", async () => {
     const terms = await (await exports.default.fetch("https://example.com/terms")).text();
     expect(terms).toContain("Within 14 days of paying for an event, choose “Refund this event” on its page, or email us, and you get everything you paid back.");
-    expect(terms).toContain("We don’t delete any of its photos because of a refund: they stay until the event expires, and new ones can be added once it holds fewer than 200.");
+    expect(terms).toContain("The event goes back to the free plan and is kept like a free event: it and its photos are deleted 30 days after its last day, or 30 days after the refund if that is later, and never later than the date it already had. We email you the date. The refund itself deletes no photo, and new ones can be added once the event holds fewer than 200.");
     expect(terms).toContain("A pack of events can be refunded in full within 14 days of paying, as long as none of its events have been");
     const pricing = await (await exports.default.fetch("https://example.com/pricing")).text();
     expect(pricing).toContain(
-      "<summary>Can I get a refund?</summary><p>Yes, in full, for 14 days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there. A pack is refunded in full within 14 days if none of its events have been used.</p>",
+      "<summary>Can I get a refund?</summary><p>Yes, in full, for 14 days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there, kept until 30 days after its last day or the refund, whichever is later. A pack is refunded in full within 14 days if none of its events have been used.</p>",
     );
+  });
+
+  it("says how many free events a host can have, and how long a refunded one is kept", async () => {
+    const read = async (path: string) => (await (await exports.default.fetch(`https://example.com${path}`)).text()).replace(/\s+/g, " ");
+    expect(await read("/pricing")).toContain("For up to 200 photos, yes, and you can have 5 free events at a time.");
+    expect(await read("/terms")).toContain("An event is free for up to 200 photos. You can have 5 free events at a time.");
+    expect(await read("/privacy")).toContain("A refunded event is kept like a free one, or for 30 days after the refund if that is later, but never longer than before.");
   });
 
   it("mentions the 30-day keep for free events and the 90-day keep for paid ones", async () => {

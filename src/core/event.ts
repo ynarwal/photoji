@@ -28,7 +28,7 @@ const IS_DATE_COUNTED_SQL = "event_date <= date(created_at / 1000, 'unixepoch', 
 // The soonest the nightly job lets an event expire because of its date, for events made before their date counted.
 export const KEPT_FOR_DATE_SQL = `(CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', event_date) * 1000 + ${KEPT_AFTER_DATE_DAYS * DAY_MS} ELSE 0 END)`;
 
-const LAST_DAY_SQL = `(CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', COALESCE(end_date, event_date)) * 1000 ELSE 0 END)`;
+export const LAST_DAY_SQL = `COALESCE(counted_last_day, CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', COALESCE(end_date, event_date)) * 1000 ELSE 0 END)`;
 
 // Events made before pricing were never paid for, so a new date keeps them as long as a free event.
 const UNPAID_PLANS: readonly Plan[] = ["free", "before_pricing"];
@@ -62,6 +62,14 @@ export function expiryForNewDatesSql(now: string): string {
   const keptMs = keptMsSql("plan");
   const usualExpiry = `MAX(created_at, ${LAST_DAY_SQL}) + ${keptMs} + extended * ${EXTENSION_DAYS * DAY_MS}`;
   return `MAX(${usualExpiry}, MIN(${EXPIRES_AT_SQL}, ${now} + ${keptMs}))`;
+}
+
+export function freeAgainExpirySql(now: string): string {
+  return `MIN(${EXPIRES_AT_SQL}, MAX(${now}, ${LAST_DAY_SQL}) + ${FREE_KEPT_DAYS * DAY_MS})`;
+}
+
+export function freeAgainMovesSql(now: string): string {
+  return `${freeAgainExpirySql(now)} < ${EXPIRES_AT_SQL}`;
 }
 
 // Hosts extend a paid event once. An event made before pricing keeps that too.

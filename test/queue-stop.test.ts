@@ -83,9 +83,9 @@ it("says why photos weren't added to an event that hasn't started", () => {
   const show = createUploadStatus({ status, announcer: { hidden: true, textContent: "" }, makeRetryButton: () => button, retryAll: () => {} });
   const whyNotStarted = "This event hasn’t started.";
   show({ total: 3, finished: 1, failed: 2, blocked: 0, waitingOnLimit: false, whyNotStarted });
-  expect(button.textContent).toBe("2 photos weren’t added. This event hasn’t started. Then tap to send them");
+  expect(button.textContent).toBe("2 photos waiting until uploading opens, tap to try again");
   show({ total: 1, finished: 0, failed: 1, blocked: 0, waitingOnLimit: false, whyNotStarted });
-  expect(button.textContent).toBe("1 photo wasn’t added. This event hasn’t started. Then tap to send it");
+  expect(button.textContent).toBe("1 photo waiting until uploading opens, tap to try again");
 });
 
 describe("why photos stopped", () => {
@@ -95,6 +95,12 @@ describe("why photos stopped", () => {
     const unsent = [full, full, { state: "failed", limited: true }, { state: "waiting", full: true }, { state: "uploading" }];
     expect(unsent.filter(isWaitingForRoom)).toEqual([full, full]);
     expect(whyStopped(unsent)).toEqual({ waitingOnLimit: true, waitingForRoom: 2, whyNotStarted: undefined });
+  });
+
+  it("counts the photos waiting for an event to start among those waiting for room", () => {
+    const early = { state: "failed", notStarted: true, reason: "Starts on Friday." };
+    expect([early, { state: "waiting", notStarted: true }].filter(isWaitingForRoom)).toEqual([early]);
+    expect(whyStopped([early, early])).toMatchObject({ waitingForRoom: 2 });
   });
 
   it("gives the reason an event hasn't started, and nothing while nothing has stopped", () => {

@@ -1,7 +1,7 @@
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { APP_NAME, formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { eventPrice, FREE_PHOTOS, PACK_RANGE, PAID_PHOTOS, REFUND_DAYS, type Currency } from "../features/plans";
+import { eventPrice, FREE_EVENTS, FREE_PHOTOS, PACK_RANGE, PAID_PHOTOS, REFUND_DAYS, type Currency } from "../features/plans";
 
 export const HERO_TITLE = "Everyone’s photos,\nall in one place.";
 
@@ -216,8 +216,8 @@ export const PRICING_ONLY_QUESTIONS = [UPLOADS_QUESTION, REFUND_QUESTION];
 
 export function questions(currency: Currency): string[][] {
   return [
-    ["Is it really free?", `For up to ${FREE_PHOTOS} photos, yes. A bigger event costs ${eventPrice(currency)} once, for up to ${formatCount(PAID_PHOTOS)} photos, and guests never pay.`],
-    [REFUND_QUESTION, `Yes, in full, for ${REFUND_DAYS} days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there. A pack is refunded in full within ${REFUND_DAYS} days if none of its events have been used.`],
+    ["Is it really free?", `For up to ${FREE_PHOTOS} photos, yes, and you can have ${FREE_EVENTS} free events at a time. A bigger event costs ${eventPrice(currency)} once, for up to ${formatCount(PAID_PHOTOS)} photos, and guests never pay.`],
+    [REFUND_QUESTION, `Yes, in full, for ${REFUND_DAYS} days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there, kept until ${FREE_KEPT_DAYS} days after its last day or the refund, whichever is later. A pack is refunded in full within ${REFUND_DAYS} days if none of its events have been used.`],
     ["Do guests need an app?", "No app and no account: they open the link in their phone’s browser and type their name once. Try it in the sample event, where nothing you do is saved."],
     ["Isn’t a group chat enough?", "Group chats usually shrink photos when they send them; here, every download is full size. Guests don’t join a group or share their phone number, and every photo is in one grid."],
     ["Who can see the photos?", "Only people with the event’s link, and on a paid event you can add a password, or make it invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],

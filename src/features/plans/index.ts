@@ -7,9 +7,9 @@ import { checkoutReturn, planComesFirst } from "./plan";
 import { currencyFor } from "./prices";
 import { PlanCard, RefundSheet, UPGRADE_CSS, UpgradeSheet } from "./views";
 
-export { findPackCredits } from "./queries";
+export { findPackCredits, spendCreditOnEventJustInserted } from "./queries";
 export { emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit } from "./limits";
-export { canUpgrade, FREE_PHOTOS, PAID_PHOTOS, parsePlan, photoLimit, planName, prepaidLine } from "./plan";
+export { canUpgrade, FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS, parsePlan, photoLimit, planName, prepaidLine } from "./plan";
 export { currencyFor, eventPrice, REFUND_DAYS, type Currency } from "./prices";
 export { PackPicker } from "./pack-picker";
 export { PACK_PICKER_CSS } from "./pack-picker-styles";
@@ -42,7 +42,7 @@ export const plans: Feature = {
       statement: planUseStatement(env, event.id, event.signed_in_email),
       render: (result) => {
         const plan = planUse(result);
-        return { plan, ...(plan.refundDaysLeft === null ? {} : { sheetAtEnd: RefundSheet({ event }) }) };
+        return { plan, ...(plan.refund === null ? {} : { sheetAtEnd: RefundSheet({ event, expiresAt: plan.refund.expiresAt }) }) };
       },
     }),
   },

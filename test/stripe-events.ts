@@ -75,13 +75,13 @@ export async function sendWebhook(body: string): Promise<number> {
 }
 
 export type StripeCall = { method: string; path: string; sent: Record<string, string> };
-type Answers = { sessions?: Session[]; refund?: () => Response; lookup?: () => Response };
+type Answers = { sessions?: Session[]; refund?: () => Response; lookup?: () => Response | Promise<Response>; email?: () => Response };
 
-export function stubStripe({ sessions = [], refund = () => Response.json({ id: "re_1" }), lookup }: Answers = {}): StripeCall[] {
+export function stubStripe({ sessions = [], refund = () => Response.json({ id: "re_1" }), lookup, email = () => Response.json({ id: "email" }) }: Answers = {}): StripeCall[] {
   const calls: StripeCall[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(String(input));
-    if (url.hostname !== "api.stripe.com") return Response.json({ id: "email" });
+    if (url.hostname !== "api.stripe.com") return email();
     const method = init?.method ?? "GET";
     calls.push({ method, path: url.pathname, sent: Object.fromEntries(new URLSearchParams(method === "GET" ? url.search : String(init?.body ?? ""))) });
     if (url.pathname === "/v1/refunds") return refund();
@@ -93,6 +93,13 @@ export function stubStripe({ sessions = [], refund = () => Response.json({ id: "
 }
 
 export const refundsIn = (calls: StripeCall[]) => calls.filter(({ path }) => path === "/v1/refunds");
+
+export type Mail = { to: string; subject: string; text: string; html: string };
+
+export function mailsTo(address: string): Mail[] {
+  const sent = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => new URL(String(url)).hostname === "api.resend.com");
+  return sent.map(([, init]) => JSON.parse(String(init?.body)) as Mail).filter(({ to }) => to === address);
+}
 
 export function quiet() {
   const mute = (level: "log" | "warn" | "error") => vi.spyOn(console, level).mockImplementation(() => {});

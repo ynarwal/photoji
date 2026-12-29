@@ -4,7 +4,7 @@ import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, requestCountry } from "../../core/html";
-import { downloadName, IMAGE_TYPES } from "../../core/photos";
+import { downloadName, IMAGE_TYPES, UPLOAD_LIMIT_WINDOW_MS } from "../../core/photos";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit } from "../plans";
 import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
@@ -18,7 +18,6 @@ const TAKEN_AT_MIN = Date.UTC(2000, 0, 1);
 const TAKEN_AT_FUTURE_MS = 24 * 60 * 60 * 1000;
 export const UPLOAD_LIMIT = 500;
 const GIVEN_UP_MAX = 100;
-const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 export const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 export const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 export const FORM_OVERHEAD_BYTES = 64 * 1024;
@@ -80,10 +79,10 @@ export function refuseLateArrival(event: OpenEvent, sender: Sender): Response {
   return refuseForRoom(event, sender);
 }
 
-// The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early.
+// The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early. It is worked out from the event's date, so they take nothing once that has changed.
 export function roomFor(event: OpenEvent): Room {
   const limit = hasStarted(event) ? photoLimit(event.plan) : TRY_OUT_PHOTOS;
-  return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS };
+  return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date };
 }
 
 export async function tellRoom(request: Request, env: Env, event: OpenEvent): Promise<Response> {
@@ -91,10 +90,12 @@ export async function tellRoom(request: Request, env: Env, event: OpenEvent): Pr
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const { limit, since } = roomFor(event);
   const headers = { "cache-control": "private, no-store" };
-  if (limit === null || !hasStarted(event)) return Response.json({ left: null, upgrade: null }, { headers });
+  if (limit === null) return Response.json({ left: null, upgrade: null }, { headers });
   const taken = await roomTaken(env, event.id, since);
+  const left = Math.max(0, limit - taken);
+  if (!hasStarted(event)) return Response.json({ left, upgrade: null, notStarted: triedOutMessage(event, isHost) }, { headers });
   const upgrade = isHost && canUpgrade(event.plan) ? { price: eventPrice(currencyFor(requestCountry(request))), left: Math.max(0, PAID_PHOTOS - taken) } : null;
-  return Response.json({ left: Math.max(0, limit - taken), upgrade }, { headers });
+  return Response.json({ left, upgrade }, { headers });
 }
 
 export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {

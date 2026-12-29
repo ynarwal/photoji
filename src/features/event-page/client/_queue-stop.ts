@@ -11,8 +11,8 @@ export function heldBack<T extends Queued>({ limited, full, notStarted }: Refusa
   return unsent.filter(({ state }) => state === "waiting" || state === "retrying");
 }
 
-export function isWaitingForRoom({ state, full }: Stopped): boolean {
-  return state === "failed" && full === true;
+export function isWaitingForRoom({ state, full, notStarted }: Stopped): boolean {
+  return state === "failed" && (full === true || notStarted === true);
 }
 
 export type WhyStopped = { waitingOnLimit: boolean; waitingForRoom: number; whyNotStarted: string | undefined };

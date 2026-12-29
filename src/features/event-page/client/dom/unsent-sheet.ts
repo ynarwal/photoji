@@ -1,7 +1,7 @@
 import { byId } from "../../../../client/dom/find";
 import type { Prepared } from "../_prepare";
 
-type SheetItem = { file: File; tile: HTMLElement; prepared: Prepared | null; state: string; reason: string; final?: boolean };
+type SheetItem = { file: File; tile: HTMLElement; prepared: Prepared | null; state: string; reason: string; final?: boolean; notStarted?: boolean };
 
 type SheetParts<T> = {
   onRetry(item: T): void;
@@ -9,7 +9,7 @@ type SheetParts<T> = {
 };
 
 function reasonFor(item: SheetItem): string {
-  if (item.state === "failed") return "Didn’t upload. " + item.reason;
+  if (item.state === "failed") return (item.notStarted ? "Waiting. " : "Didn’t upload. ") + item.reason;
   if (item.state === "sent") return "Uploaded. It’s in the album, and opens here once your signal is back.";
   return "Not shared yet. It uploads by itself; it will try again if the connection drops.";
 }
@@ -27,7 +27,7 @@ export function createUnsentSheet<T extends SheetItem>({ onRetry, onRemove }: Sh
   function refresh(item: T): void {
     if (current !== item) return;
     const isFailed = item.state === "failed";
-    reason.classList.toggle("failed", isFailed);
+    reason.classList.toggle("failed", isFailed && !item.notStarted);
     reason.textContent = reasonFor(item);
     retry.hidden = !isFailed || Boolean(item.final);
     remove.hidden = !isFailed;

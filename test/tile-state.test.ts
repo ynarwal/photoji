@@ -6,5 +6,6 @@ it("says where each unsent photo is on its way to being shared", () => {
   expect(tileLook("uploading")).toEqual({ state: "uploading", label: "Uploading" });
   expect(tileLook("retrying")).toEqual({ state: "retrying", label: "Uploading" });
   expect(tileLook("failed")).toEqual({ state: "failed", label: "Didn’t upload" });
+  expect(tileLook("failed", true)).toEqual({ state: "uploading", label: "Waiting until uploading opens" });
   expect(tileLook("sent")).toEqual({ state: "sent", label: "Uploaded" });
 });

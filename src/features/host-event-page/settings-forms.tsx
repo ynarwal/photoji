@@ -1,9 +1,10 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, DAY_MS, keptDays } from "../../core/event";
-import { areDatesFixed, DATES_FIXED_MESSAGE } from "../../core/event-start";
+import { areDatesFixed, DATES_FIXED_MESSAGE, isExpiryHeld, TRY_OUT_PHOTOS } from "../../core/event-start";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { formatEventDate, raw } from "../../core/html";
 import { SHOW_PASSWORD_BUTTON } from "../../core/show-password";
+import { expiryDate } from "../expiry";
 import { EVENT_NAME_MAX } from "../host-home";
 
 export const WELCOME_NOTE_MAX = 280;
@@ -60,9 +61,26 @@ export function WelcomeForm({ event, cover }: { event: OwnedEvent; cover: CoverR
   );
 }
 
+function ExpiryNote({ event }: { event: OwnedEvent }) {
+  if (areDatesFixed(event)) return <p class="note" id="dates-fixed">{DATES_FIXED_MESSAGE}</p>;
+  if (isExpiryHeld(event)) {
+    return (
+      <p class="note" id="expiry-note">
+        This event has more than {TRY_OUT_PHOTOS} photos, so a new date changes what guests see, but not the day it’s deleted. That stays {formatEventDate(expiryDate(event))}.
+      </p>
+    );
+  }
+  return (
+    <p class="note" id="expiry-note">
+      The expiry date moves with the event’s last day, earlier or later. It is never brought forward to less than {keptDays(event.plan)} days from today. Once the event holds more than {TRY_OUT_PHOTOS} photos, a new date no longer changes the day it’s deleted.
+    </p>
+  );
+}
+
 export function DetailsForm({ event }: { event: OwnedEvent }) {
   const isFixed = areDatesFixed(event);
-  const describedBy = isFixed ? "dates-fixed" : undefined;
+  const heldNote = isExpiryHeld(event) ? "expiry-note" : undefined;
+  const describedBy = isFixed ? "dates-fixed" : heldNote;
   return (
     <form method="post" action={`/host/events/${event.id}/details`} class="details">
       <label>
@@ -74,11 +92,8 @@ export function DetailsForm({ event }: { event: OwnedEvent }) {
       <label>
         Ends on (optional) <input type="date" name="end_date" value={event.end_date ?? ""} autocomplete="off" readonly={isFixed} aria-describedby={describedBy} />
       </label>
-      {isFixed ? <p class="note" id="dates-fixed">{DATES_FIXED_MESSAGE}</p> : null}
-      <p class="note">
-        Guests, emails and the print kit use the new name.
-        {isFixed ? null : ` The expiry date moves with the event’s last day, earlier or later. It is never brought forward to less than ${keptDays(event.plan)} days from today.`}
-      </p>
+      <ExpiryNote event={event} />
+      <p class="note">Guests, emails and the print kit use the new name.</p>
       <button type="submit">Save</button>
     </form>
   );

@@ -6,7 +6,7 @@ import { distinct } from "./worker";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const LAPTOP = { width: 1280, height: 800 };
-const PHOTOS_ONLY_FROM_HOST = "just_me = 1, event_date = date('now', '+5 days')";
+const PHOTOS_ONLY_FROM_HOST = "just_me = 1";
 
 test.use({ viewport: LAPTOP });
 
@@ -46,7 +46,7 @@ async function dropFolder(host: Page, folder: string): Promise<void> {
   await drag("drop");
 }
 
-test("the photographer picks a whole folder days before the event, and only its photos are added", async ({ browser }, info) => {
+test("the photographer picks a whole folder, and only its photos are added", async ({ browser }, info) => {
   const { host, path } = await photographerEvent(browser, "Picked folder");
   const folder = await photoFolder(info, 12);
   await pickLikeSafari(host);

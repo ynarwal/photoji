@@ -17,7 +17,7 @@ describe("when an event should expire once its dates change", () => {
   const daysAfter = (date: string, days: number) => Date.parse(date) + days * DAY;
 
   const movedExpiry = ({ plan, created, expires, extended = 0, date, endDate }: Moved) =>
-    env.DB.prepare(`SELECT ${expiryForNewDatesSql("?")} AS expiry FROM (SELECT ? AS plan, ? AS created_at, ? AS expires_at, ? AS extended, ? AS event_date, ? AS end_date)`)
+    env.DB.prepare(`SELECT ${expiryForNewDatesSql("?")} AS expiry FROM (SELECT ? AS plan, ? AS created_at, ? AS expires_at, ? AS extended, ? AS event_date, ? AS end_date, NULL AS counted_last_day)`)
       .bind(NOW, plan, created, expires, extended, date, endDate ?? null)
       .first<number>("expiry");
 

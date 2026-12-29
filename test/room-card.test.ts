@@ -34,6 +34,20 @@ describe("what the page says when an event has no room for every photo", () => {
   });
 });
 
+describe("what the page says when photos wait for an event to start", () => {
+  const notStarted = "This event hasn’t started.";
+
+  it("says how many wait, why, and what happens to them", () => {
+    expect(roomWords({ left: 0, upgrade: null, notStarted }, 1_990, true)).toBe("1,990 photos have to wait. This event hasn’t started. They’re sent once uploading opens and this page is open. If your browser hasn’t kept them by then, add them again.");
+    expect(roomWords({ left: 0, upgrade: null, notStarted }, 1, false)).toBe("1 photo has to wait. This event hasn’t started. It’s sent once uploading opens and this page is open. If your browser hasn’t kept it by then, add it again.");
+  });
+
+  it("counts only the photos that don't fit, and says nothing when they all do", () => {
+    expect(roomWords({ left: 4, upgrade: null, notStarted }, 12, true)).toContain("8 photos have to wait.");
+    expect(roomWords({ left: 4, upgrade: null, notStarted }, 4, true)).toBeNull();
+  });
+});
+
 describe("asking for room again", () => {
   it("sends the waiting photos once any fit", () => {
     expect(hasRoom(paid(0))).toBe(false);
@@ -50,6 +64,8 @@ describe("asking for room again", () => {
   it("reads only an answer it knows", () => {
     expect(parseRoom({ left: 3, upgrade: UPGRADE })).toEqual({ left: 3, upgrade: UPGRADE });
     expect(parseRoom({ left: null, upgrade: null })).toEqual({ left: null, upgrade: null });
+    expect(parseRoom({ left: 0, upgrade: null, notStarted: "Not yet." })).toEqual({ left: 0, upgrade: null, notStarted: "Not yet." });
+    expect(parseRoom({ left: 0, upgrade: null, notStarted: 5 })).toBeNull();
     for (const wrong of [null, "full", {}, { left: "3", upgrade: null }, { left: 3 }, { left: 3, upgrade: { price: 19, left: 3 } }]) expect(parseRoom(wrong)).toBeNull();
   });
 });

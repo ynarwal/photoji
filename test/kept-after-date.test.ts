@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
 
 const ORIGIN = "https://example.com";
@@ -42,6 +42,8 @@ async function insertEvent(date: string, createdAt: number, expiresAt: number | 
 }
 
 describe("how long an event is kept for its date", () => {
+  beforeEach(() => env.DB.prepare("DELETE FROM events WHERE host_email = ?").bind(HOST).run());
+
   it("keeps an event made six months ahead until 30 days after its date", async () => {
     const date = dayFromNow(180);
     const id = await create(await signIn(), date);

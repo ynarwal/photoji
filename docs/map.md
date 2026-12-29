@@ -17,9 +17,9 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
 
-- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql` and `expiryForNewDatesSql`, which decide when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
+- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql`, `expiryForNewDatesSql` and `freeAgainExpirySql`, which decide when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/early-reads.ts`: lets a feature start a read beside the access check, from the event as an earlier request saw it, and use it only when nothing differs.
-- `src/core/event-start.ts`: when an event starts, how many photos it takes before that, how many fix its dates, and the words for each.
+- `src/core/event-start.ts`: when an event starts, how many photos it takes before that, how many stop a new date from moving its expiry, how many fix its dates, and the words for each.
 - `src/core/guest-id.ts`: signs the guest id cookie and checks it, so uploads count only guests the event page let in.
 - `src/core/guest-id/queries.ts`: reads the key that signs guest ids, for when no event was loaded with it.
 - `src/core/early-files/queries.ts`: starts fetching a photo from R2 while the database checks who may see it, and drops it when the answer is no.
@@ -57,7 +57,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-email/queries.ts`: who those emails go to.
 - `src/core/zip-format.ts`: the bytes of a store-only zip and its exact length, for the server and for a zip made in the browser.
 - `src/core/zip.ts`: streaming a zip file and describing its size.
-- `src/core/photos.ts`: file extensions and download file names for photos, and `PHOTO_TABLES`, the tables whose rows go when a photo is deleted.
+- `src/core/photos.ts`: file extensions and download file names for photos, `PHOTO_TABLES`, the tables whose rows go when a photo is deleted, and `roomTakenSql`, how many photos an event holds with those on their way.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
 - `src/core/counted-photos.ts`: a number of photos in words, for both the server and the browser.
 - `src/core/client-scripts.ts`: the hashed URL of each built browser script.
@@ -258,8 +258,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/review-sheet.ts`: the sheets where the host looks at a photo waiting for review, and confirms deleting it.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date checks the host event page reuses.
 - `src/features/host-home/event-dates.ts`: checks the day an event starts and its optional last day, up to 14 days later, and that the dates of an event with more than 100 photos don't change.
-- `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.
-- `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
+- `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event, and sending the form back when the host has 5 free events or no prepaid one left.
+- `src/features/host-home/queries.ts`: the D1 insert for a new event, which itself counts the host's free events so that two at once can't pass the limit, the one that spends a prepaid event, and the companies the host is a member of.
+- `src/features/host-home/free-limit.tsx`: which of a host's events count towards the 5 free ones, and the card that lists them with the ways to make room.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events, with its styles.
 - `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, the switch that lets guests add photos, and the choice between a company the host belongs to and a personal event.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and the note after an event is deleted.
@@ -307,10 +308,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/pack-picker-styles.ts`: the picker's styles, including the rules that show the price of the checked count without a script.
 - `src/features/plans/packs-styles.ts`: that page's styles.
 - `src/features/plans/checkout-form.ts`: what every payment form shares: reading it, its currency and the way to Checkout.
-- `src/features/plans/queries.ts`: recording a Stripe payment while marking its event paid, keeping what a refund needs and moving the event back to free when its payment is refunded in full, keeping the Stripe payment behind each pack and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits.
+- `src/features/plans/queries.ts`: recording a Stripe payment while marking its event paid, keeping what a refund needs and moving the event back to free, with a free event's expiry, when its payment is refunded in full, keeping the Stripe payment behind each pack and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits.
+- `src/features/plans/refund-email.ts`: the one email to a host whose event went back to free, with the day its photos go and how to keep them.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
 - `src/features/plans/event-refunds/queries.ts`: finding the payment a host can still refund for an event, within 14 days.
-- `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, the host's unused prepaid events, and whether the event's payment can still be refunded.
+- `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, the host's unused prepaid events, whether the event's payment can still be refunded, and when the event would expire after that.
 - `src/features/plans/limit-retry/queries.ts`: releasing an email about running out of room that failed to send and marking its event, and taking the marked events for the five-minute job to try again.
 - `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos.
 - `src/features/plans/limits.ts`: what a full event tells a guest and its host, and the email to the host when the event is running out of room, tried again when it fails.
@@ -406,8 +408,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
 - `src/features/event-page/client/_heic-loader.ts`: downloads the HEIC converter, and downloads it again after a failure.
 - `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
-- `src/features/event-page/client/_queue-stop.ts`: which waiting photos stop after a full-event or hourly-limit refusal, instead of being sent.
-- `src/features/event-page/client/_room.ts`: the words when the photos to add don't fit in the event, with what the host can do about it, and how often to ask the server for room.
+- `src/features/event-page/client/_queue-stop.ts`: which waiting photos stop after a refusal every later one would meet too, and which of them wait for room or for the event to start.
+- `src/features/event-page/client/_room.ts`: the words when the photos to add don't fit in the event, or have to wait until it starts, with what the host can do about it, and how often to ask the server for room.
 - `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
 - `src/features/event-page/client/_exif.ts`: reading when a photo was taken from its EXIF data.
@@ -447,7 +449,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/folder-handle.ts`: opens a folder in Chrome and Edge so it can be read again on a later visit, and asks permission to read it.
 - `src/features/event-page/client/dom/folder-store.ts`: remembers in IndexedDB which folders are still uploading and which photos this browser has sent, never the photos themselves.
 - `src/features/event-page/client/dom/folder-uploads.ts`: adds folders to the queue, and offers to continue one the photographer left unfinished.
-- `src/features/event-page/client/dom/room-card.ts`: the card that says there isn't room for every photo, and sends the waiting ones by itself once the host has paid or made room.
+- `src/features/event-page/client/dom/room-card.ts`: the card that says there isn't room for every photo, and sends the waiting ones by itself once the host has paid or made room, or uploading has opened.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets and new-photo checks.
@@ -578,7 +580,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
-- `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.
+- `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it, and keeps the name of a form that was sent back until it is submitted.
 - `src/client/dom/copy-text.ts`: copies text, and says whether it worked.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
 - `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.

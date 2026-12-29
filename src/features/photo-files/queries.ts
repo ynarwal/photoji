@@ -2,7 +2,7 @@ import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
 import { takeEarlyFile } from "../../core/early-files/queries";
 import { eventHost } from "../../core/host-session";
-import { IS_PHOTO_SQL } from "../../core/photos";
+import { IS_PHOTO_SQL, roomTakenSql } from "../../core/photos";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
@@ -28,7 +28,7 @@ export type NewPhoto = {
   takenAt: number | null;
 };
 // How many photos the event holds, or null for no limit. Direct uploads started after `since` take up room too.
-export type Room = { limit: number | null; since: number };
+export type Room = { limit: number | null; since: number; eventDate: string };
 export type PhotoFiles = { original: File; thumb: File; display: File | null };
 
 // Nothing writes `clip` now, but deleting a video from when events took them still has to clear it.
@@ -123,10 +123,6 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
   return copyStatement(env, eventId, contentHash).first<PhotoCopy>();
 }
 
-export function roomTakenSql(eventId: string, since: string): string {
-  return `((SELECT COUNT(*) FROM photos WHERE event_id = ${eventId} AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ${eventId} AND created_at > ${since} AND room_freed_at IS NULL))`;
-}
-
 export async function roomTaken(env: Env, eventId: number, since: number): Promise<number> {
   return Number(await env.DB.prepare(`SELECT ${roomTakenSql("?1", "?2")} AS taken`).bind(eventId, since).first("taken"));
 }
@@ -193,8 +189,9 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
       env.DB.prepare(
         `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, flag)
           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14 WHERE (?17 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
-            AND (?15 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR ${roomTakenSql("?2", "?16")} < ?15)`,
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0),
+            AND (?15 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR ${roomTakenSql("?2", "?16")} < ?15)
+            AND (SELECT event_date FROM events WHERE id = ?2) = ?18`,
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0, room.eventDate),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
       ...(source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : []),
     ]);
@@ -207,7 +204,7 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
     const winner = await findCopy(env, photo.eventId, photo.contentHash);
     if (winner) return winner;
     const hadRoom = room.limit === null || (pending !== undefined && Object(pending).room_freed_at === null);
-    if (hadRoom) throw new Error("lost the race to a photo that is already gone");
+    if (hadRoom) throw new Error("lost the race to a photo that is already gone, or to a new event date");
     return "full";
   } catch (err) {
     // The files belong to the photo the first finish recorded.

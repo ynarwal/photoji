@@ -5,7 +5,9 @@ import { distinct, runSql } from "./worker";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const LAPTOP = { width: 1280, height: 800 };
-const PHOTOS_ONLY_FROM_HOST = "just_me = 1, event_date = date('now', '+5 days')";
+const PHOTOS_ONLY_FROM_HOST = "just_me = 1";
+const IN_FIVE_DAYS = "event_date = date('now', '+5 days')";
+const TRY_OUT_PHOTOS = 10;
 const PHOTOS = 24;
 const ALL_SENT = { timeout: 20_000 };
 
@@ -265,6 +267,27 @@ test("running out of storage is said out loud, and every photo is still sent", a
   await expect(host.locator("#upload-detail")).toContainText("Keep this page open. If it closes, add the same photos again: the ones already uploaded are skipped.");
   release();
   await expect(host.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
+});
+
+test("a folder added days before the event sends 10 photos, keeps its place when the page closes, and sends the rest once the date is today", async ({ browser }) => {
+  const { host, path, id } = await photographer(browser);
+  runSql(`UPDATE events SET ${IN_FIVE_DAYS} WHERE id = ${id}`);
+  await host.goto(path);
+  await fillFolder(host, PHOTOS);
+  await addFolder(host);
+  await expect(host.locator("#room")).toContainText("14 photos have to wait. This event hasn’t started, so it holds up to 10 photos.");
+  await expect(host.locator("#status")).toHaveText("14 photos waiting until uploading opens, tap to try again");
+  await expect(host.locator("#upload-detail")).toHaveText("14 left. If you close this page, open it again and press Continue.");
+  expect(photosInEvent(id)).toBe(TRY_OUT_PHOTOS);
+  await expect.poll(() => rememberedAsSent(host)).toBe(TRY_OUT_PHOTOS);
+
+  const later = await closeAndOpenAgain(host, path);
+  await expect(card(later)).toContainText("14 photos from “Wedding” aren’t uploaded yet.");
+  runSql(`UPDATE events SET event_date = date('now') WHERE id = ${id}`);
+  await later.getByRole("button", { name: "Continue" }).click();
+  await expect(later.locator("#status")).toHaveText(`All ${PHOTOS} uploaded`, ALL_SENT);
+  await expect(later.locator("#room")).toBeHidden();
+  expect(photosInEvent(id)).toBe(PHOTOS);
 });
 
 test("a folder too big for a free event says so, waits for the photographer to pay, and carries on without choosing it again", async ({ browser }) => {

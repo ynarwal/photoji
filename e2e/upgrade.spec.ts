@@ -92,7 +92,7 @@ test.describe("without the service worker, which would send the payment past the
     await expect(card).toContainText("You can get a full refund for 14 more days.");
     await card.getByRole("button", { name: "Refund this event" }).click();
     const sheet = host.locator("#refund-sheet");
-    await expect(sheet).toContainText("No photo is deleted");
+    await expect(sheet).toContainText("The refund deletes no photo, but a free event is kept for less time.");
     expect(await fits(host)).toBe(true);
     await host.route(`**/host/events/${id}/refund`, async (route) => {
       expect(await sendStripeEvent(fullyRefunded(payment))).toBe(204);
