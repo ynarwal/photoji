@@ -17,7 +17,7 @@ export const MAKE_ROOM = "To make room, delete an event you’ve finished with, 
 
 const ADVICE: Record<Exclude<StorageLevel, "nothing">, { state: string; words: string }> = {
   "nearly full": { state: "Nearly full.", words: `Once it’s full, new uploads wait. ${MAKE_ROOM}` },
-  full: { state: "Full, so new uploads wait.", words: `Nothing is deleted to make room. ${MAKE_ROOM} Waiting photos then carry on.` },
+  full: { state: "Full, so new uploads wait.", words: "Nothing is deleted to make room. You can delete an event you’ve finished with, or let one expire, and waiting photos carry on." },
 };
 
 export function StorageBar({ usedBytes }: { usedBytes: number }) {
