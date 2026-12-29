@@ -97,11 +97,11 @@ describe("a refund that doesn't name a pack we know", () => {
 it("reads only a payment given back in full as a refund", () => {
   const charge = { payment_intent: "pi_1", refunded: true, metadata: { site: OUR_SITE } };
   const event = (type: string, object: object) => JSON.stringify({ type, data: { object } });
-  expect(parseFullRefund(event("charge.refunded", charge))).toEqual({ paymentIntent: "pi_1", mayBeOurs: true });
-  expect(parseFullRefund(event("charge.refunded", { ...charge, metadata: {} }))).toEqual({ paymentIntent: "pi_1", mayBeOurs: false });
+  expect(parseFullRefund(event("charge.refunded", charge))).toEqual({ paymentIntent: "pi_1", mayBeOurs: true, by: "refund" });
+  expect(parseFullRefund(event("charge.refunded", { ...charge, metadata: {} }))).toEqual({ paymentIntent: "pi_1", mayBeOurs: false, by: "refund" });
   expect(parseFullRefund(event("charge.refunded", { ...charge, refunded: false }))).toBeNull();
   expect(parseFullRefund(event("charge.updated", charge))).toBeNull();
-  expect(parseFullRefund(event("charge.dispute.closed", { payment_intent: "pi_1", status: "lost" }))).toEqual({ paymentIntent: "pi_1", mayBeOurs: true });
+  expect(parseFullRefund(event("charge.dispute.closed", { payment_intent: "pi_1", status: "lost" }))).toEqual({ paymentIntent: "pi_1", mayBeOurs: true, by: "dispute" });
   for (const status of ["won", "needs_response", "warning_closed"]) expect(parseFullRefund(event("charge.dispute.closed", { payment_intent: "pi_1", status }))).toBeNull();
   expect(parseFullRefund(event("charge.dispute.created", { payment_intent: "pi_1", status: "lost" }))).toBeNull();
   expect(parseFullRefund("not json")).toBeNull();
