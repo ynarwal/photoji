@@ -25,7 +25,7 @@ The photographer uploads. That is the default for a new event. The photographer 
 
 One price for each event, by how many photos it holds. Guests are never counted and never pay.
 
-- Free: up to 200 photos, kept for 30 days.
+- Free: up to 200 photos, kept for 30 days. A photographer can have 5 free events at a time.
 - Paid: $19, £15, €17 or A$29 for each event, up to 5,000 photos, kept for 90 days.
 
 Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency.
@@ -36,7 +36,9 @@ A free event's page also invites its guests to create an event of their own with
 
 An event takes photos until it is full, whoever adds them. The photographer is told before an upload that won't fit. The photos that don't fit wait, and carry on by themselves once the photographer pays. Photos an event already has stay until it expires.
 
-A paid event is refunded in full within 14 days if the photographer asks, with a button on the event's page. It goes back to free and keeps every photo until the date it already had, but takes no new ones until it holds fewer than 200 or is paid for again.
+A paid event is refunded in full within 14 days if the photographer asks, with a button on the event's page. It goes back to free, takes no new photos until it holds fewer than 200 or is paid for again, and is kept like a free event: 30 days after its last day, or after the refund if that is later, but never longer than the date it already had. The refund itself deletes no photo. The photographer is emailed the new date and how to keep the photos, and gets the free event's warnings before it. Paying again brings back the paid time.
+
+The 5 free events are the ones on this site that haven't expired. Paid events, company events and events from before there were prices don't count. A photographer who has 5 can upgrade one, delete one, wait for one to expire, or create a paid event with one of their prepaid events. Nobody loses an event for having more than 5, for example after a refund.
 
 Photographers who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 paid events, paid once. Each event costs the usual price less a discount, rounded down to the cent: 30% off from 3 events, 43% off from 5, 45% off from 10 and 50% off from 20. Prepaid events belong to the photographer's sign-in email and never expire. A pack with none of its events used is refunded in full within 14 days.
 
@@ -59,7 +61,9 @@ Photoji started from a working guest photo-sharing app, so much already exists:
 - Company sites: a studio runs its events under its own name and address, such as photos.acme.com.
 - One price for each event, packs, refunds from the event's page, local currencies, expiry warnings and the morning-after email.
 
-A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Expired events and their photos are deleted for good.
+A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Once an event holds more than 10 photos, a new date changes what guests see and leaves its expiry alone. Expired events and their photos are deleted for good.
+
+Until the day before it starts, every event holds up to 10 photos, whoever adds them, so that nobody pays once and stores a gallery for years. More photos wait, and changing the date to today or earlier opens uploading at once. Events that held more than 10 photos before this rule keep them, with the expiry they had.
 
 ## Roadmap
 

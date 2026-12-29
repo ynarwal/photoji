@@ -7,6 +7,12 @@ export const PHOTO_TABLES = ["comments", "likes", "guest_likes", "photo_uploader
 // Leaves out videos from when events took them, which stay stored until their event expires. The + keeps SQLite from sorting the whole event through the index on this column.
 export const IS_PHOTO_SQL = "+duration_ms IS NULL";
 
+export const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
+export function roomTakenSql(eventId: string, since: string): string {
+  return `((SELECT COUNT(*) FROM photos WHERE event_id = ${eventId} AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ${eventId} AND created_at > ${since} AND room_freed_at IS NULL))`;
+}
+
 // How many likes a row of photos has. Likes from before guest_likes are still in the likes table.
 export const LIKE_COUNT_SQL = "((SELECT COUNT(*) FROM guest_likes WHERE photo_id = photos.id) + (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id))";
 

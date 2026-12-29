@@ -4,7 +4,7 @@ import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
 import { PACK_COUNTS, percentOff } from "../src/features/plans/packs";
 import { CURRENCIES, eventPrice } from "../src/features/plans/prices";
 import { pricingPage } from "../src/pages/pricing";
-import { PRICING_EVERY_EVENT, PRICING_NOTES, PRICING_PAID_EVENTS, pricingQuestions } from "../src/pages/pricing-copy";
+import { PRICING_EVERY_EVENT, PRICING_PAID_EVENTS, pricingQuestions } from "../src/pages/pricing-copy";
 
 const ORIGIN = "https://example.com";
 
@@ -44,7 +44,6 @@ describe("the pricing page", () => {
     expect(PRICING_PAID_EVENTS.features.map(({ name }) => name)).toEqual(["Slideshow", "You see it first", "Private", "Surprise reveal", "Kept for 90 days"]);
     expect(paidEvents).toContain("Three times as long as a free event.");
     expect(PAID_KEPT_DAYS / FREE_KEPT_DAYS).toBe(3);
-    for (const { question, answer } of PRICING_NOTES) expect(page).toContain(`<div><h3>${question}</h3><p>${answer}</p></div>`);
   });
 
   it("offers packs at the discounts Checkout gives, and lets a signed-out visitor sign in on the page", async () => {
@@ -74,7 +73,7 @@ describe("the pricing page", () => {
   it("answers the questions people ask about paying", async () => {
     const page = await (await visit("/pricing")).text();
     const questions = pricingQuestions("usd");
-    expect(questions.map(({ question }) => question)).toEqual(["Is it really free?", "Can I get a refund?", "How long are photos kept?", "Is there a limit on uploads?"]);
+    expect(questions.map(({ question }) => question)).toEqual(["Is it really free?", "Do guests change the price?", "Can I set it up early?", "Is there a limit on uploads?", "How long are photos kept?", "Can I get a refund?"]);
     for (const { question, answer } of questions) expect(page).toContain(`<div><h3>${question}</h3><p>${answer}</p></div>`);
     expect(page).toContain("A bigger event costs $19 once, for up to 5,000 photos");
     expect(page).toContain("each up to 25 MB");

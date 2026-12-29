@@ -47,7 +47,7 @@ async function usePrepaidEvent(id: number): Promise<void> {
 describe("when an event should expire", () => {
   const CREATED = Date.parse("2026-03-10T15:00:00Z");
   const keptUntil = ({ plan, created, date, endDate, expires }: Dated) =>
-    env.DB.prepare(`SELECT ${keptUntilSql("plan")} AS kept_until FROM (SELECT ? AS plan, ? AS created_at, ? AS event_date, ? AS end_date, ? AS expires_at)`)
+    env.DB.prepare(`SELECT ${keptUntilSql("plan")} AS kept_until FROM (SELECT ? AS plan, ? AS created_at, ? AS event_date, ? AS end_date, ? AS expires_at, NULL AS counted_last_day)`)
       .bind(plan, created, date, endDate ?? null, expires)
       .first<number>("kept_until");
 

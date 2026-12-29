@@ -198,6 +198,7 @@ export type EmailKind =
   | "recap"
   | "host-summary"
   | "photo-limit"
+  | "event-refunded"
   | "flagged-photo"
   | "lead"
   | "feedback";

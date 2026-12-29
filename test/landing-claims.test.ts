@@ -74,11 +74,24 @@ describe("our pages and the plans", () => {
   it("answers the refund question on the pricing page with what the terms promise", async () => {
     const terms = await read("/terms");
     expect(terms).toContain("Within 14 days of paying for an event, choose “Refund this event” on its page, or email us, and you get everything you paid back.");
-    expect(terms).toContain("We don’t delete any of its photos because of a refund: they stay until the event expires, and new ones can be added once it holds fewer than 200.");
+    expect(terms).toContain("The event goes back to the free plan and is kept like a free event: it and its photos are deleted 30 days after its last day, or 30 days after the refund if that is later, and never later than the date it already had. We email you the date. The refund itself deletes no photo, and new ones can be added once the event holds fewer than 200.");
     expect(terms).toContain("A pack of events can be refunded in full within 14 days of paying, as long as none of its events have been");
     expect(await read("/pricing")).toContain(
-      "<h3>Can I get a refund?</h3><p>Yes, in full, for 14 days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there. A pack is refunded in full within 14 days if none of its events have been used.</p>",
+      "<h3>Can I get a refund?</h3><p>Yes, in full, for 14 days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there, kept until 30 days after its last day or the refund, whichever is later. A pack is refunded in full within 14 days if none of its events have been used.</p>",
     );
+  });
+
+  it("says how many free events a host can have, and how long a refunded one is kept", async () => {
+    expect(await read("/pricing")).toContain("For up to 200 photos, yes, and you can have 5 free events at a time.");
+    expect(wordsOf(await read("/terms"))).toContain("An event is free for up to 200 photos. You can have 5 free events at a time.");
+    expect(wordsOf(await read("/privacy"))).toContain("A refunded event is kept like a free one, or for 30 days after the refund if that is later, but never longer than before.");
+  });
+
+  it("says what an event holds before its date, and what a new date changes", async () => {
+    const [pricing, terms] = [await read("/pricing"), wordsOf(await read("/terms"))];
+    expect(pricing).toContain("<h3>Can I set it up early?</h3><p>Yes, up to two years ahead. An event holds up to 10 photos until the day before its date, and moving the date to today opens it straight away. Once it holds more than 10, a new date no longer changes the day it’s deleted.</p>");
+    expect(pricing).toContain("A free event has room for 200 photos and a paid one for 5,000, each up to 25 MB, and any event holds 10 until the day before its date.");
+    expect(terms).toContain("Until the day before it starts, an event holds up to 10 photos, on either plan. Once it holds more, changing its date no longer changes the day it is deleted.");
   });
 
   it("mentions the 30-day keep for free events and the 90-day keep for paid ones", async () => {
@@ -102,7 +115,7 @@ describe("our pages and the plans", () => {
   });
 
   it("calls paying for more photos an upgrade, as the app does", async () => {
-    expect(await read("/pricing")).toContain("Upgrade, and the rest of your photos carry on by themselves.");
+    expect(await read("/pricing")).toContain("When a free event is full, the rest of your photos wait, and carry on once you upgrade.");
   });
 
   it("says guests need no app and no account", async () => {

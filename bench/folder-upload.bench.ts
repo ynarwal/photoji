@@ -125,7 +125,7 @@ type Case = { count: number; bytes: number; photos: Photos; already?: number; me
 async function uploadFolder(title: string, { count, bytes, photos, already = 0, megabitsPerSecond, closeAfterMs = Infinity, isPicked = false, isAddedAgain = false, isFindingFaces }: Case): Promise<void> {
   const info = test.info();
   const browser = await chromium.launch({ channel: "chromium" });
-  const { host: guestWindow, path, id } = await hostEvent(browser, { name: "Bench", photos: 1, viewport: LAPTOP, settings: `just_me = 1, event_date = date('now', '+5 days'), faces_enabled = ${isFindingFaces ? 1 : 0}` });
+  const { host: guestWindow, path, id } = await hostEvent(browser, { name: "Bench", photos: 1, viewport: LAPTOP, settings: `just_me = 1, event_date = date('now'), faces_enabled = ${isFindingFaces ? 1 : 0}` });
   const shot = { size: 480, background: "#506070", shiftX: 0 };
   const faces = isFindingFaces === undefined ? [] : [await drawFace(browser, ANA, shot), await drawFace(browser, BEN, shot), await drawFace(browser, ANA, shot)];
   const profile = await ownProfile(info.outputPath("profile"), await guestWindow.context().cookies());

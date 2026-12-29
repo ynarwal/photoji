@@ -2,6 +2,7 @@ import type { Plan } from "../../core/event";
 
 export const FREE_PHOTOS = 200;
 export const PAID_PHOTOS = 5_000;
+export const FREE_EVENTS = 5;
 const NEAR_LIMIT_SHARE = 0.8;
 const MOST_TICKS = 50;
 

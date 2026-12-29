@@ -141,7 +141,8 @@ describe("a video from when events took them", () => {
 
   it("takes no room from a photo sent straight to storage", async () => {
     const pending = { id: crypto.randomUUID(), event_id: eventId, guest_id: BOB, content_type: "image/jpeg", album_id: null, width: null, height: null, taken_at: null };
-    const limits = { room: { limit: 2, since: 0 }, guestId: BOB, perHour: 100 };
+    const eventDate = (await env.DB.prepare("SELECT event_date FROM events WHERE id = ?").bind(eventId).first<string>("event_date"))!;
+    const limits = { room: { limit: 2, since: 0, eventDate }, guestId: BOB, perHour: 100 };
     expect((await holdRoom(env, pending, limits)).isHeld).toBe(true);
     expect((await holdRoom(env, { ...pending, id: crypto.randomUUID() }, limits)).isHeld).toBe(false);
   });

@@ -19,7 +19,7 @@ const ANNOUNCE_STEPS = 4;
 const SLOW_MESSAGE = "Slow connection. Your photos will keep trying.";
 
 function retryWords({ failed, waitingOnLimit, waitingForRoom = 0, whyNotStarted }: Counts): string {
-  if (whyNotStarted) return `${countedPhotos(failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. ${whyNotStarted} Then tap to send ${failed === 1 ? "it" : "them"}`;
+  if (whyNotStarted) return `${countedPhotos(failed)} waiting until uploading opens, tap to try again`;
   if (waitingForRoom > 0) return `${countedPhotos(waitingForRoom)} waiting for room, tap to try again`;
   if (waitingOnLimit) return `${countedPhotos(failed)} waiting. You’ve added the most allowed in an hour, so ${failed === 1 ? "it’ll be sent by itself" : "they’ll be sent by themselves"} later.`;
   return failed + " didn’t upload, tap to retry";

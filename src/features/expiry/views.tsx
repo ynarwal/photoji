@@ -27,7 +27,7 @@ export function formatExpiry(expiresAt: number, now = Date.now()): string {
   return days < EXPIRY_WARNING_DAYS ? `<span class="warn">${text}</span>` : text;
 }
 
-export function expiryDate(event: EventRow): string {
+export function expiryDate(event: Pick<EventRow, "expires_at">): string {
   return new Date(event.expires_at).toISOString().slice(0, 10);
 }
 

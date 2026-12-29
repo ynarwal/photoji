@@ -147,10 +147,6 @@
   "src/features/faces/routes.ts": {
     "raw-request-body": 2
   },
-  "src/features/host-home/queries.ts": {
-    "non-null-assertion": 1,
-    "unchecked-d1-row": 1
-  },
   "src/features/host-home/routes.ts": {
     "raw-request-body": 1
   },

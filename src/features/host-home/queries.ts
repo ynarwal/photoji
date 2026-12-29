@@ -1,6 +1,7 @@
-import { keptUntilSql, newShareToken } from "../../core/event";
-import type { EventsRow, SitesRow } from "../../core/db-rows.generated";
+import { FALLBACK_LIFETIME_MS, keptUntilSql, newShareToken } from "../../core/event";
+import type { SitesRow } from "../../core/db-rows.generated";
 import type { Booking } from "../leads";
+import { FREE_EVENTS, spendCreditOnEventJustInserted } from "../plans";
 import type { EventDates } from "./event-dates";
 
 export type MemberSite = Pick<SitesRow, "id" | "name">;
@@ -17,14 +18,30 @@ export async function findMemberSites(env: Env, tokenHash: string): Promise<Memb
   return sites.results.flatMap(parseMemberSite);
 }
 
-export async function insertEvent(env: Env, host: string, name: string, { date, endDate }: EventDates, guestsCanAdd: boolean, site: MemberSite | null, booking: Booking): Promise<number> {
-  const now = Date.now();
-  const created = await env.DB.prepare(
+export type NewEvent = { host: string; name: string; dates: EventDates; guestsCanAdd: boolean; site: MemberSite | null; booking: Booking };
+
+function insertStatement(env: Env, plan: "free" | "paid", { host, name, dates, guestsCanAdd, site, booking }: NewEvent): D1PreparedStatement {
+  return env.DB.prepare(
     `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, faces_enabled, plan, site_id, end_date, booking_name, booking_shown)
-      SELECT ?1, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, 1, plan, ?7, end_date, ?9, ?10
-        FROM (SELECT ?3 AS event_date, ?8 AS end_date, ?5 AS created_at, 'free' AS plan, 0 AS expires_at) RETURNING id`,
-  )
-    .bind(host, name, date, newShareToken(), now, guestsCanAdd ? 0 : 1, site?.id ?? null, endDate, booking.name, booking.kind === "shown" ? 1 : 0)
-    .first<Pick<EventsRow, "id">>();
-  return created!.id;
+      SELECT host, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, 1, plan, site, end_date, ?9, ?10
+        FROM (SELECT ?1 AS host, ?3 AS event_date, ?8 AS end_date, ?5 AS created_at, ?11 AS plan, ?7 AS site, 0 AS expires_at, NULL AS counted_last_day) AS new_event
+        WHERE CASE WHEN plan = 'paid' THEN EXISTS (SELECT 1 FROM pack_credits WHERE buyer_email = new_event.host AND used_at IS NULL)
+          ELSE site IS NOT NULL OR (SELECT COUNT(*) FROM events AS held WHERE held.host_email = new_event.host AND held.site_id IS NULL AND held.plan = 'free'
+            AND COALESCE(held.expires_at, held.created_at + ?12) > new_event.created_at) < ?13 END
+        RETURNING id`,
+  ).bind(host, name, dates.date, newShareToken(), Date.now(), guestsCanAdd ? 0 : 1, site?.id ?? null, dates.endDate, booking.name, booking.kind === "shown" ? 1 : 0, plan, FALLBACK_LIFETIME_MS, FREE_EVENTS);
+}
+
+function createdId(inserted: D1Result | undefined): number | null {
+  const { id } = Object(inserted?.results[0]);
+  return typeof id === "number" ? id : null;
+}
+
+export async function insertFreeEvent(env: Env, event: NewEvent): Promise<number | null> {
+  return createdId(await insertStatement(env, "free", event).run());
+}
+
+export async function insertPrepaidEvent(env: Env, event: NewEvent): Promise<number | null> {
+  const [inserted] = await env.DB.batch([insertStatement(env, "paid", event), spendCreditOnEventJustInserted(env, event.host)]);
+  return createdId(inserted);
 }

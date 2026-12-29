@@ -61,7 +61,7 @@ These still wear the old look, and are restyled next:
 - **Guest pages:** the event page, the viewer, the join, password and invite screens, `/demo`, the slideshow and the not-found, error and offline pages.
 - **Photographer pages:** sign-in, "Create your event", the event list, the event page and its sheets, packs, the brand page, the print kit and our emails.
 
-The old look is thin Alumni Sans headings, grey surfaces, gold for adding photos and 3px corners. Until a page is restyled, a small change to it follows the code around it rather than mixing the two. The old look's own description is in this file's history, up to commit `9861e7c`. A change that restyles a page moves it out of this list, and the last one takes Alumni Sans and the gold tokens with it.
+The old look is thin Alumni Sans headings, grey surfaces, gold for adding photos and 3px corners. Until a page is restyled, a small change to it follows the code around it rather than mixing the two. The old look's own description is in this file's history, up to commit `46302d4`. A change that restyles a page moves it out of this list, and the last one takes Alumni Sans and the gold tokens with it.
 
 `/organisers` has the new look but its old words, which still sell photos added by guests. The owner decides what that page should sell.
 

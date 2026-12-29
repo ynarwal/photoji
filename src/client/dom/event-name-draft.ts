@@ -28,8 +28,10 @@ export function keptEventName(maxLength: number): string {
 
 export function fillEventName(form: HTMLFormElement): "new" | "offered" | "none" {
   const field = form.querySelector<HTMLInputElement>('input[name="name"]');
-  const draft = field && parseDraft(stored(), field.maxLength, Date.now());
-  if (!field || !draft || field.value !== "") return "none";
+  if (!field) return "none";
+  const sentBackName = parseEventName(field.value, field.maxLength);
+  const draft = sentBackName === null ? parseDraft(stored(), field.maxLength, Date.now()) : { name: sentBackName, savedAt: Date.now(), wasOffered: true };
+  if (!draft) return "none";
   field.value = draft.name;
   form.addEventListener("submit", () => store(null));
   store({ ...draft, wasOffered: true });

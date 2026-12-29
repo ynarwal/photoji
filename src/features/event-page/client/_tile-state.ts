@@ -2,7 +2,8 @@ export type UploadState = "waiting" | "uploading" | "retrying" | "failed" | "sen
 type TileLook = { state: "uploading" | "retrying" | "failed" | "sent"; label: string };
 
 // What an unsent photo's tile shows.
-export function tileLook(state: UploadState): TileLook {
+export function tileLook(state: UploadState, hasToWaitForStart = false): TileLook {
+  if (state === "failed" && hasToWaitForStart) return { state: "uploading", label: "Waiting until uploading opens" };
   if (state === "failed") return { state: "failed", label: "Didn’t upload" };
   if (state === "sent") return { state: "sent", label: "Uploaded" };
   if (state === "retrying") return { state: "retrying", label: "Uploading" };

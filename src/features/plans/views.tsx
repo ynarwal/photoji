@@ -107,7 +107,7 @@ export function PlanCard({ event, currency, checkout, use }: PlanCardProps) {
           <span class="value">{eventPrice(currency)}</span>
         </button>
       ) : null}
-      {use.refundDaysLeft === null ? null : <RefundOffer daysLeft={use.refundDaysLeft} />}
+      {use.refund === null ? null : <RefundOffer daysLeft={use.refund.daysLeft} />}
     </div>
   );
 }
@@ -123,14 +123,20 @@ function RefundOffer({ daysLeft }: { daysLeft: number }) {
   );
 }
 
-export function RefundSheet({ event }: { event: OwnedEvent }) {
+function refundedExpiryWords(event: OwnedEvent, expiresAt: number): string {
+  const [paidDay, freeDay] = [formatEventDate(expiryDate(event)), formatEventDate(expiryDate({ expires_at: expiresAt }))];
+  if (paidDay === freeDay) return `The refund deletes no photo: it and its photos are still deleted on ${paidDay}. Download them before then.`;
+  return `The refund deletes no photo, but a free event is kept for less time. Refund it today, and it and its photos are deleted on ${freeDay}, not ${paidDay}. Download them before then, or pay again to keep them longer.`;
+}
+
+export function RefundSheet({ event, expiresAt }: { event: OwnedEvent; expiresAt: number }) {
   return (
     <dialog id="refund-sheet" class="sheet" aria-labelledby="refund-title" aria-describedby="refund-note">
       <SheetHeader>
         <h2 id="refund-title">Refund this event?</h2>
       </SheetHeader>
       <p class="note" id="refund-note">
-        You get back everything you paid for it, and it goes back to the free plan. No photo is deleted: they all stay until {formatEventDate(expiryDate(event))}. While it holds {FREE_PHOTOS} photos or more, nobody can add another. The slideshow stops, and a password or any other paid setting stays on until you turn it off.
+        You get back everything you paid for it, and it goes back to the free plan. {refundedExpiryWords(event, expiresAt)} While it holds {FREE_PHOTOS} photos or more, nobody can add another. The slideshow stops, and a password or any other paid setting stays on until you turn it off.
       </p>
       <form method="post" action={`/host/events/${event.id}/refund`}>
         <button type="submit" class="danger">

@@ -1,7 +1,9 @@
 import type { CompanySite } from "../core/queries";
+import { TRY_OUT_PHOTOS } from "../core/event-start";
 import { APP_NAME, formatCount } from "../core/html";
 import { infoPage } from "./info-page";
-import { FREE_PHOTOS, PAID_PHOTOS, REFUND_DAYS } from "../features/plans";
+import { FREE_KEPT_DAYS } from "../core/kept-days";
+import { FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS, REFUND_DAYS } from "../features/plans";
 import { PRIVACY_CONTACT } from "./privacy";
 
 export const TERMS_UPDATED = "29 Dec 2026";
@@ -20,14 +22,18 @@ export function termsPage(company: CompanySite | null = null, isHost = false): P
 
         <h2>Prices and payment</h2>
         <p>
-          An event is free for up to {FREE_PHOTOS} photos. For up to {formatCount(PAID_PHOTOS)}, the host pays once for that event, at the price shown before paying, however many guests come. There is no
+          An event is free for up to {FREE_PHOTOS} photos. You can have {FREE_EVENTS} free events at a time. For up to {formatCount(PAID_PHOTOS)}, the host pays once for that event, at the price shown before paying, however many guests come. There is no
           subscription, and guests never pay. Payments go through Stripe, so we never see a card number.
+        </p>
+        <p>
+          Until the day before it starts, an event holds up to {TRY_OUT_PHOTOS} photos, on either plan. Once it holds more, changing its date no longer changes the day it is deleted.
         </p>
 
         <h2>Refunds</h2>
         <p>
           Changed your mind? Within {REFUND_DAYS} days of paying for an event, choose “Refund this event” on its page, or email us, and you get everything you paid back. The event goes back to the free
-          plan. We don’t delete any of its photos because of a refund: they stay until the event expires, and new ones can be added once it holds fewer than {FREE_PHOTOS}. If something we did stopped your
+          plan and is kept like a free event: it and its photos are deleted {FREE_KEPT_DAYS} days after its last day, or {FREE_KEPT_DAYS} days after the refund if that is later, and never later than the date it already had. We email you the
+          date. The refund itself deletes no photo, and new ones can be added once the event holds fewer than {FREE_PHOTOS}. If something we did stopped your
           event from working, email us at any time. A pack of events can be refunded in full within {REFUND_DAYS} days of paying, as long as none of its events have been
           used. None of this limits the rights you have by law.
         </p>

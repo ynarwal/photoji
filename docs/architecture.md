@@ -145,7 +145,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `cardAfterShare`: a card after the "Share with guests" group.
 - `sheetAtEnd`: a sheet at the end of the page, before the parts' sheets.
 - `joinSheetSection`: a section of the "Who can join" sheet, after the invite-only switch.
-- `plan`: how many photos the event holds, how many prepaid events the host has left, and for how many more days its payment can be refunded. Plans fills it, and reads it back in its own plan card and sheets.
+- `plan`: how many photos the event holds, how many prepaid events the host has left, and, while its payment can be refunded, for how many more days and when the event would expire after a refund. Plans fills it, and reads it back in its own plan card and sheets.
 
 ### EventPageParts
 

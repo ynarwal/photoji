@@ -1,8 +1,9 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventBrand, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, type EventRow, type Plan } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventBrand, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, LAST_DAY_SQL, type EventRow, type Plan } from "../../core/event";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { originFor } from "../../core/site";
-import { IS_PHOTO_SQL, PHOTO_TABLES } from "../../core/photos";
+import { TRY_OUT_PHOTOS } from "../../core/event-start";
+import { IS_PHOTO_SQL, PHOTO_TABLES, roomTakenSql, UPLOAD_LIMIT_WINDOW_MS } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
 import { withLook, withSiteTheme } from "../../core/event-look";
 import type { Brand } from "../../core/brand";
@@ -59,17 +60,24 @@ export async function extendLifetime(env: Env, id: number): Promise<void> {
 export function keepForDate(env: Env): D1PreparedStatement {
   return env.DB.prepare(
     `UPDATE events SET expires_at = ${KEPT_FOR_DATE_SQL}, warned_60_at = NULL, warned_80_at = NULL
-      WHERE COALESCE(expires_at, created_at + ?) < ${KEPT_FOR_DATE_SQL}`,
+      WHERE counted_last_day IS NULL AND COALESCE(expires_at, created_at + ?) < ${KEPT_FOR_DATE_SQL}`,
   ).bind(FALLBACK_LIFETIME_MS);
 }
 
-// Moves the expiry with the event's dates. Run it before they are saved, because it does nothing when they stay the same.
-export function keepForNewDates(env: Env, eventId: number, { date, endDate }: { date: string; endDate: string | null }): D1PreparedStatement {
-  return env.DB.prepare(
-    `UPDATE events SET expires_at = moved.expires_at, warned_60_at = NULL, warned_80_at = NULL
-      FROM (SELECT ${expiryForNewDatesSql("?4")} AS expires_at FROM (SELECT plan, created_at, expires_at, extended, ?2 AS event_date, ?3 AS end_date FROM events WHERE id = ?1)) AS moved
-      WHERE events.id = ?1 AND (events.event_date IS NOT ?2 OR events.end_date IS NOT ?3) AND events.expires_at IS NOT moved.expires_at`,
-  ).bind(eventId, date, endDate, Date.now());
+// Moves the expiry with the event's dates. Run these before they are saved, because they do nothing when they stay the same.
+export function keepForNewDates(env: Env, eventId: number, { date, endDate }: { date: string; endDate: string | null }): D1PreparedStatement[] {
+  const now = Date.now();
+  return [
+    env.DB.prepare(
+      `UPDATE events SET counted_last_day = CASE WHEN ${roomTakenSql("?1", "?4")} > ?5 THEN COALESCE(${LAST_DAY_SQL}, 0) END
+        WHERE id = ?1 AND (event_date IS NOT ?2 OR end_date IS NOT ?3)`,
+    ).bind(eventId, date, endDate, now - UPLOAD_LIMIT_WINDOW_MS, TRY_OUT_PHOTOS),
+    env.DB.prepare(
+      `UPDATE events SET expires_at = moved.expires_at, warned_60_at = NULL, warned_80_at = NULL
+        FROM (SELECT ${expiryForNewDatesSql("?4")} AS expires_at FROM (SELECT plan, created_at, expires_at, extended, counted_last_day, ?2 AS event_date, ?3 AS end_date FROM events WHERE id = ?1)) AS moved
+        WHERE events.id = ?1 AND events.counted_last_day IS NULL AND (events.event_date IS NOT ?2 OR events.end_date IS NOT ?3) AND events.expires_at IS NOT moved.expires_at`,
+    ).bind(eventId, date, endDate, now),
+  ];
 }
 
 export async function downloadLink(env: Env, event: Pick<EventRow, "id" | "site_origin">): Promise<string> {

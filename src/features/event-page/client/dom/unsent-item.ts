@@ -35,9 +35,10 @@ export function createItem(picked: Picked): Item {
 
 export function showState(item: Item, state: UploadState): void {
   item.state = state;
-  const look = tileLook(state);
+  const look = tileLook(state, item.notStarted);
   item.tile.dataset.state = look.state;
   item.badge.setAttribute("aria-label", look.label);
+  if (state === "failed" && item.notStarted) showProgress(item, 0);
 }
 
 export function showProgress(item: Item, pct: number): void {

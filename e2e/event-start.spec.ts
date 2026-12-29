@@ -2,11 +2,12 @@ import { expect, test, type Page } from "./test";
 import { addPhotosToEvent, hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
 import { joinAs } from "./join";
-import { distinct, TODAY } from "./worker";
+import { distinct, runSql, TODAY } from "./worker";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const IN_FIVE_DAYS = "event_date = date('now', '+5 days')";
 const DAY_MS = 86_400_000;
+const ROOM_IS_NOTICED = { timeout: 25_000 };
 
 const addButton = (page: Page) => page.getByRole("button", { name: "Add photos" });
 const dateIn = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
@@ -34,9 +35,11 @@ test("a guest can try an event out before it starts, until it holds 10 photos", 
   await expect(guest.locator("#status")).toHaveText(/uploaded/);
 
   await guest.locator("#pick").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) });
-  await expect(guest.locator("#status")).toContainText("1 photo wasn’t added. This event hasn’t started, so it holds up to 10 photos.");
-  await expect(guest.locator("#status")).toContainText("and you can add photos from the day before.");
-  await expect(guest.locator("#status")).not.toContainText("change the date");
+  await expect(guest.locator("#status")).toHaveText("1 photo waiting until uploading opens, tap to try again");
+  const room = guest.locator("#room");
+  await expect(room).toContainText("1 photo has to wait. This event hasn’t started, so it holds up to 10 photos.");
+  await expect(room).toContainText("and you can add photos from the day before.");
+  await expect(room).not.toContainText("change the date");
 });
 
 test("once the 10 photos are used a guest sees when the event starts and can't add more, until the host changes the date to today", async ({ browser }) => {
@@ -53,6 +56,7 @@ test("once the 10 photos are used a guest sees when the event starts and can't a
 
   await host.goto(`/host/events/${id}`);
   await expect(host.locator("#not-started")).toContainText("Until the day before, you and your guests can add up to 10 photos in all, to try it out.");
+  await expect(host.locator("#not-started")).toContainText("To open it now, change the date to today or earlier in Edit event.");
   const details = await openDetails(host, id);
   await details.getByLabel("Date", { exact: true }).fill(TODAY);
   await details.getByRole("button", { name: "Save" }).click();
@@ -109,8 +113,57 @@ test("the host tries out 10 photos before the event starts, and the next one say
   await expect(host.locator("#status")).toHaveText(/uploaded/);
 
   await host.locator("#pick").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) });
-  await expect(host.locator("#status")).toContainText("1 photo wasn’t added. This event hasn’t started, so it holds up to 10 photos.");
-  await expect(host.locator("#status")).toContainText("To add more now, change the date to today in Edit event.");
+  await expect(host.locator("#status")).toHaveText("1 photo waiting until uploading opens, tap to try again");
+  await expect(host.locator("#room")).toContainText("1 photo has to wait. This event hasn’t started, so it holds up to 10 photos.");
+  await expect(host.locator("#room")).toContainText("To open it now, change the date to today or earlier in Edit event.");
+});
+
+test("a photographer's photos past 10 wait without looking like a fault, survive a reload, and are sent once the date is moved to today", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Uploads early", settings: `just_me = 1, ${IN_FIVE_DAYS}` });
+  await host.goto(`/host/events/${id}`);
+  await expect(host.locator("#not-started")).toContainText("Until the day before, you can add up to 10 photos, to try it out.");
+
+  await host.goto(path);
+  await host.locator("#pick").setInputFiles(Array.from({ length: 14 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) })));
+  const room = host.locator("#room");
+  const waiting = host.locator("#grid .uploading");
+  await expect(room).toContainText("4 photos have to wait.");
+  await expect(room.getByRole("link")).toBeHidden();
+  await expect(host.locator("#status")).toHaveText("4 photos waiting until uploading opens, tap to try again");
+  await expect(waiting).toHaveCount(4);
+  await expect(waiting.first().getByRole("img", { name: "Waiting until uploading opens" })).toBeVisible();
+  await expect(host.locator('#grid .uploading[data-state="failed"]')).toHaveCount(0);
+  await waiting.first().getByRole("button").click();
+  await expect(host.locator("#unsent-reason")).toContainText("Waiting. This event hasn’t started");
+  await host.keyboard.press("Escape");
+  expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(runSql(`SELECT COUNT(*) AS n FROM upload_failures WHERE event_id = ${id}`)).toMatch(/"n": 0/);
+
+  await host.reload();
+  await expect(room).toContainText("4 photos have to wait.");
+  await expect(waiting).toHaveCount(4);
+
+  const settings = await host.context().newPage();
+  const details = await openDetails(settings, id);
+  await details.getByLabel("Date", { exact: true }).fill(TODAY);
+  await details.getByRole("button", { name: "Save" }).click();
+  await expect(settings.locator("#toast-message")).toHaveText("Name and date saved.");
+
+  await expect(room).toBeHidden(ROOM_IS_NOTICED);
+  await expect(host.locator("#status")).toHaveText("All 4 uploaded", ROOM_IS_NOTICED);
+  await expect(host.locator("#grid button.open")).toHaveCount(14);
+});
+
+test("a new date for an event with more than 10 photos leaves the day it is deleted, and says so beside the date", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Full of photos", photos: 11, settings: `expires_at = ${Date.now() + 90 * DAY_MS}` });
+  const details = await openDetails(host, id);
+  await expect(details.locator("#expiry-note")).toContainText("so a new date changes what guests see, but not the day it’s deleted.");
+  await details.getByLabel("Date", { exact: true }).fill(dateIn(300));
+  await details.getByRole("button", { name: "Save" }).click();
+  await expect(host.locator("#toast-message")).toHaveText("Name and date saved.");
+  const after = await openDetails(host, id);
+  await expect(after.getByLabel("Date", { exact: true })).toHaveValue(dateIn(300));
+  await expect(host.locator(".appbar .dateline")).toContainText("90 days left");
 });
 
 test("an event's dates can change with 100 photos and are fixed with 101, while its name can still change", async ({ browser }) => {

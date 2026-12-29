@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
 
 const ORIGIN = "https://example.com";
@@ -42,6 +42,8 @@ async function insertEvent(date: string, createdAt: number, expiresAt: number | 
 }
 
 describe("how long an event is kept for its date", () => {
+  beforeEach(() => env.DB.prepare("DELETE FROM events WHERE host_email = ?").bind(HOST).run());
+
   it("keeps an event made six months ahead until 30 days after its date", async () => {
     const date = dayFromNow(180);
     const id = await create(await signIn(), date);
@@ -113,7 +115,7 @@ describe("how long an event is kept for its date", () => {
 
   it("says so on the pricing page and the privacy page", async () => {
     const read = async (path: string) => (await (await exports.default.fetch(`${ORIGIN}${path}`)).text()).replace(/\s+/g, " ");
-    expect(await read("/pricing")).toContain("Make the event up to two years ahead. The days it’s kept only start after its last day, on either plan.");
+    expect(await read("/pricing")).toContain("A free event and its photos are deleted 30 days after its last day, and a paid event after 90 days.");
     expect(await read("/privacy")).toContain("The days count from when the event was created if that is later, or if its date is more than two years ahead.");
     expect(await read("/privacy")).toContain("or the whole event and its photos from the event’s settings");
   });
