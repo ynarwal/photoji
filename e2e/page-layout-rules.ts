@@ -73,7 +73,6 @@ const page = (path: string, shows: string, route = `GET ${path}`): Screen => ({ 
 
 export const PUBLIC_SCREENS: Screen[] = [
   page("/", ".landing h1", "ALL /"),
-  ...["/weddings", "/birthdays", "/races", "/conferences", "/trips", "/work-events", "/street-parties"].map((path) => page(path, ".landing h1")),
   page("/pricing", "#pricing-title"),
   page("/organisers", ".org-top h1"),
   page("/feedback", "#listeners"),
@@ -96,7 +95,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
   {
     reason: "Fonts, icons, pictures, scripts and stylesheets.",
     routes: [
-      ...["wrapper-800", "geist-variable", "geist-mono-500", "alumni-sans-variable", "albert-sans-variable", "jetbrains-mono-500"].map((font) => `GET /fonts/${font}.woff2`),
+      ...["wrapper-800", "geist-variable", "geist-mono-500", "alumni-sans-variable", "albert-sans-variable", "bricolage-grotesque-700", "jetbrains-mono-500"].map((font) => `GET /fonts/${font}.woff2`),
       "GET /icon.svg",
       "GET /icon-180.png",
       "GET /icon-512.png",
@@ -105,6 +104,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
       "GET /assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}",
       "GET /assets/:file{styles\\.[0-9a-f]+\\.css}",
       "GET /assets/:file{marketing\\.[0-9a-f]+\\.css}",
+      "GET /assets/:file{(?:crowd|sheet|selfie)\\.[0-9a-f]+\\.svg}",
       "GET /theme/:file{[a-z0-9_.-]+}",
       "GET /brand-logos/:file{[a-z0-9_.-]+}",
       `${EVENT}/theme/:file{[a-z0-9_.-]+}`,
@@ -113,6 +113,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
       `${ADMIN_COMPANY}/files/:file{[a-z0-9_.-]+}`,
     ],
   },
+  { reason: "Sent to the home page, which took their place.", routes: ["/weddings", "/birthdays", "/races", "/conferences", "/trips", "/work-events", "/street-parties"].map((path) => `GET ${path}`) },
   { reason: "Read by phones, crawlers and monitors.", routes: ["GET /manifest.webmanifest", `${EVENT}/manifest.webmanifest`, "GET /robots.txt", "GET /sitemap.xml", "GET /health"] },
   {
     reason: "Photos and zips.",

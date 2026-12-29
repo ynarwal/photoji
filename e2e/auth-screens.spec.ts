@@ -39,7 +39,7 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
     return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
   });
   await page.goto("/");
-  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Create your event" });
   await sheet.getByLabel("Email", { exact: true }).fill(`resend-${RUN}@example.com`);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -72,7 +72,7 @@ test("every form a host signs in with has larger text and lets the phone fill in
   await expectEasyEmail(page);
   await expect(page.getByLabel("What’s it called?")).toHaveCSS("font-size", "18px");
   await page.goto("/");
-  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Create an event" }).click();
   await expectEasyEmail(page.getByRole("dialog", { name: "Create your event" }));
 });
 
@@ -83,7 +83,7 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
     return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
   });
   await page.goto("/");
-  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Create your event" });
   await sheet.getByLabel("Email", { exact: true }).fill(email);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -115,7 +115,7 @@ test("tapping twice in the sign-in pop-up asks for one email, and tries the code
   await answerSlowly("**/login", { ok: true, message: "We sent you a sign-in link." });
   await answerSlowly("**/login/code", { ok: false, message: "That code didn’t work." });
   await page.goto("/");
-  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Create your event" });
   await sheet.getByLabel("Email", { exact: true }).fill(`twice-${RUN}@example.com`);
   const ask = sheet.getByRole("button", { name: "Email me a sign-in link" });
@@ -137,7 +137,7 @@ test("tapping twice in the sign-in pop-up asks for one email, and tries the code
 
 test("the sign-in pop-up says why it asks for an email", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Create your event" });
   await expect(sheet.getByText("We’ll email you a link to sign in. No password, no newsletter.")).toBeVisible();
 });

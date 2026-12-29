@@ -57,19 +57,22 @@ describe("installable app", () => {
     expect(guest.match(/rel="icon"/g)).toHaveLength(1);
   });
 
-  it.each(["/", "/weddings", "/pricing", "/privacy", "/terms", "/organisers", "/feedback", "/login", "/demo", "/nowhere"])("shows the site's icon in the browser tab on %s", async (path) => {
+  it.each(["/", "/pricing", "/privacy", "/terms", "/organisers", "/feedback", "/login", "/demo", "/nowhere"])("shows the site's icon in the browser tab on %s", async (path) => {
     const page = await (await exports.default.fetch(`${ORIGIN}${path}`)).text();
     expect(page.match(/<link rel="icon" href="\/icon.svg" type="image\/svg\+xml">/g)).toHaveLength(1);
     expect(page).toContain('<link rel="apple-touch-icon" href="/icon-180.png">');
   });
 
-  it("gives Android an icon it can crop to its own shape, with every dot inside the part it always shows", async () => {
+  it("gives Android an icon it can crop to its own shape, with the whole loop inside the part it always shows", async () => {
     const manifest = await (await exports.default.fetch(`${ORIGIN}/manifest.webmanifest`)).json<{ icons: Record<string, string>[] }>();
     expect(manifest.icons).toContainEqual({ src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" });
     const svg = await (await exports.default.fetch(`${ORIGIN}/icon.svg`)).text();
-    const dots = [...svg.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map(([, x, y, r]) => Math.hypot(Number(x) - 256, Number(y) - 256) + Number(r));
-    expect(dots).toHaveLength(30);
-    expect(Math.max(...dots)).toBeLessThanOrEqual(512 * 0.4);
+    expect(svg).toContain('<rect width="512" height="512" fill="#ffc81a"/>');
+    const [, left = 0, top = 0, scale = 0, thickness = 0, path = ""] = (/translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)".*stroke-width="([\d.]+)".* d="([^"]+)"/.exec(svg) ?? []).map((value, i) => (i === 5 ? value : Number(value))) as [number, number, number, number, number, string];
+    const numbers = [...path.matchAll(/-?\d*\.?\d+/g)].map(Number);
+    const reach = numbers.flatMap((x, i) => (i % 2 === 0 ? [Math.hypot(left + x * scale - 256, top + numbers[i + 1]! * scale - 256) + (thickness * scale) / 2] : []));
+    expect(reach.length).toBeGreaterThan(10);
+    expect(Math.max(...reach)).toBeLessThanOrEqual(512 * 0.4);
   });
 
   it("serves the icons", async () => {

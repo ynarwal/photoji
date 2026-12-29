@@ -14,11 +14,9 @@ export const SAMPLE_KINDS = ["wedding", "birthday", "race", "conference", "trip"
 export type SampleKind = (typeof SAMPLE_KINDS)[number];
 
 export type SampleContent = {
-  label: string;
   name: string;
   daysAgo: number;
   note: string;
-  gap: string;
   albums: { id: number; name: string }[];
   likers: string[];
   photos: SamplePhotos;
@@ -118,71 +116,57 @@ const STREET_PHOTOS: SamplePhotos = [
 
 export const SAMPLES: Record<SampleKind, SampleContent> = {
   wedding: {
-    label: "Wedding",
     name: "Maya & Theo’s wedding",
     daysAgo: 2,
     note: "So glad you’re here. Add everything you catch, even the blurry ones.",
-    gap: "The rings are one short.",
     albums: [{ id: 1, name: "Ceremony" }, { id: 2, name: "Party" }],
     likers: ["Nana Rose", "Leo", "Sam", "Jordan", "Ana", "John", "Maya", "Theo", "Uncle Jack", "Clara", "Thomas", "Bea", "Felix"],
     photos: SAMPLE_PHOTOS,
   },
   birthday: {
-    label: "Birthday",
     name: "Sam turns 30",
     daysAgo: 1,
     note: "Thirty, somehow. Add your photos, flattering or not.",
-    gap: "One candle to go.",
     albums: [{ id: 1, name: "The cake" }, { id: 2, name: "Garden" }],
     likers: ["Nora", "Eli", "Cass", "Sam’s mum", "Big Tom", "Sam", "Auntie Jo", "Adam", "Next-door Pam"],
     photos: BIRTHDAY_PHOTOS,
   },
   trip: {
-    label: "Trip",
     name: "Lisbon trip",
     daysAgo: 4,
     note: "Four days, five of us, one very long lunch. Put them all here.",
-    gap: "The last stop is yours.",
     albums: [{ id: 1, name: "Old town" }, { id: 2, name: "By the water" }],
     likers: ["Martha", "Joe", "Wren", "Auntie Di", "Luke", "Joe’s mum", "Little Ana", "Grandpa Lou"],
     photos: TRIP_PHOTOS,
   },
   work: {
-    label: "Work",
     name: "Office party",
     daysAgo: 3,
     note: "No slides tonight. Just add your photos.",
-    gap: "The mirror ball is one short.",
     albums: [{ id: 1, name: "Food and drinks" }, { id: 2, name: "Dance floor" }],
     likers: ["Helen", "Marcus", "Lucy", "Desk 4 Dave", "Emma", "Reception", "The new starter"],
     photos: WORK_PHOTOS,
   },
   race: {
-    label: "Race",
     name: "Harbour 10K",
     daysAgo: 1,
     note: "You ran it or you shouted. Either way, add your photos.",
-    gap: "One short at the finish line.",
     albums: [{ id: 1, name: "The course" }, { id: 2, name: "The finish" }],
     likers: ["Natalie", "Toby", "Iris", "Coach Bill", "Iris’s dad", "Marshal Sue", "Bib 214", "Olive", "Gwen"],
     photos: RACE_PHOTOS,
   },
   conference: {
-    label: "Conference",
     name: "Spring conference",
     daysAgo: 2,
     note: "Slides, people, coffee. Add whatever you caught.",
-    gap: "One seat left, front row.",
     albums: [{ id: 1, name: "Talks" }, { id: 2, name: "Workshops" }],
     likers: ["Amy", "Jules", "Lena", "Victor", "Front desk", "Table nine", "The AV team"],
     photos: CONFERENCE_PHOTOS,
   },
   street: {
-    label: "Street party",
     name: "Mill Lane street party",
     daysAgo: 3,
     note: "Every house, every dish, every dog. Put them all here.",
-    gap: "One flag short.",
     albums: [{ id: 1, name: "The lane" }, { id: 2, name: "Food" }],
     likers: ["Mo", "Sheila at 12", "The Bakers", "Jess", "Old Mr Finch", "Number 9", "The twins", "Auntie Bev", "Kit"],
     photos: STREET_PHOTOS,

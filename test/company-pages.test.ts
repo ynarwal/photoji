@@ -10,7 +10,7 @@ const GLOBEX = "https://photos.globex.test";
 const HOST_EMAIL = "company-pages@example.com";
 const HOST_LOGO = "c1".repeat(16);
 const ROSE_FILL = "#c2335f";
-const OUR_NAMES = ["Photoji", ">photoji<", "wm-dot", new URL(SITE_ORIGIN).host];
+const OUR_NAMES = ["Photoji", ">photoji<", 'class="photoji"', new URL(SITE_ORIGIN).host];
 
 const PAID = "e1".repeat(16);
 const LOCKED = "e2".repeat(16);

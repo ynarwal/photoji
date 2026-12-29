@@ -2,7 +2,6 @@ import { DAY_MS, type EventRow } from "../../core/event";
 import { APP_NAME, componentHtml, type SafeHtml } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { BACK_ICON } from "../../icons";
-import { KIND_PATHS } from "./landing-sample";
 import { renderPage } from "../../core/layout";
 import { EventDocument, GridFragment, PAGE_SCRIPTS, Tile, type GridView, type PageProps, type PhotoRow } from "../event-page";
 import { COMMENT_MAX } from "../photo-actions";
@@ -24,6 +23,12 @@ export function sampleToken(kind: SampleKind): string {
 
 export function demoPath(kind: SampleKind): string {
   return kind === "wedding" ? "/demo" : `/demo?kind=${kind}`;
+}
+
+export function sampleThumbUrl(kind: SampleKind, index: number): string {
+  const photo = SAMPLES[kind].photos[index];
+  if (!photo) throw new Error(`The ${kind} sample has no photo ${index}`);
+  return `/e/${sampleToken(kind)}/photos/${photo.id}/thumb`;
 }
 
 export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): EventRow {
@@ -50,10 +55,7 @@ async function sampleConfig(event: EventRow): Promise<SafeHtml> {
   return componentHtml(<div id="sample-config" hidden data-config={JSON.stringify(config)}></div>);
 }
 
-function homeLink(kind: SampleKind): string {
-  const href = kind === "wedding" ? "/" : KIND_PATHS[kind];
-  return `<a class="demo-home" href="${href}" aria-label="Back to ${APP_NAME}">${BACK_ICON}</a>`;
-}
+const HOME_LINK = `<a class="demo-home" href="/" aria-label="Back to ${APP_NAME}">${BACK_ICON}</a>`;
 
 function demoEndBar(makeHref: string): string {
   return `<div id="demo-end"><p>That’s the sample. Your event looks like this.</p><a class="button" href="${makeHref}">Create an event</a></div>`;
@@ -112,7 +114,7 @@ export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): P
   const config = await sampleConfig(event);
   const makeHref = isSignedIn ? "/host/new" : CREATE_SIGN_IN;
   const withDemo = page
-    .replace('<header id="top"><h1>', `<header id="top">${homeLink(kind)}<h1>`)
+    .replace('<header id="top"><h1>', `<header id="top">${HOME_LINK}<h1>`)
     .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)
     .replace("</head>", `${DEMO_CSS}<meta name="robots" content="noindex"></head>`)
     .replace(/<\/body>(?![\s\S]*<\/body>)/, `${config}${isSignedIn ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}</body>`);

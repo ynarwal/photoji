@@ -15,16 +15,17 @@ async function useLargestText(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
-test("with the largest text, Menu stays on the smallest phone's screen", async ({ page }) => {
+test("with the largest text, the header's links stay on the smallest phone's screen and clear of our name", async ({ page }) => {
   for (const path of ["/", "/pricing", "/organisers"]) {
     await page.goto(path);
-    const menu = page.locator(".menu-open");
-    const usual = await boxOf(menu);
+    const signIn = page.locator(".brand").getByRole("link", { name: "Sign in" });
+    const usual = await boxOf(signIn);
     await useLargestText(page);
-    await expect.poll(async () => (await boxOf(menu)).width).toBeGreaterThan(usual.width * 1.3);
-    const [name, button] = [await boxOf(page.locator(".brand .wordmark")), await boxOf(menu)];
-    expect(button.x, path).toBeGreaterThanOrEqual(name.x + name.width);
-    expect(button.x + button.width, path).toBeLessThanOrEqual(SMALLEST_PHONE.width);
+    await expect.poll(async () => (await boxOf(signIn)).width).toBeGreaterThan(usual.width * 1.3);
+    const [name, links, last] = [await boxOf(page.locator(".brand .wordmark")), await boxOf(page.locator(".brand nav")), await boxOf(signIn)];
+    const isClear = links.x >= name.x + name.width || links.y >= name.y + name.height;
+    expect(isClear, path).toBe(true);
+    expect(last.x + last.width, path).toBeLessThanOrEqual(SMALLEST_PHONE.width);
   }
 });
 

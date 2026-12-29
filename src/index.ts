@@ -1,10 +1,11 @@
 import { Hono } from "hono";
-import { landingPage, type LandingShown } from "./pages/landing";
+import { landingPage } from "./pages/landing";
 import { organisersPage } from "./pages/organisers";
 import { pricingPage } from "./pages/pricing";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
 import { ICON_SVG } from "./app-icon";
+import { DRAWING_ROUTE, drawingAt } from "./drawn/files";
 import { sessionEmail, sessionRenewal } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
@@ -16,6 +17,7 @@ import { offlineWorkerScript } from "./pages/offline-worker";
 import {
   ALBERT_FONT_PATH,
   ALUMNI_FONT_PATH,
+  BRICOLAGE_FONT_PATH,
   GEIST_FONT_PATH,
   GEIST_MONO_FONT_PATH,
   JETBRAINS_MONO_FONT_PATH,
@@ -25,6 +27,7 @@ import wrapperFont from "../public/fonts/wrapper-800.woff2";
 import geistFont from "../public/fonts/geist-variable.woff2";
 import geistMonoFont from "../public/fonts/geist-mono-500.woff2";
 import alumniFont from "../public/fonts/alumni-sans-variable.woff2";
+import bricolageFont from "../public/fonts/bricolage-grotesque-700.woff2";
 import albertFont from "../public/fonts/albert-sans-variable.woff2";
 import jetbrainsMonoFont from "../public/fonts/jetbrains-mono-500.woff2";
 import icon180 from "../images/icon-180.png";
@@ -47,7 +50,6 @@ import { httpsAddressFor } from "./core/https";
 import { siteAddressFor } from "./core/redirect-domain";
 import { companyFor, companyLook, errorLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
-import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
 import { startPageReads } from "./features/event-page";
 import { currencyFor } from "./features/plans";
 import { FEATURES } from "./features";
@@ -57,7 +59,8 @@ import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 export { formatEventDate, formatEventDates } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
-const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/organisers", "/feedback"];
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", "/pricing", "/organisers", "/feedback"];
+const OCCASION_PATHS = ["/weddings", "/birthdays", "/races", "/conferences", "/trips", "/work-events", "/street-parties"];
 const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", "/preview.png$"];
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
@@ -70,7 +73,7 @@ export function servedStylesheet(): { url: string; css: string } {
   return { url: STYLESHEET_URL, css: STYLESHEET_CSS };
 }
 
-const CRAWLABLE = [...PUBLIC_PATHS.map((path) => `${path}$`), ...CRAWLABLE_FILES];
+const CRAWLABLE = [...[...PUBLIC_PATHS, ...OCCASION_PATHS].map((path) => `${path}$`), ...CRAWLABLE_FILES];
 const ROBOTS_TXT = `User-agent: *\n${CRAWLABLE.map((path) => `Allow: ${path}\n`).join("")}Disallow: /\n`;
 // Crawlers that robots.txt keeps out never read a page's meta tag, so event and host responses say noindex in a header too.
 const PRIVATE_PATH = /^\/(e|i|download)\/|^\/(host|admin|login|logout)(\/|$)/;
@@ -95,6 +98,7 @@ const INSTALL_FILES: Record<string, () => Response> = {
   [GEIST_FONT_PATH]: () => new Response(geistFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [GEIST_MONO_FONT_PATH]: () => new Response(geistMonoFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [ALUMNI_FONT_PATH]: () => new Response(alumniFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [BRICOLAGE_FONT_PATH]: () => new Response(bricolageFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [ALBERT_FONT_PATH]: () => new Response(albertFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [JETBRAINS_MONO_FONT_PATH]: () => new Response(jetbrainsMonoFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
@@ -182,6 +186,11 @@ for (const path of Object.keys(OFFLINE_FILES)) {
   });
 }
 app.get(CLIENT_SCRIPT_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
+app.get(DRAWING_ROUTE, (c) => {
+  const svg = c.req.method === "GET" ? drawingAt(new URL(c.req.url).pathname) : null;
+  if (svg === null) return notFound();
+  return new Response(svg, { headers: { "content-type": "image/svg+xml", "content-security-policy": "default-src 'none'", "x-content-type-options": "nosniff", "cache-control": IMMUTABLE } });
+});
 app.get(STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get(MARKETING_STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 // Says whether the secrets are set, never what they are, so the deploy can fail when a host could pay and never be upgraded.
@@ -207,19 +216,11 @@ async function isSignedIn(request: Request, env: Env): Promise<boolean> {
 }
 app.get("/privacy", async (c) => privacyPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
 app.get("/terms", async (c) => termsPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
-async function landingResponse(request: Request, env: Env, shown: LandingShown): Promise<Response> {
-  const isHost = await isSignedIn(request, env);
-  return html(landingPage(isHost, new URL(request.url).origin, shown, currencyFor(requestCountry(request))));
-}
 app.all("/", async (c) => {
-  const kind = SAMPLE_KINDS.find((name) => name === c.req.query("for"));
-  if (!kind) return landingResponse(c.req.raw, c.env, "home");
-  const url = new URL(c.req.url);
-  url.searchParams.delete("for");
-  url.pathname = KIND_PATHS[kind];
-  return c.redirect(url.href, 301);
+  const isHost = await isSignedIn(c.req.raw, c.env);
+  return html(landingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
 });
-for (const kind of SAMPLE_KINDS) app.get(KIND_PATHS[kind], (c) => landingResponse(c.req.raw, c.env, kind));
+for (const path of OCCASION_PATHS) app.get(path, (c) => c.redirect("/", 301));
 app.get("/pricing", async (c) => {
   const isHost = await isSignedIn(c.req.raw, c.env);
   return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));

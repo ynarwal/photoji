@@ -53,7 +53,7 @@ function chooseSamplePhotos(choice: string): Response {
   return new Response(null, {
     status: 303,
     headers: {
-      location: "/",
+      location: "/demo",
       "set-cookie": `${SAMPLE_PHOTOS_COOKIE}=${choice}; Path=${DEMO_PATH_PREFIX}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`,
       "clear-site-data": '"cache"',
       "cache-control": "no-store",

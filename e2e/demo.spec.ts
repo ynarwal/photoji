@@ -4,9 +4,9 @@ test.use({ viewport: { width: 360, height: 740 } });
 
 const SAMPLE_PHOTO_COUNT = 15;
 
-test("a visitor taps Try the sample on the landing page and sees the sample grid", async ({ page }) => {
+test("a visitor taps Sample event in the home page's footer and sees the sample grid", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".hero-try").getByRole("link", { name: "Try the sample" }).click();
+  await page.locator("body > footer").getByRole("link", { name: "Sample event" }).click();
   await expect(page).toHaveURL(/\/demo$/);
   await expect(page.getByRole("heading", { name: "Maya & Theo’s wedding" })).toBeVisible();
   await expect(page.locator("#grid button.open")).toHaveCount(SAMPLE_PHOTO_COUNT);
@@ -14,16 +14,6 @@ test("a visitor taps Try the sample on the landing page and sees the sample grid
   await expect(firstImage).toBeVisible();
   expect(await firstImage.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-
-test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("the phone preview on the landing page opens the sample event", async ({ page }) => {
-    await page.goto("/");
-    await page.locator(".table").getByRole("link", { name: "Open the sample event" }).click();
-    await expect(page).toHaveURL(/\/demo$/);
-  });
 });
 
 test("a visitor can open the sample as a trip, and its photos load", async ({ page }) => {

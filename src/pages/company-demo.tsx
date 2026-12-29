@@ -1,5 +1,4 @@
-import { photoAt } from "../features/demo";
-import { landingSample } from "./landing-demo";
+import { sampleThumbUrl } from "../features/demo";
 
 // Made-up companies: no real one can own a .example address.
 const LOOKS = [
@@ -22,7 +21,7 @@ export const COMPANY_DEMO_CSS = `
 .company-phone .address { padding: 12px 8px 10px; border-radius: 34px 34px 0 0; background: #efefef; color: #333333; font: 500 13px/1.2 var(--font); text-align: center; }
 .company-phone .top { padding: 18px; background: var(--fill); color: var(--ink); }
 .company-phone .worn b { font: 600 14px/1.3 var(--font); }
-.company-phone .event { margin-top: 14px; font: 300 38px/1 var(--font-display); }
+.company-phone .event { margin-top: 14px; font: 700 34px/1 var(--font-head); letter-spacing: -0.03em; }
 .company-phone .how-many { margin-top: 6px; font: 400 14px/1.3 var(--font); }
 .company-phone .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px 0 0; border-radius: 0 0 34px 34px; background: #ffffff; overflow: hidden; }
 .company-phone .tiles img { display: block; width: 100%; aspect-ratio: 1 / 1.15; object-fit: cover; }
@@ -47,7 +46,7 @@ export function CompanyLooks({ legend }: { legend: string }) {
 }
 
 export function CompanyPhone() {
-  const tiles = [...WORK_PHOTOS.map((photo) => photoAt(landingSample("work"), `${photo}/thumb`)), photoAt(landingSample("street"), "1/thumb")];
+  const tiles = [...WORK_PHOTOS.map((photo) => sampleThumbUrl("work", photo)), sampleThumbUrl("street", 1)];
   return (
     <div class="company-phone">
       <p class="address">

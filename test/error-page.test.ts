@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:test";
+import { homeLink } from "../src/core/html";
 import worker from "../src/index";
 import type { Theme } from "../src/core/theme";
 import { themeCss } from "../src/core/theme-css";
@@ -29,7 +30,7 @@ describe("unhandled errors", () => {
     expect(page).toContain('If it keeps happening, tell us at <a href="mailto:hello@example.test">hello@example.test</a>.');
     expect(page).toContain("Reload</button>");
     expect(page).toContain(".not-found p a { color: var(--fg); }");
-    expect(page).toContain('<header class="band"><a class="wordmark" href="/">photoji</a></header>');
+    expect(page).toContain(`<header class="band">${homeLink()}</header>`);
     expect(page).not.toContain("database is down");
     expect(response.headers.get("content-security-policy")).toContain("script-src-attr 'unsafe-hashes' 'sha256-");
     expect(log).toHaveBeenCalledTimes(1);
@@ -57,7 +58,7 @@ describe("unhandled errors", () => {
     expect(page).toContain("Something went wrong");
     expect(page).toContain("Reload</button>");
     expect(page).toContain('<header class="band"><span class="wordmark"></span></header>');
-    for (const ours of ["Photoji", ">photoji<", "wm-dot", "/icon.svg", "/icon-180.png", new URL(SITE_ORIGIN).host]) expect(page).not.toContain(ours);
+    for (const ours of ["Photoji", ">photoji<", 'class="photoji"', "/icon.svg", "/icon-180.png", new URL(SITE_ORIGIN).host]) expect(page).not.toContain(ours);
     expect(response.headers.get("content-security-policy")).toContain("script-src-attr 'unsafe-hashes' 'sha256-");
     expect(log).toHaveBeenCalledTimes(1);
   });
@@ -101,7 +102,7 @@ describe("unhandled errors", () => {
     expect(page).toContain("Reload</button>");
     expect(page).toContain('<header class="band"><span class="wordmark">Umbrella Photos</span></header>');
     expect(page).toContain(themeCss(theme, site!.id));
-    for (const ours of ["Photoji", ">photoji<", "wm-dot", new URL(SITE_ORIGIN).host]) expect(page).not.toContain(ours);
+    for (const ours of ["Photoji", ">photoji<", 'class="photoji"', new URL(SITE_ORIGIN).host]) expect(page).not.toContain(ours);
     expect(response.headers.get("content-security-policy")).toContain("script-src-attr 'unsafe-hashes' 'sha256-");
     expect(log).toHaveBeenCalledTimes(1);
   });
