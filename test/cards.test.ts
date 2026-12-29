@@ -2,6 +2,7 @@ import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
+import { PAPER } from "../src/pages/tokens";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e5".repeat(16);
@@ -147,7 +148,8 @@ describe("print kit in Studio", () => {
     );
     expect(text).not.toContain(".sheet.a6 .face h2, .sheet.tent .face h2 { color:");
     expect(text).toContain(".face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }");
-    expect(text).toContain(".sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }");
+    expect(PAPER).toEqual({ ground: "#fff", ink: "#1b1b1b", quiet: "#666666", rule: "#e4e5e8" });
+    expect(text).toContain(`.sheet.tent .face + .face { border-top: 1px dashed ${PAPER.rule}; }`);
   });
 
   it("writes the welcome sign's band in sentence-case Albert Sans", async () => {
