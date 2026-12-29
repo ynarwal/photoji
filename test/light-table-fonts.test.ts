@@ -3,11 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   ALBERT_FONT_FACE,
   ALBERT_FONT_STACK,
-  ALUMNI_FONT_FACE,
-  ALUMNI_FONT_STACK,
   BRICOLAGE_FALLBACK_FACE,
   BRICOLAGE_FONT_FACE,
   BRICOLAGE_FONT_STACK,
+  EMAIL_FONT_STACK,
   JETBRAINS_MONO_FONT_FACE,
   JETBRAINS_MONO_FONT_STACK,
 } from "../src/fonts";
@@ -44,9 +43,6 @@ describe("the light table fonts", () => {
   }
 
   it("declares each face with font-display swap", () => {
-    expect(ALUMNI_FONT_FACE).toBe(
-      '@font-face { font-family: "Alumni Sans"; src: url("/fonts/alumni-sans-variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }',
-    );
     expect(ALBERT_FONT_FACE).toBe(
       '@font-face { font-family: "Albert Sans"; src: url("/fonts/albert-sans-variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }',
     );
@@ -66,13 +62,13 @@ describe("the light table fonts", () => {
   });
 
   it("uses the stacks DESIGN.md names", () => {
-    expect(ALUMNI_FONT_STACK).toBe('"Alumni Sans", "Albert Sans", ui-sans-serif, system-ui, sans-serif');
+    expect(EMAIL_FONT_STACK).toBe("-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif");
     expect(ALBERT_FONT_STACK).toBe('"Albert Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
     expect(JETBRAINS_MONO_FONT_STACK).toBe('"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace');
   });
 
   it("keeps the old fonts served", async () => {
-    for (const path of ["/fonts/wrapper-800.woff2", "/fonts/geist-variable.woff2", "/fonts/geist-mono-500.woff2"]) {
+    for (const path of ["/fonts/alumni-sans-variable.woff2", "/fonts/wrapper-800.woff2", "/fonts/geist-variable.woff2", "/fonts/geist-mono-500.woff2"]) {
       const res = await exports.default.fetch(`${ORIGIN}${path}`);
       expect(res.status, path).toBe(200);
       expect(res.headers.get("content-type"), path).toBe("font/woff2");

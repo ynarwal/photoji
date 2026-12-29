@@ -40,7 +40,7 @@ it("rings focused text fields with ink at 10% on a Surface 1 fill", () => {
 it("draws switches as a 46 by 28 sunken track that turns live teal when on", () => {
   const track = ruleFor('input[role="switch"]');
   expect(track).toContain("width: 46px; height: 28px;");
-  expect(track).toContain("border-radius: 999px;");
+  expect(track).toContain("border-radius: var(--radius-pill);");
   expect(track).toContain("background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline-strong), var(--shadow-recess);");
   expect(ruleFor('input[role="switch"]::before')).toContain("width: 24px; height: 24px; border-radius: 50%; background: var(--switch-key);");
   expect(ruleFor('input[role="switch"]:checked')).toBe(" background: var(--switch-on); ");

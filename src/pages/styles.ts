@@ -8,7 +8,7 @@ export const SHARED_CSS = `${TOKENS_CSS}
 html { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 body { font: 400 15px/1.5 var(--font); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--link); }
-form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
+form.card, div.card { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: color-mix(in srgb, var(--danger-text) 12%, transparent); color: var(--danger-text); border-color: transparent; }
 label { display: block; margin: 12px 0; }
 label:has(> :is(input:not([type="checkbox"], [type="radio"]), textarea, select)) { color: var(--muted); font-size: 13px; font-weight: 550; }
@@ -24,7 +24,7 @@ input:focus { outline: none; border-color: var(--accent); }
 body :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch-row small { display: block; font-size: 0.8rem; opacity: 0.7; font-weight: 400; }
-input[role="switch"] { appearance: none; position: relative; flex: none; width: 46px; height: 28px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline-strong), var(--shadow-recess); cursor: pointer; transition: background-color var(--dur-fast) var(--ease); }
+input[role="switch"] { appearance: none; position: relative; flex: none; width: 46px; height: 28px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline-strong), var(--shadow-recess); cursor: pointer; transition: background-color var(--dur-fast) var(--ease); }
 input[role="switch"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--switch-key); box-shadow: var(--shadow-key); transition: transform var(--dur-fast) var(--ease); }
 input[role="switch"]:checked { background: var(--switch-on); }
 input[role="switch"]:checked::before { transform: translateX(18px); background: #ffffff; }

@@ -179,7 +179,7 @@ it("themes pages with dark and light palettes, pill buttons and an accent focus 
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("--accent:");
   expect(page).toContain("prefers-color-scheme: light");
-  expect(page).toContain("border-radius: 999px");
+  expect(page).toContain("border-radius: var(--radius-pill)");
   expect(page).toContain("input:focus { outline: none; border-color: var(--accent); }");
 });
 
@@ -256,7 +256,7 @@ it("keeps every documented text and background pair at 4.5:1 in both themes", as
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 const DESIGN_PALETTE = new Set(
-  ["#0f0f0f", "#f8f8f8", "#1f1f1f", "#fdfdfd", "#3a3a3a", "#0fb6ac", "#ffffff", "#282828", "#eeeeee", "#303030", "#e8e8e8", "#1b1b1b", "#b4b4b4", "#585858", "#989898", "#666666", "#5c5c5c", "#929292", "#e4e4e4", "#ffba00", "#ffc700", "#0b0903", "#8ed3cc", "#035d57", "#f37e61", "#b23b1d", "#000000", "#666666", "#e4e5e8", "#1b1b1b", "#585858", "#ffc81a", "#141310", "#0d0d0c"],
+  ["#0f0f0f", "#f8f8f8", "#1f1f1f", "#fdfdfd", "#3a3a3a", "#0fb6ac", "#ffffff", "#282828", "#eeeeee", "#303030", "#e8e8e8", "#1b1b1b", "#b4b4b4", "#585858", "#989898", "#666666", "#5c5c5c", "#929292", "#e4e4e4", "#8ed3cc", "#035d57", "#f37e61", "#b23b1d", "#000000", "#666666", "#e4e5e8", "#1b1b1b", "#585858", "#ffc81a", "#141310", "#0d0d0c"],
 );
 const PLAIN_BLACK_WHITE = new Set(["#000", "#fff", "#000000", "#ffffff"]);
 

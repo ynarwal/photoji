@@ -1,3 +1,5 @@
+import { PAPER } from "../../pages/tokens";
+
 export const HOST_EVENT_STYLESHEET_CSS = `
 section.event { border-top: 1px solid var(--line); }
 .appbar + main > section.event { border-top: 0; }
@@ -47,7 +49,7 @@ html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 #section-nav a.pill:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); }
 @media (max-width: 599px) { #section-nav a.pill { padding: 0 14px; font-size: 14px; } }
 .qr { display: flex; justify-content: center; margin: 8px 0; }
-.qr .tile { background: #fff; border-radius: var(--radius-control); padding: 6px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
+.qr .tile { background: ${PAPER.ground}; border-radius: var(--radius-control); padding: 6px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: auto; }
 .hour-axis { display: flex; justify-content: space-between; margin-top: var(--space-xs); color: var(--faint); font: 500 11px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 .hour-axis span { flex: none; white-space: nowrap; }
@@ -109,7 +111,7 @@ body.host .share-buttons button.share { background: var(--raised); color: var(--
 .sharecard .group > .note, .sharecard .note { margin: 0; padding: 4px 0 8px; color: var(--faint); font: 400 13px/1.5 var(--font); }
 .sharecard form { margin: 0; }
 .slideshow-device { display: flex; align-items: center; gap: 16px; padding: 20px 0 0; border-top: 1px solid var(--hairline); }
-.slideshow-device .slideshow-qr { flex: none; width: 96px; height: 96px; background: #fff; border-radius: var(--radius-control); padding: 4px; box-sizing: border-box; line-height: 0; }
+.slideshow-device .slideshow-qr { flex: none; width: 96px; height: 96px; background: ${PAPER.ground}; border-radius: var(--radius-control); padding: 4px; box-sizing: border-box; line-height: 0; }
 .slideshow-device .slideshow-qr svg { width: 100%; height: 100%; }
 .slideshow-device .slideshow-text { color: var(--muted); font: 400 13px/1.5 var(--font); margin: 0; overflow-wrap: anywhere; }
 .slideshow-device .slideshow-url { display: block; color: var(--fg); font: 500 13px/1.5 var(--mono); }
