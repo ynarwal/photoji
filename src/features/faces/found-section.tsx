@@ -53,7 +53,7 @@ function FirstStart({ opted }: { opted: boolean }) {
   return (
     <div id="found-start" class="first" hidden={opted}>
       <h2 tabindex={-1}>Find your photos</h2>
-      <img class="crowd" src={drawingUrl("crowd")} alt="" width={CROWD.width} height={CROWD.height} loading="lazy" decoding="async" fetchpriority="low" />
+      <img class="crowd" src={drawingUrl("crowd")} alt="" width={CROWD.width} height={CROWD.height} loading={opted ? "lazy" : "eager"} decoding="async" fetchpriority={opted ? "low" : "high"} />
       <p>Take a selfie, and your phone picks out the photos you’re in. The selfie never leaves your phone.</p>
       <button type="button" id="found-begin">
         Take a selfie
