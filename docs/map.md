@@ -183,7 +183,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/dom/found-view.ts`: what the "Photos I'm in" tab shows: the start, the count of photos found, progress, what a screen reader hears, and what to do when there are none.
 - `src/features/faces/client/dom/selfie-sheet.ts`: the selfie sheet: the camera, a picture instead, and what it says when neither gives one.
 - `src/features/faces/client/dom/looking.ts`: the guest's selfie on screen while the phone looks, from the phone's own memory.
-- `src/features/faces/client/dom/found-moment.ts`: keeps the selfie up until the first photo is ready, then moves the loop from it to the heading.
+- `src/features/faces/client/dom/found-moment.ts`: keeps the selfie up until the first photo is ready or the phone starts looking through photos itself, then moves the loop from it to the heading.
 - `src/features/faces/client/dom/keep-found.ts`: the buttons that download or share the photos found, fetching each photo on its own and making the zip on the phone.
 - `src/features/faces/client/_keep-found.ts`: which way of keeping photos comes first on this device, which photos go in the next share, what the buttons say, and when a zip is too big to make on the phone.
 - `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.

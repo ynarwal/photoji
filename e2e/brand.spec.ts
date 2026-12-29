@@ -43,7 +43,7 @@ test("a photographer sets up a brand once, and a guest sees it", async ({ browse
   const size = await logo.evaluate((image: HTMLImageElement) => ({ width: image.naturalWidth, height: image.naturalHeight, shown: image.getBoundingClientRect().height }));
   expect(size.width).toBeGreaterThan(size.height);
   expect(size.width).toBeLessThanOrEqual(LOGO_BOX.width);
-  expect(size.shown).toBeLessThanOrEqual(40);
+  expect(size.shown).toBe(40);
   expect((await (await logoResponse).body()).length).toBeLessThanOrEqual(LOGO_MAX_BYTES);
   await expect(page.locator("#book")).toContainText(`Photos from ${STUDIO}`);
   expect((await page.locator("#book").boundingBox())!.y).toBeLessThan((await page.locator("#top").boundingBox())!.y);

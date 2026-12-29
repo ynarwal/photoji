@@ -63,6 +63,10 @@ describe("the loop on a guest's page", () => {
     for (const css of [FACES_TAB_CSS, LOOKING_CSS]) expect(css).not.toMatch(/figure[^{]*\.loop|\.loop[^{]*figure/);
   });
 
+  it("is Photoji yellow unless a company sets its own colour for it", () => {
+    expect(stylesheet().css).toContain(".loop path { fill: none; stroke: var(--loop, var(--yellow)); stroke-linecap: round; stroke-linejoin: round;");
+  });
+
   it("is already drawn for guests who asked for less motion, and never moves", () => {
     expect(FACES_TAB_CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^\n]*\.draws \.loop path \{ animation: none; \}/);
     expect(LOOKING_CSS).toContain("@media (prefers-reduced-motion: reduce) { #looking .loop path { animation: none; stroke-dashoffset: 0.08; } }");

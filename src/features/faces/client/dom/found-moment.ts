@@ -1,4 +1,4 @@
-// From the selfie to the guest's own photos. The selfie stays on screen until the first photo is ready, so nobody waits on an empty page.
+// From the selfie to the guest's own photos. The selfie stays on screen until the first photo is ready or the phone starts looking through photos itself.
 
 import { isTabOpen } from "./found-tab";
 import { drawLoopWhenFound, focusTitle } from "./found-view";

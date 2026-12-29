@@ -120,7 +120,7 @@ The loop means **found you**. It is one uneven stroke, as if drawn with a marker
 - It sits around the head, not on it, with a little room, and it leans a different way each time.
 - On our own pages it is yellow on black and on a drawing, and ink on yellow and white. In a photographer's gallery it is yellow in light and dark mode, because their page has no other yellow and the word inside it is what has to be read. On a company's event it is their text colour.
 - It draws itself once, when its section comes into view. That is the page's one big movement. Without scripts, and with reduced motion, it is already drawn.
-- In a gallery it goes round the guest's own selfie while the phone looks, and round "you" in "There you are." It never goes on a photo.
+- In a gallery it goes round the guest's own selfie while the phone looks, and round "you" in "There you are." It never rests on a photo: on its way from the selfie to the heading it crosses the first one for a moment.
 
 ## The drawings
 

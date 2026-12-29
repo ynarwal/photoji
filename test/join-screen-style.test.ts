@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
+import { SHARED_CSS } from "../src/pages/styles";
 
 const TOKEN = "e4".repeat(16);
 
@@ -31,6 +32,8 @@ it("makes the Join button a full-width large primary button 12px under the field
   const html = await nameScreen();
   expect(html).toContain("body.join main form { display: flex; flex-direction: column; gap: 12px;");
   expect(html).toContain("body.join main form button { order: 2; width: 100%; min-height: 58px; margin: 0; border-radius: var(--radius-button); font-size: 18px; font-weight: 600; }");
+  expect(SHARED_CSS).toContain("\nbutton { cursor: pointer; min-height: 44px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg);");
+  expect(html).not.toMatch(/<form[^>]*>[\s\S]*<button[^>]*class=/);
 });
 
 it("shows the privacy line in Ink 3 at full opacity, centred under the button", async () => {
