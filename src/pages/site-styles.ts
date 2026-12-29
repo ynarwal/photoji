@@ -16,6 +16,7 @@ const FRAME_CSS = `
 .brand nav a:focus-visible { outline: 2px solid var(--fg); outline-offset: 0; }
 :is(.landing, .info) :is(.brand, footer) .wordmark { font-size: 21px; }
 @media (max-width: 760px) { .brand .how-link { display: none; } }
+@media (max-width: 350px) { .brand nav { margin-right: -6px; } .brand nav a { padding: 0 6px; } }
 :is(.landing, .info) > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-xl); padding: 40px var(--pad) calc(40px + env(safe-area-inset-bottom)); }
 :is(.landing, .info) > footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
 :is(.landing, .info) > footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 500 16px/1 var(--font); text-decoration: none; }

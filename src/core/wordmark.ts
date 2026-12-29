@@ -17,4 +17,5 @@ export const WORDMARK_CSS = `
 .loop-o { margin: 0 0.115em 0 0.065em; color: transparent; }
 .loop-o svg { width: 0.6em; height: 0.65em; margin-right: -0.6em; vertical-align: -0.045em; overflow: visible; }
 .loop-o path { fill: none; stroke: var(--mark); stroke-width: 5; stroke-linecap: round; }
+@media (forced-colors: active) { .loop-o svg { display: none; } }
 `;

@@ -22,6 +22,7 @@ describe("wordmark", () => {
     expect(SHARED_CSS).toContain(".photoji { font: 700 1.45em/1 var(--font-head); letter-spacing: -0.04em; white-space: nowrap; }");
     expect(SHARED_CSS).toMatch(/\.loop-o svg \{[^}]*width: [\d.]+em; height: [\d.]+em;/);
     expect(SHARED_CSS).toContain(".loop-o path { fill: none; stroke: var(--mark);");
+    expect(SHARED_CSS).toContain("@media (forced-colors: active) { .loop-o svg { display: none; } }");
     expect(SHARED_CSS).toContain(":root { color-scheme: dark; --mark: var(--yellow);");
     expect(SHARED_CSS).toContain(":root { color-scheme: light; --mark: var(--fg);");
   });
