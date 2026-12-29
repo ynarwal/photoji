@@ -72,7 +72,7 @@ describe("emailing the download link", () => {
     const body = JSON.parse(String(spy.mock.calls[0]![1]!.body));
     const link = sentMail(spy).link;
     expect(body.html).not.toContain("#1f4fd8");
-    expect(body.html).toContain('border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;');
+    expect(body.html).toContain('border-radius:28px;"><tr><td style="padding:24px 24px 0 24px;');
     expect(body.html).toContain("Party foxtrot");
     expect(body.html).toMatch(new RegExp(`<a href="${link}"[^>]*>Download a zip</a>`));
     expect(body.text).toContain(link);

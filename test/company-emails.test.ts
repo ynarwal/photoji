@@ -133,7 +133,7 @@ function expectOurLook(mail: Mail) {
   expect(mail.from).toBe(EMAIL_FROM);
   expect(mail.html).not.toContain(COBALT);
   expect(mail.html).not.toContain(ROSE);
-  expect(mail.html).toContain('border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;');
+  expect(mail.html).toContain('border-radius:28px;"><tr><td style="padding:24px 24px 0 24px;');
   expect(mail.html).toContain(`Sent by ${APP_NAME}.`);
   expect(mail.html).toContain("background:#f8f8f8;");
   expect(mail.html).not.toContain(BRAND);

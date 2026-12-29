@@ -12,5 +12,6 @@ export const BRICOLAGE_FONT_FACE = `@font-face { font-family: "Bricolage Grotesq
 export const BRICOLAGE_FALLBACK_FACE = `@font-face { font-family: "Bricolage Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; size-adjust: 91%; ascent-override: 102%; descent-override: 30%; line-gap-override: 0%; }`;
 export const ALUMNI_FONT_STACK = `"Alumni Sans", "Albert Sans", ui-sans-serif, system-ui, sans-serif`;
 export const ALBERT_FONT_STACK = `"Albert Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+export const EMAIL_FONT_STACK = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 export const JETBRAINS_MONO_FONT_STACK = `"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
 export const BRICOLAGE_FONT_STACK = `"Bricolage Grotesque", "Bricolage Fallback", "Albert Sans", ui-sans-serif, system-ui, sans-serif`;
