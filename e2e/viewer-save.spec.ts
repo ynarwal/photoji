@@ -32,7 +32,7 @@ async function uploadOne(page: import("@playwright/test").Page, path: string) {
   await expect(page.locator("button.open")).toHaveCount(1);
 }
 
-test("on a phone that can share files, Download opens the share sheet with the photo", async ({ browser, page }) => {
+test("on a phone that can share files, Share opens the share sheet with the photo", async ({ browser, page }) => {
   const path = await createEvent(browser);
   await page.addInitScript(() => {
     const shared: { count: number; type: string; size: number }[] = [];
@@ -45,7 +45,7 @@ test("on a phone that can share files, Download opens the share sheet with the p
   });
   await uploadOne(page, path);
   await page.locator("button.open").first().click();
-  await page.locator("#download").click();
+  await page.locator("#share-photo").click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared.length)).toBe(1);
   const shared = await page.evaluate(() => (window as unknown as { shared: { count: number; type: string; size: number }[] }).shared);
   expect(shared[0].count).toBe(1);
@@ -177,7 +177,7 @@ test("sharing six selected photos fetches no more than three originals at once a
   await expect(share).toBeEnabled();
 });
 
-test("a finger landing on Save starts the original request before the click", async ({ browser, page }) => {
+test("a finger landing on Share starts the original request before the click", async ({ browser, page }) => {
   const path = await createEvent(browser);
   await page.addInitScript(() => {
     const shared: number[] = [];
@@ -189,7 +189,7 @@ test("a finger landing on Save starts the original request before the click", as
   });
   await uploadOne(page, path);
   await page.locator("button.open").first().click();
-  await expect(page.locator("#download")).toBeVisible();
+  await expect(page.locator("#share-photo")).toBeVisible();
   await expect(page.locator("#viewer")).not.toHaveClass(/flying/);
 
   let originalRequests = 0;
@@ -197,7 +197,7 @@ test("a finger landing on Save starts the original request before the click", as
     originalRequests += 1;
     await route.continue();
   });
-  const box = (await page.locator("#download").boundingBox())!;
+  const box = (await page.locator("#share-photo").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await expect.poll(() => originalRequests).toBe(1);
@@ -206,7 +206,7 @@ test("a finger landing on Save starts the original request before the click", as
   expect(originalRequests).toBe(1);
 });
 
-test("sharing a photo and then saving it use the same original URL, and the saved file keeps its name", async ({ browser, page }) => {
+test("sharing a photo from the grid and then from the viewer uses the same original URL, and the file keeps its name", async ({ browser, page }) => {
   const path = await createEvent(browser);
   await page.addInitScript(() => {
     const shared: string[] = [];
@@ -233,7 +233,7 @@ test("sharing a photo and then saving it use the same original URL, and the save
 
   await page.locator("#select-cancel").click();
   await page.locator("button.open").first().click();
-  await page.locator("#download").click();
+  await page.locator("#share-photo").click();
   await expect.poll(sharedCount).toBe(2);
 
   expect(new Set(originalUrls).size).toBe(1);

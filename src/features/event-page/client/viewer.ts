@@ -333,7 +333,7 @@ const pull = setUpPullDown({
 
 const { syncLike, syncStar } = setUpReactions({ host, photoUrl, current: () => current });
 
-const { showSave } = setUpSave({ photoUrl, originalUrl, current: () => current });
+const { showSave } = setUpSave({ host, photoUrl, displayUrl, originalUrl, current: () => current });
 
 setUpPhotoLink({ host, grid, viewer, current: () => current, openViewer });
 

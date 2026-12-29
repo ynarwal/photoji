@@ -25,33 +25,49 @@ async function openFirstPhoto(page: Page): Promise<void> {
   await expect(page.locator("#viewer")).toBeVisible();
 }
 
-async function expectSavedInstead(page: Page, shot: Shot): Promise<void> {
+async function save(page: Page, button: "#share-photo" | "#download", shot: Shot): Promise<void> {
   const downloading = page.waitForEvent("download");
-  await page.locator("#download").click();
+  await page.locator(button).click();
   const download: Download = await downloading;
   expect(download.suggestedFilename()).toMatch(/\.jpg$/);
   expect(fingerprints([await savedFile(download)])).toEqual(fingerprints([shot.buffer]));
   expect(await shareCount(page)).toBe(0);
   await expect(page.locator("#viewer")).toBeVisible();
-  await expect(page.locator("#download")).not.toHaveAttribute("aria-busy", "true");
 }
 
-export async function saveWhenTheRequestFails(page: Page, server: TestServer): Promise<void> {
-  const [shot] = await addPhotos(page, server, 1);
-  await page.route(ORIGINALS, (route) => route.abort());
-  await openFirstPhoto(page);
-  await expectSavedInstead(page, shot!);
+// An iPhone has one button, so when its share sheet can't have the photo, the button saves the file.
+async function expectSavedInstead(page: Page, shot: Shot): Promise<void> {
+  await expect(page.locator("#download")).toBeHidden();
+  await save(page, "#share-photo", shot);
+  await expect(page.locator("#share-photo")).not.toHaveAttribute("aria-busy", "true");
 }
 
-export async function saveWhenTheServerFails(page: Page, server: TestServer): Promise<void> {
-  const [shot] = await addPhotos(page, server, 1);
-  await page.route(ORIGINALS, (route) => route.fulfill({ status: 500, body: "Something went wrong" }));
-  await openFirstPhoto(page);
-  await expectSavedInstead(page, shot!);
+// Anywhere else Download is beside Share, so Share says what went wrong and Download still saves.
+async function expectDownloadBesideShare(page: Page, shot: Shot): Promise<void> {
+  await page.locator("#share-photo").click();
+  await expect(page.locator("#toast-message")).toHaveText("Couldn’t share the photo. Check your signal and try again, or download it.");
+  await expect(page.locator("#share-photo")).not.toHaveAttribute("aria-busy", "true");
+  await page.unroute(ORIGINALS);
+  await save(page, "#download", shot);
 }
+
+const requestFails = (page: Page) => page.route(ORIGINALS, (route) => route.abort());
+const serverFails = (page: Page) => page.route(ORIGINALS, (route) => route.fulfill({ status: 500, body: "Something went wrong" }));
+
+async function failThen(page: Page, server: TestServer, fail: (page: Page) => Promise<unknown>, check: (page: Page, shot: Shot) => Promise<void>): Promise<void> {
+  const [shot] = await addPhotos(page, server, 1);
+  await fail(page);
+  await openFirstPhoto(page);
+  await check(page, shot!);
+}
+
+export const saveWhenTheRequestFails = (page: Page, server: TestServer) => failThen(page, server, requestFails, expectSavedInstead);
+export const saveWhenTheServerFails = (page: Page, server: TestServer) => failThen(page, server, serverFails, expectSavedInstead);
+export const downloadWhenTheRequestFails = (page: Page, server: TestServer) => failThen(page, server, requestFails, expectDownloadBesideShare);
+export const downloadWhenTheServerFails = (page: Page, server: TestServer) => failThen(page, server, serverFails, expectDownloadBesideShare);
 
 // Half the photo arrives and then the connection drops, which no route can do, so the page's own fetch does it.
-export async function saveWhenThePhotoIsCutOff(page: Page, server: TestServer): Promise<void> {
+async function cutPhotosOff(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const realFetch = window.fetch.bind(window);
     window.fetch = async (input, init) => {
@@ -71,15 +87,40 @@ export async function saveWhenThePhotoIsCutOff(page: Page, server: TestServer): 
       return new Response(body, { status: response.status, headers: response.headers });
     };
   });
-  const [shot] = await addPhotos(page, server, 1);
+}
+
+export async function saveWhenThePhotoIsCutOff(page: Page, server: TestServer): Promise<void> {
+  await cutPhotosOff(page);
+  await failThen(page, server, async () => {}, expectSavedInstead);
+}
+
+export async function downloadWhenThePhotoIsCutOff(page: Page, server: TestServer): Promise<void> {
+  await cutPhotosOff(page);
+  await failThen(page, server, async () => {}, expectDownloadBesideShare);
+}
+
+async function tapWhileTheSheetIsRefused(page: Page): Promise<void> {
+  await page.locator("#share-photo").click();
+  await expect(page.locator("#toast-message")).toHaveText(/^The photo is ready\. Tap again to (save or )?share it\.$/);
+  expect(await shareCount(page)).toBe(0);
+}
+
+// The first refusal means the tap got old while the photo loaded. A second one means the sheet won't open at all.
+export async function saveWhenTheSheetIsRefused(page: Page, server: TestServer): Promise<void> {
+  const [shot] = await addPhotos(page, server, 1, ["NotAllowedError", "NotAllowedError"]);
   await openFirstPhoto(page);
+  await tapWhileTheSheetIsRefused(page);
   await expectSavedInstead(page, shot!);
 }
 
-export async function saveWhenTheSheetIsRefused(page: Page, server: TestServer): Promise<void> {
+export async function shareOnTheSecondTap(page: Page, server: TestServer): Promise<void> {
   const [shot] = await addPhotos(page, server, 1, ["NotAllowedError"]);
   await openFirstPhoto(page);
-  await expectSavedInstead(page, shot!);
+  await tapWhileTheSheetIsRefused(page);
+  await page.route(ORIGINALS, (route) => route.abort());
+  await page.locator("#share-photo").click();
+  await expect.poll(() => shareCount(page)).toBe(1);
+  expect(fingerprints(await lastShared(page))).toEqual(fingerprints([shot!.buffer]));
 }
 
 export async function closeTheSheetThenSave(page: Page, server: TestServer): Promise<void> {
@@ -87,7 +128,7 @@ export async function closeTheSheetThenSave(page: Page, server: TestServer): Pro
   const downloads: Download[] = [];
   page.on("download", (download) => downloads.push(download));
   await openFirstPhoto(page);
-  const button = page.locator("#download");
+  const button = page.locator("#share-photo");
   const fetched = page.waitForResponse(ORIGINALS);
   await button.click();
   await fetched;

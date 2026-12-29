@@ -1,5 +1,5 @@
 import { raw, safeHtml } from "../../core/html";
-import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON, MORE_ICON } from "../../icons";
+import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON, MORE_ICON, SHARE_ICON } from "../../icons";
 import { COMMENT_MAX } from "../photo-actions";
 import type { Reactions } from "../../core/event";
 
@@ -127,6 +127,10 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
                 {raw(DOWNLOAD_ICON)}
                 <span class="label">Download</span>
               </a>
+              <button type="button" id="share-photo" class="pill" aria-label="Share photo" hidden>
+                {raw(SHARE_ICON)}
+                <span class="label">Share</span>
+              </button>
               {isHost ? (
                 <button type="button" id="more-btn" class="pill" aria-label="More" aria-haspopup="dialog">
                   {raw(MORE_ICON)}

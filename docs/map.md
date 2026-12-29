@@ -397,7 +397,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-order.ts`: the open photo's place in the grid.
 - `src/features/event-page/client/dom/viewer-more.ts`: the host's More sheet on phones, whose choices press the viewer's own buttons.
 - `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
-- `src/features/event-page/client/dom/viewer-save.ts`: the viewer's download button: the share sheet where it can, or a file or zip.
+- `src/features/event-page/client/dom/viewer-save.ts`: the viewer's Share and Download buttons. Share hands over the photo itself, through the share sheet or as a copied picture, and never a link.
+- `src/features/event-page/client/_photo-share.ts`: which of those buttons a device gets, and what happens when the share sheet doesn't open.
+- `src/features/event-page/client/dom/copy-photo.ts`: copies the screen-sized picture to the clipboard, where files can't be shared.
 - `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
 - `src/features/event-page/client/dom/placeholder.ts`: the blurred thumbnail that stands in for a photo in the viewer until the sharp one has loaded.
 - `src/features/event-page/client/dom/side-slides.ts`: the photos waiting on either side of the open one, and whether one has already loaded.
@@ -553,12 +555,14 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/strip.ts`: moves on to the next photo once a swipe has carried the strip there and the finger is up.
 - `src/client/dom/tile-order.ts`: the photo before or after another in the grid, and loading more of the grid to find one.
 - `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
+- `src/client/_device.ts`: whether this is an iPhone or iPad.
 - `src/client/dom/copy-text.ts`: copies text and says whether it worked.
 - `src/client/dom/may-close.ts`: asks a sheet's listeners whether it may close.
 - `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it, and keeps the name of a form that was sent back until it is submitted.
+- `src/client/_device.ts`: whether this is an iPhone or iPad.
 - `src/client/dom/copy-text.ts`: copies text, and says whether it worked.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
 - `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.

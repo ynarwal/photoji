@@ -9,8 +9,8 @@ const actionsOf = (isHost: boolean) => {
 
 describe("the photo viewer on phones", () => {
   it.each([
-    { isHost: false, count: 6 },
-    { isHost: true, count: 9 },
+    { isHost: false, count: 7 },
+    { isHost: true, count: 10 },
   ])("names every button for a screen reader, since phones show only icons, when host is $isHost", ({ isHost, count }) => {
     const actions = actionsOf(isHost);
     expect(actions).toHaveLength(count);

@@ -42,6 +42,9 @@ export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
 @media (min-width: 900px) {
   #viewer:has(#more-btn) .pill:has(.label) { padding: 0 12px; }
 }
+@media (max-width: 1599px) {
+  #viewer:has(#more-btn) :is(#use-as-cover, #add-to-album, #copy-link) .label { display: none; }
+}
 @media (max-width: 1099px) {
   #viewer .pill .label { display: none; }
 }
