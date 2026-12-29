@@ -33,7 +33,7 @@ const FOUND_CSS = `
 #found .text-link { padding: 0; border: 0; background: none; color: var(--fg); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
 #found-results { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); }
 #found-results > * { flex: 0 0 100%; min-width: 0; }
-#found #found-here { isolation: isolate; margin: 0; color: var(--fg); line-height: 1.1; }
+#found #found-here { isolation: isolate; max-width: none; margin: 0; color: var(--fg); line-height: 1.1; }
 .you { position: relative; display: inline-block; margin-inline: 0.18em; }
 .you .loop { inset: 50% auto auto 50%; z-index: -1; width: 2.16em; height: 1.36em; transform: translate(-50%, -44%); }
 .draws .loop path { animation: loop-draws 600ms var(--ease); }
@@ -86,7 +86,7 @@ const SELFIE_CSS = `
 // Sent with the selfie sheet, so pages without one don't load it.
 export const LOOKING_CSS = `
 #selfie-sheet.looking > :not(.sheet-header, #looking, #selfie-status) { display: none; }
-#selfie-sheet.looking[open] { inset: 0; display: flex; flex-direction: column; justify-content: flex-end; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--space-md) calc(var(--space-xl) + env(safe-area-inset-bottom)); overflow: hidden; border-radius: 0; background: var(--black); color: #ffffff; text-align: center; animation: none; }
+#selfie-sheet.looking[open] { inset: 0; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--space-md) calc(var(--space-xl) + env(safe-area-inset-bottom)); overflow: hidden; border-radius: 0; background: var(--black); color: #ffffff; text-align: center; animation: none; }
 .looking::before { content: none !important; }
 #selfie-sheet.looking .sheet-header { position: absolute; z-index: 1; top: calc(var(--space-sm) + env(safe-area-inset-top)); right: var(--space-sm); margin: 0; }
 .looking .sheet-header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

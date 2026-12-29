@@ -6,7 +6,7 @@ import { Layout, renderPage } from "./layout";
 export type JoinDetails = { date: string; photos: number; cover: string | null; note: string | null };
 
 export const JOIN_CSS = `
-body.event.join #top { position: static; --pad: max(var(--space-md), calc((100% - 28rem) / 2)); padding-top: calc(clamp(24px, 9vh, 88px) + env(safe-area-inset-top)); }
+body.event.join #top { position: static; --pad: max(var(--space-md), calc((100% - 28rem) / 2)); padding-top: calc(clamp(24px, 9vh, 88px) + env(safe-area-inset-top)); padding-right: var(--pad); }
 body.event.join #top h1 { font-size: clamp(40px, 12vw, 60px); line-height: 0.96; letter-spacing: -0.04em; -webkit-line-clamp: 4; line-clamp: 4; text-wrap: balance; }
 body.event.join #top .wordmark { flex: 0 0 100%; margin-bottom: var(--space-lg); }
 body.event.join > .event-cover { aspect-ratio: 16 / 9; }
