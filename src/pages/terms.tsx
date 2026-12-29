@@ -36,7 +36,8 @@ function StudioRefunds() {
     <p>
       Your first Studio payment can be refunded in full, once, within {REFUND_DAYS} days of paying, from the Studio plan’s page. The plan then ends at once, and each of its events is deleted {FREE_KEPT_DAYS} days after its last day,
       or {FREE_KEPT_DAYS} days after the refund if that is later, and never later than the date it already had. Later months aren’t refunded. An event you bought on its own after a Studio plan ended goes back to how it was before you
-      paid, with at least {REFUND_NOTICE_DAYS} days left to download its photos if it had that long. If photos were added after you paid, it is kept for {FREE_KEPT_DAYS} days at most.
+      paid, with at least {REFUND_NOTICE_DAYS} days left to download its photos if it had that long. If photos were added after you paid, it is deleted
+      no later than {FREE_KEPT_DAYS} days after its last day, or {FREE_KEPT_DAYS} days after the refund if that is later.
     </p>
   );
 }

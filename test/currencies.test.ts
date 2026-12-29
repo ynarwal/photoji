@@ -53,7 +53,7 @@ describe("PRODUCT.md", () => {
     expect(PRODUCT).toContain(`The plan holds ${STUDIO_GB} GB, counting only the original photos`);
     expect(PRODUCT).toContain(`After a failed payment everything works for ${GRACE_DAYS} days`);
     expect(PRODUCT).toContain(`The first monthly payment is refunded in full within ${REFUND_DAYS} days, once for each photographer`);
-    expect(PRODUCT).toContain(`It always leaves ${REFUND_NOTICE_DAYS} days to download the photos`);
+    expect(PRODUCT).toContain(`It leaves at least ${REFUND_NOTICE_DAYS} days to download the photos, unless the event had less than that left while paid.`);
   });
 
   it("has the pack's counts and discounts", () => {

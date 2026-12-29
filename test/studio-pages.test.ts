@@ -105,6 +105,7 @@ describe("the terms and privacy pages while the plan is on sale", () => {
       "An event on the plan is kept for 90 days after its last day, and you can extend it by 30 days as often as you like while the plan runs.",
       "You can cancel at any time, and the plan then runs to the end of the month you have paid for. If a payment fails, everything keeps working for 14 days, and then the plan ends.",
       "Your first Studio payment can be refunded in full, once, within 14 days of paying",
+      "with at least 7 days left to download its photos if it had that long. If photos were added after you paid, it is deleted no later than 30 days after its last day, or 30 days after the refund if that is later.",
       "Packs of events are no longer sold. The ones already bought work as before and never expire.",
       "A pack of events can be refunded in full within 14 days of paying, as long as none of its events have been",
     ]) expect(words).toContain(term);

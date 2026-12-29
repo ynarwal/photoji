@@ -89,7 +89,7 @@ An event left on an ended plan can be bought on its own, with a payment or a pre
 
 Refunding that payment puts the event back on the ended plan with the date it had before (`payment_refunds.expires_before`), and never a later one than it has now. There are two exceptions to that date:
 
-- It leaves at least a week, so the photographer can still download the photos.
-- If photos were added after paying, it leaves at most 30 days, like a refunded free event. Otherwise a refund would give months of hosting for nothing.
+- It leaves at least a week to download the photos, unless the event had less than that left while paid.
+- If photos were added after paying, the event is deleted no later than 30 days after its last day or the refund, whichever is later, like a refunded free event. Otherwise a refund would give months of hosting for nothing.
 
 The extension stays used, so paying again doesn't give another. If the plan is running again by then, the event joins it and counts towards the 200 GB. While a plan holds more than 200 GB and one photo, its events can't be extended, so buying, refunding and starting again can't hold more than the plan's 200 GB for longer than the usual date.
