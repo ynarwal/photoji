@@ -130,15 +130,10 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
 
 export type KnownProblem = { screens: string[]; starts: string; reason: string };
 
-// What the check would call a fault, but is how the page should look.
-const MEANT: KnownProblem[] = [
-  { screens: ["/organisers"], starts: "control covered: button.event-card", reason: "The cards are fanned out like a hand of playing cards, and the part of each that shows takes the tap." },
-];
-
 // Faults that are on main today. Whoever fixes one deletes its line, so the check notices if it comes back.
 export const KNOWN_PROBLEMS: KnownProblem[] = [];
 
 export function newProblems(screen: string, found: string[], known = KNOWN_PROBLEMS): string[] {
-  const excused = [...MEANT, ...known].filter(({ screens }) => screens.includes(screen));
+  const excused = known.filter(({ screens }) => screens.includes(screen));
   return found.filter((problem) => !excused.some(({ starts }) => problem.startsWith(starts)));
 }
