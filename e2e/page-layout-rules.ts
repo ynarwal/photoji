@@ -123,6 +123,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
     routes: [`${EVENT}/albums`, `${EVENT}/faces`, `${EVENT}/face-records`, `${EVENT}/slideshow/photos`, `${EVENT}/photos/room`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/comments`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/like`, `${HOST_EVENT}/cover-photos`, `${HOST_EVENT}/face-records`, `${HOST_EVENT}/edit`],
   },
   { reason: "The sample event's photos and answers. Its page is /demo.", routes: ["ALL /e/demo/*"] },
+  { reason: "Not on sale yet, so it answers 404 until FEATURE_FLAG_STUDIO is on.", routes: ["GET /host/studio", "GET /host/studio/manage"] },
   { reason: "Where the password form posts to. The form itself is on the event's link.", routes: ["ALL /e/:token/password"] },
 ];
 

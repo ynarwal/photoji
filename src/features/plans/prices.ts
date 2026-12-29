@@ -3,6 +3,7 @@ export type Currency = "usd" | "gbp" | "eur" | "aud";
 export type Prices = Record<Currency, number>;
 
 export const EVENT_PRICES: Prices = { usd: 1900, gbp: 1500, eur: 1700, aud: 2900 };
+export const STUDIO_PRICES: Prices = { usd: 1900, gbp: 1500, eur: 1700, aud: 2900 };
 export const REFUND_DAYS = 14;
 
 export const CURRENCIES: Currency[] = ["usd", "gbp", "eur", "aud"];

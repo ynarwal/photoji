@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { EVENT_SITE_ORIGIN, EVENT_SITE_THEME, expiryForNewDatesSql, expiryMovesSql, freeAgainExpirySql, freeAgainMovesSql, KEPT_FOR_DATE_SQL, keptUntilSql, LAST_DAY_SQL } from "../src/core/event";
+import { EVENT_SITE_ORIGIN, EVENT_SITE_THEME, expiryForNewDatesSql, expiryMovesSql, freeAgainExpirySql, freeAgainMovesSql, KEPT_FOR_DATE_SQL, keptUntilSql, LAST_DAY_SQL, studioExpirySql } from "../src/core/event";
 import { IS_PHOTO_SQL, LIKE_COUNT_SQL, roomTakenSql } from "../src/core/photos";
 import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql, SHARED_SQL } from "../src/core/reveal";
 import { REFUNDABLE_PAYMENT_SQL } from "../src/features/plans/event-refunds/queries";
@@ -36,8 +36,8 @@ const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql|roomTakenSql)\("(\?\d+
 const RULES = { gridVisibleSql, approvedVisibleSql, roomTakenSql };
 const GUEST_RULE_CALL = /\$\{(ownPhotoSql|othersSharedSql)\("(\?\d+)"\)\}/g;
 const GUEST_RULES = { ownPhotoSql, othersSharedSql };
-const EXPIRY_CALL = /\$\{(keptUntilSql|expiryMovesSql|expiryForNewDatesSql|freeAgainExpirySql|freeAgainMovesSql)\("(plan|'paid'|\?\d+)"\)\}/g;
-const EXPIRY_RULES = { keptUntilSql, expiryMovesSql, expiryForNewDatesSql, freeAgainExpirySql, freeAgainMovesSql };
+const EXPIRY_CALL = /\$\{(keptUntilSql|expiryMovesSql|expiryForNewDatesSql|freeAgainExpirySql|freeAgainMovesSql|studioExpirySql)\("(plan|'paid'|'studio'|\?\d+)"\)\}/g;
+const EXPIRY_RULES = { keptUntilSql, expiryMovesSql, expiryForNewDatesSql, freeAgainExpirySql, freeAgainMovesSql, studioExpirySql };
 
 function expandRules(raw: string): string {
   const expanded = raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));

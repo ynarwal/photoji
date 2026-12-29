@@ -3,7 +3,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage } from "../../core/layout";
 import type { EventRow, Plan } from "../../core/event";
 import { daysLeft } from "../expiry";
-import { canUpgrade, planName } from "../plans";
+import { canUpgrade, planName, STUDIO_PATH } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
@@ -150,13 +150,13 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-type HostHomeProps = { email: string; events: EventCard[]; prepaidLeft: string | null; sites: Company[] };
+type HostHomeProps = { email: string; events: EventCard[]; prepaidLeft: string | null; sites: Company[]; hasStudioLink: boolean };
 
 export function hostHomePage(props: HostHomeProps): Promise<Response> {
   return renderPage(<HostHomePage {...props} />);
 }
 
-function HostHomePage({ email, events, prepaidLeft, sites }: HostHomeProps) {
+function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const barActions = (
     <>
@@ -181,6 +181,7 @@ function HostHomePage({ email, events, prepaidLeft, sites }: HostHomeProps) {
         </p>
         <div class="host-links">
           <a href={BRAND_PATH}>Your brand</a>
+          {hasStudioLink ? <a href={STUDIO_PATH}>Studio plan</a> : null}
           {prepaidLeft ? (
             <a class="prepaid" href="/host/packs">
               {prepaidLeft}

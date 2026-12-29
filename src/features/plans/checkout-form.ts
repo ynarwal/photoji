@@ -28,6 +28,10 @@ export function refundFailed(what: string, whatIsKept: string, back: WayBack): R
   return paymentFailed(`We couldn’t refund ${what}`, `${whatIsKept} Try again in a moment.`, back);
 }
 
+export function portalFailed(back: WayBack): Response {
+  return paymentFailed("We couldn’t open your plan on Stripe", "Nothing has changed. Try again in a moment.", back);
+}
+
 export function toCheckout(checkoutUrl: string | null, back: WayBack): Response {
   if (!checkoutUrl) return paymentFailed("We couldn’t open the payment page", "You haven’t been charged. Try again in a moment.", back);
   return new Response(null, { status: 303, headers: { location: checkoutUrl } });

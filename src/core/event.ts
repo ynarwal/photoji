@@ -3,7 +3,7 @@ import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "./kept-days";
 export type EventRow = { id: number; host_email: string; name: string; event_date: string; end_date: string | null; share_token: string; expires_at: number; site_id: number | null; site_origin: string | null };
 
 type RetiredPaidPlan = "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
-export type Plan = "before_pricing" | "free" | "paid" | RetiredPaidPlan;
+export type Plan = "before_pricing" | "free" | "paid" | "studio" | RetiredPaidPlan;
 
 // The slideshow and the host controls (approval, a password or invite-only, and the surprise reveal)
 // come with a paid plan. Events made before pricing keep them.
@@ -72,9 +72,23 @@ export function freeAgainMovesSql(now: string): string {
   return `${freeAgainExpirySql(now)} < ${EXPIRES_AT_SQL}`;
 }
 
-// Hosts extend a paid event once. An event made before pricing keeps that too.
-export function canExtend({ plan, extended }: { plan: Plan; extended: number }): boolean {
-  return hasPaidFeatures(plan) && extended === 0;
+export function studioExpirySql(now: string): string {
+  const usualExpiry = `MAX(created_at, ${LAST_DAY_SQL}) + ${PAID_KEPT_DAYS * DAY_MS}`;
+  return `CASE WHEN works_until > ${now} THEN ${keptUntilSql("'studio'")} WHEN why_ended = 'refunded' THEN ${freeAgainExpirySql(now)} ELSE MAX(${usualExpiry}, works_until + ${FREE_KEPT_DAYS * DAY_MS}) END`;
+}
+
+export const EVENT_STUDIO_UNTIL = "(SELECT works_until FROM studios WHERE studios.id = events.studio_id) AS studio_until";
+
+export type StudioColumns = { plan: Plan; studio_until: number | null };
+
+export function isStudioOver({ plan, studio_until }: StudioColumns, now = Date.now()): boolean {
+  return plan === "studio" && (studio_until === null || studio_until <= now);
+}
+
+// Hosts extend a paid event once. An event made before pricing keeps that too. A studio extends as often as it likes while its plan runs.
+export function canExtend(event: StudioColumns & { extended: number }): boolean {
+  if (event.plan === "studio") return !isStudioOver(event);
+  return hasPaidFeatures(event.plan) && event.extended === 0;
 }
 
 export const EVENT_LIVE = `${EXPIRES_AT_SQL} > ?`;

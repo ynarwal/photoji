@@ -1,7 +1,7 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, DAY_MS, keptDays } from "../../core/event";
 import { areDatesFixed, DATES_FIXED_MESSAGE, isExpiryHeld, TRY_OUT_PHOTOS } from "../../core/event-start";
-import { EXTENSION_DAYS } from "../../core/kept-days";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
 import { formatEventDate, raw } from "../../core/html";
 import { SHOW_PASSWORD_BUTTON } from "../../core/show-password";
 import { expiryDate } from "../expiry";
@@ -141,11 +141,15 @@ export function PasswordForm({ event }: { event: OwnedEvent }) {
   );
 }
 
+const STUDIO_EXTEND_NOTE = `You can do this as often as you like while you have the Studio plan. If the plan ends, the event goes back to ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ends if that is later.`;
+
 export function ExtendForm({ event }: { event: OwnedEvent }) {
   const extendedUntil = formatEventDate(new Date(event.expires_at + EXTENSION_DAYS * DAY_MS).toISOString().slice(0, 10));
   return (
     <>
-      <p class="note">Moves the expiry to {extendedUntil}. You can only do this once.</p>
+      <p class="note">
+        Moves the expiry to {extendedUntil}. {event.plan === "studio" ? STUDIO_EXTEND_NOTE : "You can only do this once."}
+      </p>
       <form method="post" action={`/host/events/${event.id}/extend`} class="extend">
         <button type="submit">
           Extend by {EXTENSION_DAYS} days

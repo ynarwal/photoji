@@ -6,6 +6,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { KeepLinkKey } from "../../core/face-key-parts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml } from "../../core/html";
 import { TRY_OUT_PHOTOS } from "../../core/event-start";
+import { studioOverMessage } from "../plans";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
 import { Layout, SheetHeader, guestHead, guestIcon, guestTitle, type StyleDelivery } from "../../core/layout";
@@ -102,10 +103,15 @@ export function EventDocument({ p, css, scripts }: { p: PageProps; css: string; 
   );
 }
 
+function emptyHint(canAdd: boolean, isClosed: boolean): string {
+  if (isClosed) return "No photos were added to this event.";
+  return canAdd ? "Tap the + button to add the first one." : "Photos will appear here.";
+}
+
 export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts?: string[] }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
-  const canAdd = !p.viewOnly && p.beforeStart?.stage !== "waiting";
+  const canAdd = !p.viewOnly && !p.isClosed && p.beforeStart?.stage !== "waiting";
   const isWaiting = !isHost && canAdd && (p.hasHiddenPhotos || p.hasPendingOthers);
   return (
     <>
@@ -117,6 +123,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <main>
         {p.strips}
         <Toolbar p={p} hasPhotos={hasPhotos} />
+        {p.isClosed ? <p id="closed">{studioOverMessage(isHost)}</p> : null}
         {p.beforeStart === null ? null : (
           <p id="try-out" hidden={!canAdd}>
             <strong>{p.beforeStart.words}</strong> Until the day before, it takes up to {TRY_OUT_PHOTOS} photos, to try it out.
@@ -148,7 +155,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         ) : (
           <div id="empty" hidden={photos.length > 0 || p.mine}>
             <h2>No photos yet</h2>
-            <p>{canAdd ? "Tap the + button to add the first one." : "Photos will appear here."}</p>
+            <p>{emptyHint(canAdd, p.isClosed)}</p>
             {isHost ? <HostShareActions link={`${originFor(event)}/e/${event.share_token}`} name={event.name} /> : null}
           </div>
         )}
@@ -217,7 +224,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
           {raw(PLUS_ICON)}
           <span class="add-label">Add photos</span>
         </button>
-        {isHost ? (
+        {isHost && !p.isClosed ? (
           <button type="button" id="add-folder" class="secondary">
             {raw(ALBUM_ICON)}
             Add a folder

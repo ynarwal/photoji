@@ -6,10 +6,11 @@ export const FREE_EVENTS = 5;
 const NEAR_LIMIT_SHARE = 0.8;
 const MOST_TICKS = 50;
 
-const PLANS: Record<Plan, "no plan" | "free" | "paid"> = {
+const PLANS: Record<Plan, "no plan" | "free" | "paid" | "studio"> = {
   before_pricing: "no plan",
   free: "free",
   paid: "paid",
+  studio: "studio",
   guests_25: "paid",
   guests_50: "paid",
   guests_100: "paid",
@@ -44,6 +45,7 @@ export function canUpgrade(plan: Plan): boolean {
 export function planName(plan: Plan): string | null {
   const kind = PLANS[plan];
   if (kind === "no plan") return null;
+  if (kind === "studio") return "Studio";
   return kind === "free" ? "Free" : "Paid";
 }
 
@@ -60,7 +62,7 @@ export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutRet
   if (params.has("refunded") && !isPaid) return "refunded";
   const returned = params.get("checkout");
   if (returned === "prepaid" && isPaid) return "prepaid";
-  if (returned !== "done") return null;
+  if (returned !== "done" || PLANS[plan] === "studio") return null;
   return isPaid ? "upgraded" : "confirming";
 }
 

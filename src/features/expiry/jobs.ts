@@ -1,7 +1,7 @@
 import { emailBody, emailCompany, guestEmailLook, sendEmail } from "../../core/email";
 import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
-import { canExtend } from "../../core/event";
+import { canExtend, isStudioOver } from "../../core/event";
 import { EXTENSION_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
 import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -24,6 +24,7 @@ import {
   photosSinceDigest,
   recordNightlyCleanup,
   recordWarningFailure,
+  settleStudios,
   starredPhotos,
   swapSentAt,
   warningSent,
@@ -68,11 +69,23 @@ function throwIfFailed(job: string, failed: number): void {
   if (failed > 0) throw new Error(`${job}: ${failed} failed`);
 }
 
-function warningWords(event: ExpiringEvent, expires: string, expiryDay: string, zip: string) {
-  if (event.extended) {
+function whyItCannotBeKept(event: ExpiringEvent, now: number): string | null {
+  if (isStudioOver(event, now)) return "Your Studio plan has ended, so download every photo you want to keep before then.";
+  const isExtendedForGood = event.extended > 0 && !canExtend(event);
+  return isExtendedForGood ? "You have already extended it, so download every photo you want to keep before then." : null;
+}
+
+function howOften(event: ExpiringEvent): string {
+  if (event.plan === "studio") return `You can extend it by another ${EXTENSION_DAYS} days, as often as you like while you have the Studio plan.`;
+  return `You can extend it once by another ${EXTENSION_DAYS} days.`;
+}
+
+function warningWords(event: ExpiringEvent, expires: string, expiryDay: string, zip: string, now: number) {
+  const whyNot = whyItCannotBeKept(event, now);
+  if (whyNot !== null) {
     return {
       preheader: `Download the photos from ${event.name} before ${expiryDay}`,
-      paragraphs: [expires, "You have already extended it, so download every photo you want to keep before then."],
+      paragraphs: [expires, whyNot],
       button: { label: "Download a zip", url: zip },
     };
   }
@@ -81,7 +94,7 @@ function warningWords(event: ExpiringEvent, expires: string, expiryDay: string, 
   if (canExtend(event)) {
     return {
       preheader: `Extend ${event.name} or download its photos before ${expiryDay}`,
-      paragraphs: [expires, `You can extend it once by another ${EXTENSION_DAYS} days.`],
+      paragraphs: [expires, howOften(event)],
       button: { label: "Extend the event", url: hostPage },
       secondary,
     };
@@ -102,7 +115,7 @@ async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise
   const expires = `Your event "${event.name}" expires in ${days} ${days === 1 ? "day" : "days"}, on ${expiryDay}. After that the event and all its photos are deleted for good.`;
   return sendHostEmail(env, "expiry-warning", event.id, {
     subject: `Deleted on ${expiryDay}: ${event.name}`,
-    ...emailBody({ eventName: event.name, company: emailCompany(event), cover, ...warningWords(event, expires, expiryDay, zip) }),
+    ...emailBody({ eventName: event.name, company: emailCompany(event), cover, ...warningWords(event, expires, expiryDay, zip, now) }),
   });
 }
 
@@ -212,6 +225,7 @@ async function sendSummary(env: Env, event: SummaryEvent, now: number): Promise<
 
 export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
   await keepForDate(env).run();
+  await settleStudios(env, now);
   let failed = await eachItem("expiry deletion", await expiredEventIds(env, now), (id) => deleteEvent(env, id));
   failed += await eachItem("old access cleanup", [now], (time) => deleteStaleAccess(env, time));
   await recordNightlyCleanup(env, now);

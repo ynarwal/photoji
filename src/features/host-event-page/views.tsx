@@ -10,7 +10,7 @@ import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventCounts, type EventStats } from "../stats";
-import { canExtend, hasPaidFeatures } from "../../core/event";
+import { canExtend, hasPaidFeatures, isStudioOver } from "../../core/event";
 import { hasStarted, OPEN_IT_NOW, openingDay, startWords, TRY_OUT_PHOTOS } from "../../core/event-start";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
@@ -77,16 +77,17 @@ function EventHeader({ event, counts }: { event: OwnedEvent; counts: EventCounts
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = counts.guests === 1 ? `1 ${unit}` : `${formatCount(counts.guests)} ${unit}s`;
   const isClose = daysLeft(event.expires_at).soon;
+  const canBeKept = event.plan === "studio" ? canExtend(event) : event.extended === 0;
   return (
     <div class="event-header">
-      {isClose && !event.extended ? <KeepLongerButton event={event} /> : null}
+      {isClose && canBeKept ? <KeepLongerButton event={event} /> : null}
       <span class="guest-count">{guests}</span>
     </div>
   );
 }
 
 function NotStartedCard({ event }: { event: OwnedEvent }) {
-  if (hasStarted(event)) return null;
+  if (hasStarted(event) || isStudioOver(event)) return null;
   return (
     <div class="sharecard" id="not-started">
       <h2 class="section-label">Not started yet</h2>

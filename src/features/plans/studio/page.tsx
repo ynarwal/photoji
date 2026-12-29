@@ -1,0 +1,186 @@
+import type { Child } from "hono/jsx";
+import { clientScriptUrl } from "../../../core/client-scripts";
+import { DAY_MS } from "../../../core/event";
+import { formatCount } from "../../../core/html";
+import { AppBar, BACK_TO_EVENTS, HostMain } from "../../../core/host-layout";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../../core/kept-days";
+import { Layout, renderPage } from "../../../core/layout";
+import { PAID_PHOTOS } from "../plan";
+import { price, REFUND_DAYS, STUDIO_PRICES, type Currency } from "../prices";
+import { dayOf } from "./emails";
+import { STUDIO_PATH } from "./flag";
+import type { RefundableMonth, StudioEvent } from "./queries";
+import { GRACE_DAYS, isRunning, type EndedPlan, type RunningPlan, type Studio, type WhyEnded } from "./state";
+import { STUDIO_CSS } from "./styles";
+
+export type StudioPageProps = {
+  email: string;
+  currency: Currency;
+  studio: Studio | null;
+  events: StudioEvent[];
+  refundable: RefundableMonth | null;
+  hadRefund: boolean;
+  isConfirming: boolean;
+  isRefunded: boolean;
+};
+
+export function studioPage(props: StudioPageProps): Promise<Response> {
+  return renderPage(<StudioPage {...props} />);
+}
+
+function ManageLink({ children }: { children: Child }) {
+  return (
+    <a class="manage" href={`${STUDIO_PATH}/manage`}>
+      {children}
+    </a>
+  );
+}
+
+function RefundForm({ paidAt }: { paidAt: number }) {
+  const lastDay = dayOf(paidAt + REFUND_DAYS * DAY_MS);
+  return (
+    <form method="post" action={`${STUDIO_PATH}/refund`} class="refund">
+      <p class="small">
+        Changed your mind? You can get your first payment back until {lastDay}. The plan then ends at once: your events take no new photos, and are deleted {FREE_KEPT_DAYS} days after that, or {FREE_KEPT_DAYS} days after their last day if it’s later. You can do this once.
+      </p>
+      <button type="submit" class="secondary">
+        Refund and end the plan
+      </button>
+    </form>
+  );
+}
+
+function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: RefundableMonth | null }) {
+  const refund = refundable ? <RefundForm paidAt={refundable.paidAt} /> : null;
+  if (plan.state === "late") {
+    return (
+      <section class="card" aria-labelledby="plan-title" id="studio-late">
+        <h2 id="plan-title">Your last payment didn’t go through</h2>
+        <p>
+          Everything keeps working until {dayOf(plan.worksUntil)}. Update your card before then to keep the plan. After that your events take no new photos.
+        </p>
+        <ManageLink>Update your card</ManageLink>
+        {refund}
+      </section>
+    );
+  }
+  if (plan.state === "ending") {
+    return (
+      <section class="card" aria-labelledby="plan-title" id="studio-ending">
+        <h2 id="plan-title">Your plan ends on {dayOf(plan.worksUntil)}</h2>
+        <p>
+          Until then everything works as before. After that your events take no new photos. Each one is deleted {PAID_KEPT_DAYS} days after its last day, or {FREE_KEPT_DAYS} days after the plan ends if that is later.
+        </p>
+        <ManageLink>Keep the plan, or see invoices</ManageLink>
+        {refund}
+      </section>
+    );
+  }
+  return (
+    <section class="card" aria-labelledby="plan-title" id="studio-active">
+      <h2 id="plan-title">You’re on the Studio plan</h2>
+      <p>
+        Every new event you make has room for {formatCount(PAID_PHOTOS)} photos and every paid feature. Your next payment is on {dayOf(plan.paidUntil)}.
+      </p>
+      <ManageLink>Cancel, change card or see invoices</ManageLink>
+      {refund}
+    </section>
+  );
+}
+
+const ENDED_WORDS: Record<WhyEnded, string> = {
+  cancelled: "You cancelled it, and you won’t be charged again.",
+  unpaid: "The payment didn’t go through. You won’t be charged again.",
+  refunded: "Your payment was refunded, and you won’t be charged again.",
+};
+
+function EndedCard({ plan, events }: { plan: EndedPlan; events: StudioEvent[] }) {
+  return (
+    <section class="card" aria-labelledby="plan-title" id="studio-ended">
+      <h2 id="plan-title">Your Studio plan ended on {dayOf(plan.worksUntil)}</h2>
+      <p>{ENDED_WORDS[plan.whyEnded]}</p>
+      {events.length > 0 ? (
+        <>
+          <p>These events take no new photos, and are deleted for good on these dates. Download what you want to keep.</p>
+          <dl class="kept">
+            {events.map((event) => (
+              <div>
+                <dt>
+                  <a href={`/host/events/${event.id}`}>{event.name}</a>
+                </dt>
+                <dd>{dayOf(event.expires_at)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Offer({ email, currency, hadRefund }: Pick<StudioPageProps, "email" | "currency" | "hadRefund">) {
+  const refund = hadRefund ? "You’ve had one refund, so payments from now on aren’t refunded." : `Changed your mind? Get your first payment back within ${REFUND_DAYS} days. Later months aren’t refunded.`;
+  return (
+    <section class="card" aria-labelledby="offer-title" id="studio-offer">
+      <h2 id="offer-title">Every event you shoot, on one plan</h2>
+      <p class="month">
+        <b>{price(STUDIO_PRICES[currency], currency)}</b> a month
+      </p>
+      <ul class="included">
+        <li>As many events as you like, with up to {formatCount(PAID_PHOTOS)} photos each</li>
+        <li>Every paid feature on every event</li>
+        <li>
+          Kept for {PAID_KEPT_DAYS} days after the last day, and {EXTENSION_DAYS} days longer whenever you ask
+        </li>
+        <li>The free events you have now move to the plan</li>
+      </ul>
+      <form method="post" action={STUDIO_PATH}>
+        <input type="hidden" name="currency" value={currency} />
+        <button type="submit">Start the Studio plan</button>
+      </form>
+      <p class="small">
+        You pay on Stripe, once a month, and the plan belongs to {email}. Cancel any time and it runs to the end of the month you’ve paid for. If a payment fails, you have {GRACE_DAYS} days to fix it. {refund}
+      </p>
+    </section>
+  );
+}
+
+function Confirming() {
+  return (
+    <p role="status" id="payment-confirming">
+      Thanks. Stripe is confirming your payment, and your plan starts as soon as it does.
+      <script type="module" src={clientScriptUrl("payment-confirming")} />
+    </p>
+  );
+}
+
+function PlanNow({ studio, events, refundable, isConfirming, ...offer }: StudioPageProps) {
+  if (studio && isRunning(studio)) return <RunningCard plan={studio} refundable={refundable} />;
+  const hasEnded = studio !== null && studio.state !== "none";
+  return (
+    <>
+      {isConfirming ? <Confirming /> : null}
+      {hasEnded ? <EndedCard plan={studio} events={events} /> : null}
+      {studio?.state === "stopping" ? <p id="studio-closing">Stripe is still closing your old plan. You can start a new one in a few minutes.</p> : null}
+      {isConfirming || studio?.state === "stopping" ? null : <Offer {...offer} />}
+    </>
+  );
+}
+
+function StudioPage(props: StudioPageProps) {
+  return (
+    <Layout title="Studio plan" css={STUDIO_CSS} bodyClass="host">
+      <AppBar title="Studio plan" back={BACK_TO_EVENTS} />
+      <HostMain>
+        <div class="studio">
+          {props.isRefunded ? (
+            <p role="status" id="studio-refunded">
+              Your refund is on its way. Stripe gives the money back to the card you paid with, which usually takes 5 to 10 days.
+            </p>
+          ) : null}
+          <PlanNow {...props} />
+        </div>
+      </HostMain>
+    </Layout>
+  );
+}

@@ -8,7 +8,8 @@ import { runExpiry } from "../src/index";
 const ORIGIN = "https://example.com";
 const HOST = "kept-days@example.com";
 const SESSION = "kept-days-session";
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -90,7 +91,15 @@ describe("who can extend", () => {
     ["free", 0, false],
     ["free", 1, false],
   ])("%s, extended %i times: %s", (plan, extended, expected) => {
-    expect(canExtend({ plan, extended })).toBe(expected);
+    expect(canExtend({ plan, extended, studio_until: null })).toBe(expected);
+  });
+
+  it.each([[0, HOUR, true], [7, HOUR, true], [0, -HOUR, false], [7, -HOUR, false]])("a studio event extended %i times, with %i ms left of the plan: %s", (extended, left, expected) => {
+    expect(canExtend({ plan: "studio", extended, studio_until: Date.now() + left })).toBe(expected);
+  });
+
+  it("a studio event whose studio is not there: false", () => {
+    expect(canExtend({ plan: "studio", extended: 0, studio_until: null })).toBe(false);
   });
 });
 
