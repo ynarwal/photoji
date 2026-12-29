@@ -22,7 +22,8 @@ export function afterPhotoShareFailed(error: unknown, { isFreshTap, hasDownload 
 
 export type SmallerReason = "still-arriving" | "not-shareable";
 
-export function smallerCopyWords(reason: SmallerReason): string {
+export function smallerCopyWords(reason: SmallerReason, { hasDownload }: { hasDownload: boolean }): string {
   if (reason === "still-arriving") return "This is a smaller copy, because the full size hasn’t arrived yet.";
-  return "This is a smaller copy, because this kind of file can’t be shared. Download keeps the original.";
+  const words = "This is a smaller copy, because this kind of file can’t be shared.";
+  return hasDownload ? `${words} Download keeps the original.` : words;
 }

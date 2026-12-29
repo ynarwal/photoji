@@ -82,7 +82,7 @@ export function setUpSave({ host, photoUrl, displayUrl, originalUrl, current }: 
       await navigator.share({ files: [photo.file] });
       readyPhoto = null;
       host.hideToast(CANT_SHARE);
-      if (photo.smaller) host.showToast(smallerCopyWords(photo.smaller));
+      if (photo.smaller) host.showToast(smallerCopyWords(photo.smaller, { hasDownload }));
     } catch (error) {
       const next = afterPhotoShareFailed(error, { isFreshTap: held !== null, hasDownload });
       if (next === "tap-again") return host.showToast(hasDownload ? TAP_TO_SHARE : TAP_TO_SAVE_OR_SHARE);
