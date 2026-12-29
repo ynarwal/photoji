@@ -16,7 +16,6 @@ type SaveHost = {
 };
 type ReadyPhoto = { id: string; file: File; smaller: SmallerReason | null };
 
-const COPY_PHOTO_ICON = "M10 9h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM8 18l4-4 3 3 2-2 3 3M4 15V6a2 2 0 0 1 2-2h9";
 const STILL_ARRIVING = 409;
 const TAP_TO_SHARE = "The photo is ready. Tap again to share it.";
 const TAP_TO_SAVE_OR_SHARE = "The photo is ready. Tap again to save or share it.";
@@ -41,7 +40,7 @@ export function setUpSave({ host, photoUrl, displayUrl, originalUrl, current }: 
     shareButton.setAttribute("aria-label", share.name);
     find(shareButton, ".label").textContent = share.label;
   }
-  if (share?.kind === "copy") find(shareButton, "path", SVGPathElement).setAttribute("d", COPY_PHOTO_ICON);
+  if (share?.kind === "copy") find(shareButton, "svg", SVGElement).replaceWith(find(shareButton, ".copy-icon svg", SVGElement));
 
   const servedOriginal = (id: string) => `${photoUrl(id)}/original`;
 
