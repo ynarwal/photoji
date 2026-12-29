@@ -48,6 +48,10 @@ export async function findStudioOf(env: Env, email: string): Promise<Studio | nu
   return row ? parseStudio(row) : null;
 }
 
+export async function hasSubscription(env: Env, email: string): Promise<boolean> {
+  return (await env.DB.prepare("SELECT 1 AS found FROM studios WHERE email = ? AND subscription_id IS NOT NULL").bind(email).first()) !== null;
+}
+
 export async function findStudioWith(env: Env, subscriptionId: string): Promise<number | null> {
   const row = await env.DB.prepare("SELECT id FROM studios WHERE subscription_id = ?").bind(subscriptionId).first();
   return row ? numberIn(row, "id") : null;

@@ -4,7 +4,7 @@ import { keepOutOfCache } from "../../core/html";
 import { sessionEmail, sessionHash } from "../../core/host-session";
 import { findHostEvents, type HostEventListing } from "../../core/queries";
 import { type Booking, bookingOf } from "../leads";
-import { findPackCredits, isStudioOn, prepaidLine } from "../plans";
+import { findPackCredits, hasSubscription, isStudioOn, prepaidLine } from "../plans";
 import { findMemberSites, insertFreeEvent, insertPrepaidEvent, type MemberSite } from "./queries";
 import { parseEventDates } from "./event-dates";
 import { activeFreeEvents, isAtFreeLimit, type FreeLimit } from "./free-limit";
@@ -36,7 +36,8 @@ async function hostHome(request: Request, env: Env): Promise<Response> {
   const [host, events, credits] = await Promise.all([signedInMember(request, env), findHostEvents(env, tokenHash), findPackCredits(env, tokenHash)]);
   if (!host) return toLogin(request);
   const { email, sites } = host;
-  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.left), sites, hasStudioLink: isStudioOn(env) });
+  const hasStudioLink = isStudioOn(env) || (await hasSubscription(env, email));
+  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.left), sites, hasStudioLink });
   keepOutOfCache(page);
   return page;
 }

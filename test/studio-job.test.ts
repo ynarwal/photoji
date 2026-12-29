@@ -190,6 +190,28 @@ describe("the emails", () => {
     expect(stripe.mails[0]!.text).toContain("Your first payment comes back in full if you ask within 14 days");
   });
 
+  it("lead a signed-out host to their plan through signing in, while the plan isn't for sale", async () => {
+    const email = "signed-out@example.com";
+    await startStudio(stripe, "signedout", email);
+    const { text } = stripe.mailsTo(email)[0]!;
+    const link = text.split("\n").find((line) => line.includes("/login?next="))!;
+    const path = link.slice(new URL(link).origin.length);
+    const signedOut = await visit(path, null, { flag: null });
+    expect(signedOut.status).toBe(200);
+    expect(await signedOut.text()).toContain('name="next" value="/host/studio"');
+    expect((await visit(path, email, { flag: null })).headers.get("location")).toBe("https://example.com/host/studio");
+  });
+
+  it.each([["off", false], ["on", true]])("offer the plan again when it ends only while it is for sale: the flag is %s", async (flag, isOffered) => {
+    const email = `again-${flag}@example.com`;
+    stripe.end(await startStudio(stripe, `again${flag}`, email));
+    moveTime(30 * DAY + 5000);
+    await plans.everyFiveMinutes!({ ...env, FEATURE_FLAG_STUDIO: flag });
+    const mail = stripe.mailsTo(email).at(-1)!;
+    expect(mail.subject).toBe("Your Studio plan has ended");
+    expect(mail.text.includes("Want it back?")).toBe(isOffered);
+  });
+
   it("are given up on after a day", async () => {
     stripe.mailWorks = false;
     await startStudio(stripe, "stale", "stale@example.com");

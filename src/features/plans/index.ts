@@ -17,6 +17,7 @@ export { PACK_PICKER_CSS } from "./pack-picker-styles";
 export { PACK_RANGE, START_COUNT } from "./packs";
 export { UPGRADE_CSS } from "./views";
 export { isStudioOn, STUDIO_PATH } from "./studio/flag";
+export { hasSubscription } from "./studio/queries";
 
 function planUseIn(spots: HostEventPageSpots[]): PlanUse | undefined {
   return spots.find((spot) => spot.plan)?.plan;

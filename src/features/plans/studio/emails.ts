@@ -4,12 +4,12 @@ import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../../core/kept-days";
 import { expiryDate } from "../../expiry";
 import { PAID_PHOTOS } from "../plan";
 import { REFUND_DAYS } from "../prices";
-import { STUDIO_PATH } from "./flag";
+import { isStudioOn, STUDIO_PATH } from "./flag";
 import { claimNews, findRefundableMonth, findStudio, findStudioEvents, releaseNews, type StudioEvent } from "./queries";
 import { isRunning, type EndedStudio, type RunningStudio, type WhyEnded } from "./state";
 
 const MOST_LISTED = 20;
-const STUDIO_URL = `${SHARE_ORIGIN}${STUDIO_PATH}`;
+const STUDIO_URL = `${SHARE_ORIGIN}/login?next=${encodeURIComponent(STUDIO_PATH)}`;
 
 type StudioEmail = { kind: EmailKind; subject: string; content: EmailContent };
 
@@ -63,7 +63,7 @@ function eventLines(events: StudioEvent[]): string[] {
   return unlisted > 0 ? [...listed, `And ${unlisted} more, each with its date on its own page.`] : listed;
 }
 
-function endedEmail({ whyEnded }: EndedStudio, events: StudioEvent[]): StudioEmail {
+function endedEmail({ whyEnded }: EndedStudio, events: StudioEvent[], isOnSale: boolean): StudioEmail {
   const { subject, words } = ENDED[whyEnded];
   const whatHappens = [
     "Your events take no new photos now. Guests can still see and download the photos that are there.",
@@ -77,7 +77,7 @@ function endedEmail({ whyEnded }: EndedStudio, events: StudioEvent[]): StudioEma
       preheader: events.length > 0 ? "See when each of your events is deleted" : words,
       paragraphs: [words, ...(events.length > 0 ? whatHappens : [])],
       button: { label: "Open your events", url: `${SHARE_ORIGIN}/host` },
-      secondary: { intro: "Want it back?", label: "Start the Studio plan again", url: STUDIO_URL },
+      secondary: isOnSale ? { intro: "Want it back?", label: "Start the Studio plan again", url: STUDIO_URL } : null,
     },
   };
 }
@@ -90,7 +90,7 @@ async function sendNews(env: Env, studioId: number, now: number): Promise<boolea
 }
 
 async function newsEmail(env: Env, studio: RunningStudio | EndedStudio, now: number): Promise<StudioEmail> {
-  if (!isRunning(studio)) return endedEmail(studio, await findStudioEvents(env, studio.id, now));
+  if (!isRunning(studio)) return endedEmail(studio, await findStudioEvents(env, studio.id, now), isStudioOn(env));
   if (studio.state === "late") return lateEmail(studio);
   return startedEmail(studio, (await findRefundableMonth(env, studio.email, now)) !== null);
 }

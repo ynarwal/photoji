@@ -22,6 +22,7 @@ export type StudioPageProps = {
   hadRefund: boolean;
   isConfirming: boolean;
   isRefunded: boolean;
+  isOnSale: boolean;
 };
 
 export function studioPage(props: StudioPageProps): Promise<Response> {
@@ -156,15 +157,16 @@ function Confirming() {
   );
 }
 
-function PlanNow({ studio, events, refundable, isConfirming, ...offer }: StudioPageProps) {
+function PlanNow({ studio, events, refundable, isConfirming, isOnSale, ...offer }: StudioPageProps) {
   if (studio && isRunning(studio)) return <RunningCard plan={studio} refundable={refundable} />;
   const hasEnded = studio !== null && studio.state !== "none";
+  const isClosing = studio?.state === "stopping";
   return (
     <>
       {isConfirming ? <Confirming /> : null}
       {hasEnded ? <EndedCard plan={studio} events={events} /> : null}
-      {studio?.state === "stopping" ? <p id="studio-closing">Stripe is still closing your old plan. You can start a new one in a few minutes.</p> : null}
-      {isConfirming || studio?.state === "stopping" ? null : <Offer {...offer} />}
+      {isOnSale && isClosing ? <p id="studio-closing">Stripe is still closing your old plan. You can start a new one in a few minutes.</p> : null}
+      {isOnSale && !isConfirming && !isClosing ? <Offer {...offer} /> : null}
     </>
   );
 }
