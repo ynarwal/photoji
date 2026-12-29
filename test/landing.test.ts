@@ -111,6 +111,13 @@ describe("the pictures on the home page", () => {
     expect(section("gallery")).toMatch(/<p class="visually-hidden">Three phones, as an example\. .*There you are\. You’re in 9 photos\.<\/p>/);
   });
 
+  it("load after the text, so the headline never waits for them", () => {
+    const images = [...page.matchAll(/<img [^>]*>/g)].map(([image]) => image);
+    expect(images).toHaveLength(4);
+    for (const image of images) expect(image).toContain('loading="lazy"');
+    expect(page.match(/<link rel="preload"[^>]*>/g)?.map((link) => tag(link, /href="([^"]+)"/))).toEqual(["/fonts/bricolage-grotesque-700.woff2", "/fonts/albert-sans-variable.woff2"]);
+  });
+
   it("show the finished loops without a script or with reduced motion", () => {
     expect(page).not.toMatch(/<[^>]+class="[^"]*\blooking\b/);
     expect(page).toContain('matchMedia("(prefers-reduced-motion: reduce)").matches');

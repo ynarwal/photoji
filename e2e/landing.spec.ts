@@ -196,7 +196,7 @@ for (const width of [320, 360, 375, 900, 1280]) {
         expect(link.lines, `${link.name} on ${path}`).toBe(1);
         expect(link.height, `${link.name} on ${path}`).toBeGreaterThanOrEqual(44);
         const next = links[i + 1];
-        if (next) expect(next.left - link.right, `space after ${link.name} on ${path}`).toBeGreaterThanOrEqual(4);
+        if (next) expect(next.left - link.right, `space after ${link.name} on ${path}`).toBeGreaterThanOrEqual(8);
       });
       const pageEdge = await page.locator(".landing .band").evaluate((band) => band.getBoundingClientRect().right - parseFloat(getComputedStyle(band).paddingRight));
       expect(Math.abs((links.at(-1)?.wordsEnd ?? 0) - pageEdge), `where the last link's words end on ${path}`).toBeLessThan(1);

@@ -28,7 +28,8 @@ function drawRow(place: typeof HER_ROW, row: number): string {
     const stance = { x, y: y + (random() - 0.5) * height * 0.12, height, turn: (random() - 0.5) * 2 };
     return drawPerson(inShade(someone(SEED * 1000 + row * 101 + seat), light), stance);
   });
-  const shadow = `<path fill="${grey(28)}" d="M0 ${Math.round(y + height * 0.62)}h${CROWD.width}v${CROWD.height}H0z"/>`;
+  const isBackRow = row === 0;
+  const shadow = isBackRow ? "" : `<path fill="${grey(28)}" d="M0 ${Math.round(y + height * 0.62)}h${CROWD.width}v${CROWD.height}H0z"/>`;
   return shadow + people.join("");
 }
 

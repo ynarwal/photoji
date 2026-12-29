@@ -9,14 +9,14 @@ const GROUNDS_CSS = `
 
 const FRAME_CSS = `
 :is(.landing, .info) .brand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-md); min-height: 72px; }
-.brand nav { display: flex; gap: clamp(4px, 1vw, 12px); margin-right: -10px; }
+.brand nav { display: flex; gap: clamp(8px, 1vw, 12px); margin-right: -10px; }
 .brand nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: var(--radius-pill); color: var(--fg); font: 600 17px/1 var(--font); text-decoration: none; white-space: nowrap; }
 .brand nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 @media (hover: hover) { .brand nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; } }
 .brand nav a:focus-visible { outline: 2px solid var(--fg); outline-offset: 0; }
 :is(.landing, .info) :is(.brand, footer) .wordmark { font-size: 21px; }
 @media (max-width: 760px) { .brand .how-link { display: none; } }
-@media (max-width: 350px) { .brand nav { margin-right: -6px; } .brand nav a { padding: 0 6px; } }
+@media (max-width: 350px) { .brand nav { margin-right: -5px; } .brand nav a { padding: 0 5px; } }
 :is(.landing, .info) > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-xl); padding: 40px var(--pad) calc(40px + env(safe-area-inset-bottom)); }
 :is(.landing, .info) > footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
 :is(.landing, .info) > footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 500 16px/1 var(--font); text-decoration: none; }

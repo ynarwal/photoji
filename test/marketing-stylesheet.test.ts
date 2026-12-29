@@ -5,6 +5,8 @@ import { MARKETING_CSS, MARKETING_STYLESHEET_URL } from "../src/pages/stylesheet
 import { TOKENS_CSS } from "../src/pages/tokens";
 import { largeEvent } from "./large-event";
 
+const MOST_SHARED_CSS = 108_000;
+
 async function stylesheetsOf(path: string, cookie = ""): Promise<string[]> {
   const response = await exports.default.fetch(`http://localhost:8787${path}`, { headers: { cookie } });
   const page = await response.text();
@@ -23,6 +25,7 @@ it("doesn't make guests or hosts wait for the marketing rules", async () => {
   expect(servedStylesheet().css).not.toContain(".landing");
   expect(servedStylesheet().css).not.toContain(".on-yellow {");
   expect(MARKETING_CSS).toContain(".on-yellow {");
+  expect(servedStylesheet().css.length).toBeLessThan(MOST_SHARED_CSS);
 });
 
 function luminance(hex: string): number {

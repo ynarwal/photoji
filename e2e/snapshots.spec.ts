@@ -54,6 +54,7 @@ for (const [size, viewport] of Object.entries(HOME_WIDTHS)) {
       const height = (await section.boundingBox())?.height ?? 0;
       expect(height, `${name} must fit the screen to be shot steadily`).toBeLessThanOrEqual(viewport.height);
       await section.scrollIntoViewIfNeeded();
+      await page.waitForLoadState("networkidle");
       await expect.poll(() => section.locator("img").evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete))).toBe(true);
       await expect(section).toHaveScreenshot(`home-${name}-${size}.png`, { animations: "disabled", maxDiffPixelRatio: 0.002 });
     }

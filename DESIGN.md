@@ -102,13 +102,13 @@ The app's tokens are plain hex: dark values on `:root`, light ones under `prefer
 | Role | Font | Size |
 | --- | --- | --- |
 | Home headline | Bricolage 700 | as wide as the page, or 40% of a short screen's height, line height 0.84. Three lines on phones |
-| Section headline, page title | Bricolage 700 | `clamp(42px, 6.4vw, 108px)`, line height 0.93 |
-| Small heading, step | Bricolage 700 | 26px, line height 1.1 |
+| Section headline, page title | Bricolage 700 | `clamp(42px, 6.4vw, 108px)`, line height 0.93. Smaller where the words are many, as on `/organisers`, `/feedback` and `/privacy` |
+| Small heading, step, question | Bricolage 700 | 24 to 26px, line height 1.1 |
 | Pitch | Albert Sans 500 | 18 to 24px |
-| Body | Albert Sans 400 | 17 to 19px on our own pages, 15px in the app |
+| Body | Albert Sans 400 | 18px on our own pages, 15px in the app and on `/privacy` and `/terms` |
 | Button | Albert Sans 600 | 18px on our own pages, 15px in the app |
 
-Headlines are one short sentence, or two that answer each other, in sentence case with a full stop. Letters are set tight, down to -0.04em and no further. Nothing is set in uppercase, and no small label sits above a heading.
+Headlines are one short sentence, or two that answer each other, in sentence case. A full sentence ends with its full stop or question mark. Letters are set tight, down to -0.04em and no further. Nothing is set in uppercase, and no small label sits above a heading.
 
 The headline is real text in the page and paints first. Its font is preloaded. Until it arrives, Arial Bold stands in, stretched to the same width, so nothing below it moves (`BRICOLAGE_FALLBACK_FACE` in `src/fonts.ts`). Only pages with a Bricolage headline preload it.
 
@@ -116,7 +116,7 @@ The headline is real text in the page and paints first. Its font is preloaded. U
 
 The loop means **found you**. It is one uneven stroke, as if drawn with a marker, and it doesn't quite close.
 
-- It goes around a face that was found: in the crowd, on the contact sheet, on a guest's phone. It is also the "o" in the wordmark and the whole of the app icon.
+- It goes around a face that was found, in the crowd or on a guest's phone, or around a photo she was found in, on the contact sheet. It is also the "o" in the wordmark and the whole of the app icon.
 - Never use it to decorate, underline a word, mark a button or draw the eye. If nobody was found, there is no loop.
 - It sits around the head, not on it, with a little room, and it leans a different way each time.
 - It is yellow on black and on a photo, and ink on yellow and white.
@@ -124,13 +124,13 @@ The loop means **found you**. It is one uneven stroke, as if drawn with a marker
 
 ## The drawings
 
-The crowd, the contact sheet and the selfie are SVG drawn by our code, in greys, with the same person in all three. No picture of a real person is used, and none looks like it claims to be a customer's photo. `src/drawn/files.ts` serves each at an address that changes when the drawing does. The browser draws them after the text, off the main thread, and they need no script.
+The crowd, the contact sheet and the selfie are SVG drawn by our code, in greys, with the same person in all three. No picture of a real person is used, and none looks like it claims to be a customer's photo. `src/drawn/files.ts` serves each at an address that changes when the drawing does. They load after the text (`loading="lazy"`, on the first screen too), so the headline never waits for them, and they need no script.
 
-On the contact sheet the frames without her are dimmed, and hers are bright and circled. The headline's numbers are an example, and the page says so beside the sheet.
+On the contact sheet the frames without her are dimmed, and hers are bright and circled. The headline's numbers are an example, and the page says so under the sheet.
 
 ## Wordmark and icon
 
-The name is "photoji" in lowercase Bricolage Grotesque, and the loop is its first "o". The letter itself is still in the text, so the name is read out, copied and found like any word. It is readable from 16px. On our own pages it is 21px.
+The name is "photoji" in lowercase Bricolage Grotesque, and the loop is its first "o". The letter itself is still in the text, so the name is read out, copied and found like any word. It takes its size from the text around it and is drawn at 1.45 times that. A 17px header, as on sign-in, draws it at about 25px, and our own pages, set at 21px, at about 30px. It stays readable down to 16px as drawn.
 
 The app icon is the loop in ink on a yellow square. Keep the loop inside the middle 80%, because phones crop the icon to their own shape, and never round the square's corners.
 
@@ -148,11 +148,11 @@ Every page works from 320px wide without scrolling sideways, and at twice the te
 
 ## Components
 
-- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent, one per section. In the app it is still 44px tall with 3px corners.
+- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent. A section has one, except where someone chooses between the two plans. In the app it is still 44px tall with 3px corners.
 - **Second link:** underlined text in the ground's ink, with a 44px tap target.
 - **Header:** the wordmark, How it works, Pricing, and "Sign in" or "Your events". How it works goes away on phones.
 - **Footer:** on black, with every other link.
-- **Plan:** two blocks side by side, the free one with an outline and the paid one in black, with the price in Bricolage. Prices always come from `src/features/plans/prices.ts`.
+- **Plan:** two columns, each under a 3px ink rule: the price in Bricolage, one or two sentences and a button. The free one's button is ink and the paid one's is yellow, which is the only thing that sets them apart. Prices always come from `src/features/plans/prices.ts`.
 - **Phone:** a black rounded frame around a drawn screen. What it shows must exist in the app, in the app's words.
 - **Focus:** a ring in the ground's ink, at least 2px wide, on every control.
 - **Tap targets** are at least 44 by 44px. Inputs are at least 16px, so iPhones don't zoom in.

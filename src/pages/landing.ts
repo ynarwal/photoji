@@ -11,7 +11,8 @@ import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar, siteFooter } from "./site-frame";
 import { marketingStylesheetLinks } from "./stylesheet";
 
-const crowdPhoto = () => `<img src="${drawingUrl("crowd")}" alt="" width="${CROWD.width}" height="${CROWD.height}" decoding="async">`;
+const LOADS_AFTER_TEXT = `loading="lazy" decoding="async"`;
+const crowdPhoto = () => `<img src="${drawingUrl("crowd")}" alt="" width="${CROWD.width}" height="${CROWD.height}" ${LOADS_AFTER_TEXT}>`;
 const foundInCrowd = () => `<div class="crowd" aria-hidden="true">${crowdPhoto()}${loopMark({ on: CROWD, around: aroundFace(HER_PLACE), thickness: 9 })}</div>`;
 
 function photo(index: number): string {
@@ -59,7 +60,7 @@ const FOUND_PHOTOS = `<i class="photo in-crowd"></i>${[7, 16, 25, 34].map(photo)
 function phones(): string {
   return `<div class="phones"><p class="visually-hidden">${GALLERY.picture}</p>
 <div class="phone" aria-hidden="true"><div class="screen find">${STUDIO}<p class="big">Find your photos</p>${foundInCrowd()}<p class="hint">Your selfie never leaves your phone.</p><p class="key">Take a selfie</p><p class="quiet">See all photos</p></div></div>
-<div class="phone" aria-hidden="true"><div class="screen selfie"><img src="${drawingUrl("selfie")}" alt="" width="${SELFIE.width}" height="${SELFIE.height}" loading="lazy" decoding="async">${loopMark({ on: SELFIE, around: aroundFace(SELFIE_FACE), thickness: 7, shape: 2 })}<p class="big">Looking for you…</p></div></div>
+<div class="phone" aria-hidden="true"><div class="screen selfie"><img src="${drawingUrl("selfie")}" alt="" width="${SELFIE.width}" height="${SELFIE.height}" ${LOADS_AFTER_TEXT}>${loopMark({ on: SELFIE, around: aroundFace(SELFIE_FACE), thickness: 7, shape: 2 })}<p class="big">Looking for you…</p></div></div>
 <div class="phone" aria-hidden="true"><div class="screen found">${STUDIO}<p class="big">There you are.</p><p class="hint">You’re in 9 photos</p><div class="mine">${FOUND_PHOTOS}</div><p class="key">Download all 9</p></div></div>
 </div>`;
 }
