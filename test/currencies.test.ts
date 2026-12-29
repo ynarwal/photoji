@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
+import { STUDIO_GB } from "../src/core/studio-room";
 import { PACK_COUNTS, PACK_DISCOUNTS, packCost } from "../src/features/plans/packs";
 import { FREE_PHOTOS, PAID_PHOTOS } from "../src/features/plans/plan";
-import { CURRENCIES, currencyFor, EVENT_PRICES, eventPrice, parseCurrency, price, REFUND_DAYS } from "../src/features/plans/prices";
+import { CURRENCIES, currencyFor, EVENT_PRICES, eventPrice, parseCurrency, price, REFUND_DAYS, REFUND_NOTICE_DAYS, studioPrice } from "../src/features/plans/prices";
+import { GRACE_DAYS } from "../src/features/plans/studio/state";
 
 const PRODUCT = Object.values(import.meta.glob<string>("../PRODUCT.md", { query: "?raw", import: "default", eager: true }))[0]!;
 
@@ -42,6 +44,16 @@ describe("PRODUCT.md", () => {
     expect(PRODUCT).toContain(`- Free: up to ${FREE_PHOTOS} photos, kept for ${FREE_KEPT_DAYS} days.`);
     expect(PRODUCT).toContain(`- Paid: ${usd}, ${gbp}, ${eur} or ${aud} for each event, up to ${PAID_PHOTOS.toLocaleString("en")} photos, kept for ${PAID_KEPT_DAYS} days.`);
     expect(PRODUCT).toContain(`A paid event is refunded in full within ${REFUND_DAYS} days`);
+  });
+
+  it("has the Studio plan's price, storage and days", () => {
+    const [usd, gbp, eur, aud] = CURRENCIES.map(studioPrice);
+    expect(PRODUCT).toContain(`the Studio plan instead: ${usd}, ${gbp}, ${eur} or ${aud} a month, with no yearly price.`);
+    expect(PRODUCT).toContain(`room for ${PAID_PHOTOS.toLocaleString("en")} photos and ${PAID_KEPT_DAYS} days`);
+    expect(PRODUCT).toContain(`The plan holds ${STUDIO_GB} GB, counting only the original photos`);
+    expect(PRODUCT).toContain(`After a failed payment everything works for ${GRACE_DAYS} days`);
+    expect(PRODUCT).toContain(`The first monthly payment is refunded in full within ${REFUND_DAYS} days, once for each photographer`);
+    expect(PRODUCT).toContain(`It leaves at least ${REFUND_NOTICE_DAYS} days to download the photos, unless the event had less than that left while paid.`);
   });
 
   it("has the pack's counts and discounts", () => {

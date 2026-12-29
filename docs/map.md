@@ -58,7 +58,8 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-email/queries.ts`: who those emails go to.
 - `src/core/zip-format.ts`: the bytes of a store-only zip and its exact length, for the server and for a zip made in the browser.
 - `src/core/zip.ts`: streaming a zip file and describing its size.
-- `src/core/photos.ts`: file extensions and download file names for photos, `PHOTO_TABLES`, the tables whose rows go when a photo is deleted, and `roomTakenSql`, how many photos an event holds with those on their way.
+- `src/core/photos.ts`: file extensions and download file names for photos, `PHOTO_TABLES`, the tables whose rows go when a photo is deleted, `roomTakenSql`, how many photos an event holds with those on their way, and `studioBytesSql`, how many bytes a Studio plan holds.
+- `src/core/studio-room.ts`: how much a Studio plan holds, and what its photographer reads when that is full.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
 - `src/core/counted-photos.ts`: a number of photos in words, for both the server and the browser.
 - `src/core/client-scripts.ts`: the hashed URL of each built browser script.
@@ -293,8 +294,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/pack-picker-styles.ts`: the picker's styles, including the rules that show the price of the checked count without a script.
 - `src/features/plans/packs-styles.ts`: that page's styles.
 - `src/features/plans/checkout-form.ts`: what every payment form shares: reading it, its currency and the way to Checkout.
-- `src/features/plans/queries.ts`: recording a Stripe payment while marking its event paid, keeping what a refund needs and moving the event back to free, with a free event's expiry, when its payment is refunded in full, keeping the Stripe payment behind each pack and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits.
-- `src/features/plans/refund-email.ts`: the one email to a host whose event went back to free, with the day its photos go and how to keep them.
+- `src/features/plans/queries.ts`: recording a Stripe payment while marking its event paid, keeping what a refund needs and moving the event back to free or to its Studio plan, with the expiry that goes with it, when its payment is refunded in full, keeping the Stripe payment behind each pack and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits.
+- `src/features/plans/refund-email.ts`: the one email to a host whose event was refunded, back to free or to a Studio plan, with the day its photos go and how to keep them.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
 - `src/features/plans/event-refunds/queries.ts`: finding the payment a host can still refund for an event, within 14 days.
 - `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, the host's unused prepaid events, whether the event's payment can still be refunded, and when the event would expire after that.
@@ -307,10 +308,14 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/studio/stripe.ts`: finding the subscription a Stripe message is about, reading that subscription, its payment and its Checkout page from Stripe, cancelling it, and opening Checkout and Stripe's customer portal.
 - `src/features/plans/studio/sync.ts`: bringing a studio in line with Stripe after a message, a refund or on the five-minute job, giving back a second subscription, and opening one payment page for each host at a time.
 - `src/features/plans/studio/queries.ts`: the D1 rows for studios, their open payment pages and their payments, moving a host's free events to the plan, and claiming the plan's emails.
-- `src/features/plans/studio/routes.ts`: the Studio plan's page, and starting, managing and refunding the plan, all 404 until it is on sale.
+- `src/features/plans/studio/routes.ts`: the Studio plan's page, and starting, managing and refunding the plan. Until it is on sale, all but starting one open only for a host who has had the plan.
 - `src/features/plans/studio/page.tsx`: the Studio plan's page: the offer, the plan as it stands, or when each event is deleted once it has ended.
 - `src/features/plans/studio/styles.ts`: that page's styles.
 - `src/features/plans/studio/emails.ts`: the emails to a host whose Studio plan has started, has a failed payment or has ended.
+- `src/features/plans/studio/storage/usage.ts`: how full a Studio plan is, in GB, and which storage email is due.
+- `src/features/plans/studio/storage/bar.tsx`: the bar that shows it on the plan's page and the event list, with how to make room.
+- `src/features/plans/studio/storage/emails.ts`: the emails at 80% and when the plan is full.
+- `src/features/plans/studio/storage/queries.ts`: the D1 rows for how much each studio holds, the nightly recount of its events, and which storage email went out last.
 - `src/features/plans/client/pack-picker.ts`: moves the picker's count with a slider, plus and minus buttons and the discounts, and reads the new price aloud.
 - `src/features/plans/client/_pack-picker.ts`: where a step lands, which discount a count reaches and how the slider reads aloud.
 - `src/features/plans/client/payment-confirming.ts`: after Checkout, checks every few seconds whether Stripe has confirmed the payment, reloads the host event page or the packs page when it has, and asks the host to reload after two minutes.
@@ -484,6 +489,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending and deleting, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
 - `src/features/expiry/routes.ts`: extending or deleting an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails, sent in capped batches that the five-minute job finishes, and a few more tries within the hour for a warning that failed.
+- `src/features/expiry/warning.ts`: what the email before an event expires says a host can still do: extend it, upgrade it, buy it or only download it.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
 - `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
@@ -505,14 +511,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/tokens.ts`: every colour, font, corner, spacing and timing, as custom properties.
 - `src/pages/nearby-scripts.tsx`: the script that loads a section's own script when it comes near the screen, and hides its controls when it can't.
 - `src/pages/table-sign.ts`: the sign with an event's name and QR code, and its styles.
-- `src/pages/price-plans.ts`: the free and paid plans side by side, on the home page and `/pricing`.
-- `src/pages/organisers.tsx`: the `/organisers` page, for people who hire photographers: who does what, privacy, their own name on it and event packs.
+- `src/pages/price-plans.ts`: the free and paid plans side by side, with the Studio plan while it is on sale, on the home page and `/pricing`.
+- `src/pages/studio-copy.ts`: what the home page, `/pricing` and `/organisers` say about the Studio plan while it is on sale.
+- `src/pages/organisers.tsx`: the `/organisers` page, for people who hire photographers: who does what, privacy, their own name on it, and event packs or the Studio plan.
 - `src/pages/found-crowd.tsx`: that page's picture: one crowd, and five phones that have each found a different person in it.
 - `src/pages/organisers-copy.ts`: that page's words, title and description.
 - `src/pages/organisers-styles.ts`: that page's styles.
 - `src/pages/company-demo.tsx`: three made-up organisers' names and colours to try, and the phone that wears the chosen one.
 - `src/pages/landing-copy.ts`: the home page's words, title and description.
-- `src/pages/pricing.ts`: the `/pricing` page: the free and paid plans with the price in the visitor's currency, what's included, packs and the pricing questions.
+- `src/pages/pricing.ts`: the `/pricing` page: the free and paid plans with the price in the visitor's currency, what's included, packs or the Studio plan, and the pricing questions.
 - `src/pages/pricing-copy.ts`: the `/pricing` page's words.
 - `src/pages/pricing-styles.ts`: the `/pricing` page's styles.
 - `src/pages/landing-styles.ts`: the home page's styles.

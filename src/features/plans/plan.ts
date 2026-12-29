@@ -1,4 +1,4 @@
-import type { Plan } from "../../core/event";
+import { isStudioOver, type Plan, type StudioColumns } from "../../core/event";
 
 export const FREE_PHOTOS = 200;
 export const PAID_PHOTOS = 5_000;
@@ -41,6 +41,11 @@ export function canUpgrade(plan: Plan): boolean {
   return PLANS[plan] === "free";
 }
 
+// An event whose Studio plan has ended can be bought on its own.
+export function canBuy(event: StudioColumns): boolean {
+  return canUpgrade(event.plan) || isStudioOver(event);
+}
+
 // Null for events made before pricing, which have no plan.
 export function planName(plan: Plan): string | null {
   const kind = PLANS[plan];
@@ -57,12 +62,12 @@ export type CheckoutReturn = "confirming" | "upgraded" | "prepaid" | "refunded";
 
 // What to tell a host coming back from Checkout. Stripe usually confirms before sending them back.
 // A delayed payment, such as a bank debit, can take days.
-export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutReturn | null {
+export function checkoutReturn(plan: Plan, params: URLSearchParams, isStudioRunning = false): CheckoutReturn | null {
   const isPaid = PLANS[plan] === "paid";
   if (params.has("refunded") && !isPaid) return "refunded";
   const returned = params.get("checkout");
   if (returned === "prepaid" && isPaid) return "prepaid";
-  if (returned !== "done" || PLANS[plan] === "studio") return null;
+  if (returned !== "done" || isStudioRunning) return null;
   return isPaid ? "upgraded" : "confirming";
 }
 

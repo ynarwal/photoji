@@ -51,7 +51,8 @@ import { siteAddressFor } from "./core/redirect-domain";
 import { companyFor, companyLook, errorLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { startPageReads } from "./features/event-page";
-import { currencyFor } from "./features/plans";
+import { currencyFor, hasSubscription, isStudioOn } from "./features/plans";
+import type { CompanySite } from "./core/queries";
 import { FEATURES } from "./features";
 import type { AppEnv } from "./core/feature";
 import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
@@ -214,18 +215,29 @@ app.get("/sitemap.xml", (c) => {
 async function isSignedIn(request: Request, env: Env): Promise<boolean> {
   return (await sessionEmail(request, env)) !== null;
 }
-app.get("/privacy", async (c) => privacyPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
-app.get("/terms", async (c) => termsPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
+async function readerOf(request: Request, env: Env): Promise<{ company: CompanySite | null; isHost: boolean; hasStudioPlan: boolean }> {
+  const [company, email] = await Promise.all([companyFor(request, env), sessionEmail(request, env)]);
+  const hasStudioPlan = isStudioOn(env) || (email !== null && (await hasSubscription(env, email)));
+  return { company, isHost: email !== null, hasStudioPlan };
+}
+app.get("/privacy", async (c) => {
+  const { company, isHost, hasStudioPlan } = await readerOf(c.req.raw, c.env);
+  return privacyPage(company, isHost, hasStudioPlan);
+});
+app.get("/terms", async (c) => {
+  const { company, isHost, hasStudioPlan } = await readerOf(c.req.raw, c.env);
+  return termsPage(company, isHost, hasStudioPlan, !isStudioOn(c.env));
+});
 app.all("/", async (c) => {
   const isHost = await isSignedIn(c.req.raw, c.env);
-  return html(landingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
+  return html(landingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw)), isStudioOn(c.env)));
 });
 for (const path of OCCASION_PATHS) app.get(path, (c) => c.redirect("/", 301));
 app.get("/pricing", async (c) => {
   const isHost = await isSignedIn(c.req.raw, c.env);
-  return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
+  return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw)), isStudioOn(c.env)));
 });
-app.get("/organisers", async (c) => organisersPage({ currency: currencyFor(requestCountry(c.req.raw)), isHost: await isSignedIn(c.req.raw, c.env) }));
+app.get("/organisers", async (c) => organisersPage({ currency: currencyFor(requestCountry(c.req.raw)), isHost: await isSignedIn(c.req.raw, c.env), isStudioSold: isStudioOn(c.env) }));
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);
 }

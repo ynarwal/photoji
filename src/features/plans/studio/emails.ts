@@ -1,15 +1,15 @@
 import { emailBody, sendEmail, type EmailContent, type EmailKind } from "../../../core/email";
 import { formatCount, formatEventDate, SHARE_ORIGIN } from "../../../core/html";
 import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../../core/kept-days";
+import { STUDIO_GB } from "../../../core/studio-room";
 import { expiryDate } from "../../expiry";
 import { PAID_PHOTOS } from "../plan";
 import { REFUND_DAYS } from "../prices";
-import { STUDIO_PATH } from "./flag";
+import { isStudioOn, STUDIO_PATH } from "./flag";
 import { claimNews, findRefundableMonth, findStudio, findStudioEvents, releaseNews, type StudioEvent } from "./queries";
 import { isRunning, type EndedStudio, type RunningStudio, type WhyEnded } from "./state";
 
-const MOST_LISTED = 20;
-const STUDIO_URL = `${SHARE_ORIGIN}${STUDIO_PATH}`;
+const STUDIO_URL = `${SHARE_ORIGIN}/login?next=${encodeURIComponent(STUDIO_PATH)}`;
 
 type StudioEmail = { kind: EmailKind; subject: string; content: EmailContent };
 
@@ -25,7 +25,7 @@ function startedEmail({ paidUntil }: RunningStudio, isRefundable: boolean): Stud
     content: {
       preheader: `Every event you make has room for ${formatCount(PAID_PHOTOS)} photos`,
       paragraphs: [
-        `Thanks, your Studio plan has started. Every new event you make has room for ${formatCount(PAID_PHOTOS)} photos, every paid feature, and is kept for ${PAID_KEPT_DAYS} days after its last day. You can keep an event longer as often as you like.`,
+        `Thanks, your Studio plan has started. Every new event you make has room for ${formatCount(PAID_PHOTOS)} photos, every paid feature, and is kept for ${PAID_KEPT_DAYS} days after its last day. You can keep an event longer as often as you like. All your events together have room for ${STUDIO_GB} GB of original photos.`,
         "The free events you already had are on the plan now too. Events you paid for on their own stay as they were.",
         `Your next payment is on ${dayOf(paidUntil)}. You can cancel at any time.${refund}`,
       ],
@@ -44,7 +44,7 @@ function lateEmail({ worksUntil }: RunningStudio): StudioEmail {
       paragraphs: [
         "We couldn’t take this month’s payment for your Studio plan. This often happens when a card has expired or been replaced.",
         `Nothing has changed yet. Your events keep working until ${stopDay}.`,
-        `If the payment hasn’t gone through by then, your plan ends. Your events then take no new photos, and are deleted on their usual date, or ${FREE_KEPT_DAYS} days after the plan ends if that is later.`,
+        `If the payment hasn’t gone through by then, your plan ends. Your events then take no new photos, and are deleted on their usual date, or ${FREE_KEPT_DAYS} days after the plan ends if that is later. Any days you added by extending an event end with the plan.`,
       ],
       button: { label: "Update your card", url: STUDIO_URL },
     },
@@ -58,16 +58,14 @@ const ENDED: Record<WhyEnded, { subject: string; words: string }> = {
 };
 
 function eventLines(events: StudioEvent[]): string[] {
-  const listed = events.slice(0, MOST_LISTED).map((event) => `${event.name}: ${dayOf(event.expires_at)}`);
-  const unlisted = events.length - listed.length;
-  return unlisted > 0 ? [...listed, `And ${unlisted} more, each with its date on its own page.`] : listed;
+  return events.map((event) => `${event.name}: ${dayOf(event.expires_at)}`);
 }
 
-function endedEmail({ whyEnded }: EndedStudio, events: StudioEvent[]): StudioEmail {
+function endedEmail({ whyEnded }: EndedStudio, events: StudioEvent[], isOnSale: boolean): StudioEmail {
   const { subject, words } = ENDED[whyEnded];
   const whatHappens = [
     "Your events take no new photos now. Guests can still see and download the photos that are there.",
-    "Each event and all its photos are deleted for good on the date below. Download everything you want to keep before then.",
+    "Each event and all its photos are deleted for good on the date below. Any days you added by extending an event ended with the plan. Download everything you want to keep before then.",
     ...eventLines(events),
   ];
   return {
@@ -77,7 +75,7 @@ function endedEmail({ whyEnded }: EndedStudio, events: StudioEvent[]): StudioEma
       preheader: events.length > 0 ? "See when each of your events is deleted" : words,
       paragraphs: [words, ...(events.length > 0 ? whatHappens : [])],
       button: { label: "Open your events", url: `${SHARE_ORIGIN}/host` },
-      secondary: { intro: "Want it back?", label: "Start the Studio plan again", url: STUDIO_URL },
+      secondary: isOnSale ? { intro: "Want it back?", label: "Start the Studio plan again", url: STUDIO_URL } : null,
     },
   };
 }
@@ -90,7 +88,7 @@ async function sendNews(env: Env, studioId: number, now: number): Promise<boolea
 }
 
 async function newsEmail(env: Env, studio: RunningStudio | EndedStudio, now: number): Promise<StudioEmail> {
-  if (!isRunning(studio)) return endedEmail(studio, await findStudioEvents(env, studio.id, now));
+  if (!isRunning(studio)) return endedEmail(studio, await findStudioEvents(env, studio.id, now), isStudioOn(env));
   if (studio.state === "late") return lateEmail(studio);
   return startedEmail(studio, (await findRefundableMonth(env, studio.email, now)) !== null);
 }

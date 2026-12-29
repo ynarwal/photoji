@@ -1,3 +1,4 @@
+import { STUDIO_FULL } from "../../../core/studio-room";
 import { serverWords } from "./_server-words";
 
 export type SendFailure =
@@ -16,8 +17,8 @@ const MIN_ELAPSED_SECONDS = 0.001;
 export const LINK_GONE: SendFailure = { kind: "shut-out", message: "This link no longer works. Reload the page, or ask the host for the new link." };
 const PASSWORD_CHANGED: SendFailure = { kind: "shut-out", message: "This event now needs its password. Reload the page to enter it." };
 
-// How the server's refusal for an event with no room left begins (fullEventMessage in features/plans).
-const EVENT_FULL_WORDS = "This event is full";
+// How the server's refusals for an event with no room left begin (fullEventMessage and studioFullMessage in features/plans).
+const FULL_WORDS = ["This event is full", STUDIO_FULL];
 // And the refusals before the event starts (core/event-start.ts).
 const NOT_STARTED_WORDS = "This event hasn’t started";
 
@@ -38,8 +39,8 @@ export function responseOutcome(status: number, responseText: string): SendOutco
   const words = serverWords(responseText);
   const isLinkGone = status === 404 && words === null && responseText !== "";
   if (isLinkGone) return LINK_GONE;
-  const isEventFull = status === 403 && words !== null && words.startsWith(EVENT_FULL_WORDS);
-  if (isEventFull) return { kind: "full", message: words };
+  const isFull = status === 403 && words !== null && FULL_WORDS.some((opening) => words.startsWith(opening));
+  if (isFull) return { kind: "full", message: words };
   const isNotStarted = status === 403 && words !== null && words.startsWith(NOT_STARTED_WORDS);
   if (isNotStarted) return { kind: "not-started", message: words };
   return { kind: "turned-down", message: words ?? "The server turned it down." };

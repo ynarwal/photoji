@@ -90,6 +90,8 @@ export type EventsRow = {
   face_key_id: string | null;
   counted_last_day: number | null;
   studio_id: number | null;
+  photo_bytes: number | null;
+  copy_bytes: number | null;
 };
 
 export type FaceOptinsRow = {
@@ -247,6 +249,7 @@ export type PaymentRefundsRow = {
   returned_cents: number | null;
   returned_at: number | null;
   refunded_at: number | null;
+  expires_before: number | null;
 };
 
 export type PaymentsRow = {
@@ -278,6 +281,7 @@ export type PendingUploadsRow = {
   original_upload_id: string | null;
   clip_upload_id: string | null;
   room_freed_at: number | null;
+  declared_copy_bytes: number | null;
 };
 
 export type PhotoReportsRow = {
@@ -323,6 +327,7 @@ export type PhotosRow = {
   awaiting_original: number;
   shared_at: number | null;
   duration_ms: number | null;
+  copy_bytes: number | null;
 };
 
 export type PushSubscriptionsRow = {
@@ -404,6 +409,7 @@ export type StudiosRow = {
   end_applied: number;
   check_at: number | null;
   email_until: number | null;
+  storage_told: string;
 };
 
 export type UploadFailuresRow = {

@@ -4,9 +4,9 @@ import { heldBack, isWaitingForRoom, whyStopped } from "../src/features/event-pa
 import { responseOutcome } from "../src/features/event-page/client/_send-photo";
 import { createUploadStatus } from "../src/features/event-page/client/_upload-status";
 import { refuseOverLimit } from "../src/features/photo-files/upload";
-import { fullEventMessage } from "../src/features/plans/limits";
+import { fullEventMessage, studioFullMessage } from "../src/features/plans/limits";
 
-const CHECKS = { recent: { n: 500, eventPhotos: 0 }, album: undefined, copy: undefined };
+const CHECKS = { recent: { n: 500, eventPhotos: 0, studioBytes: 0 }, album: undefined, copy: undefined };
 
 function queue() {
   return [
@@ -46,6 +46,10 @@ describe("what the server's refusal means", () => {
     const message = fullEventMessage("free", true);
     expect(responseOutcome(403, message)).toEqual({ kind: "full", message });
     expect(responseOutcome(403, "Enter your name first.").kind).toBe("turned-down");
+    for (const isHost of [true, false]) {
+      const storage = studioFullMessage(isHost);
+      expect(responseOutcome(403, storage)).toEqual({ kind: "full", message: storage });
+    }
   });
 
   it("reads the server's words for an event that hasn't started", () => {

@@ -765,6 +765,20 @@ describe("the studio plan's pages", () => {
       }
     }
   });
+
+  it("open for the one host with a subscription, and still sell nothing", async () => {
+    await env.DB.prepare("INSERT INTO studios (email, state, customer_id, subscription_id, paid_until, works_until) VALUES ('access-a@example.com', 'active', 'cus_access', 'sub_access', ?1, ?1)").bind(Date.now() + 86_400_000).run();
+    const own = await call("GET", "/host/studio", hostA);
+    expect(own.status).toBe(200);
+    expect(own.text).toContain("You’re on the Studio plan");
+    expect((await call("POST", "/host/studio", hostA)).status).toBe(404);
+    for (const cookie of [undefined, hostB]) {
+      for (const [method, path] of [["GET", "/host/studio"], ["POST", "/host/studio"], ["GET", "/host/studio/manage"], ["POST", "/host/studio/refund"]] as const) {
+        expect((await call(method, path, cookie)).status, `${method} ${path}`).toBe(404);
+      }
+    }
+    await env.DB.prepare("DELETE FROM studios WHERE email = 'access-a@example.com'").run();
+  });
 });
 
 describe("the organisers page", () => {

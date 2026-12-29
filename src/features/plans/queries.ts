@@ -1,20 +1,22 @@
-import { EVENT_SITE_ORIGIN, expiryMovesSql, keptUntilSql, freeAgainExpirySql, freeAgainMovesSql, type EventRow, type Plan } from "../../core/event";
+import { DAY_MS, EVENT_SITE_ORIGIN, expiryMovesSql, keptUntilSql, freeAgainExpirySql, freeAgainMovesSql, type EventRow, type Plan } from "../../core/event";
 import type { PackPurchase, Payment } from "./stripe";
+import { settleStudioEvents } from "../expiry";
 import { parsePlan } from "./plan";
+import { REFUND_NOTICE_DAYS } from "./prices";
 
 // planBefore is the event's plan when Stripe first sent this payment, or null when the event was already gone.
 // isApplied is null once the event and its payment row are deleted.
 // isGivenBack is true once the payment has been refunded.
 export type RecordedPayment = { planBefore: Plan | null; isApplied: boolean | null; isGivenBack: boolean };
 
-// Marks a free event paid and keeps it as long as a paid event. The condition is SQL that must also hold, where ?1 is the event and ?2 what paid for it.
+// Marks an event paid and keeps it as long as a paid event. The condition is SQL that must also hold, where ?1 is the event and ?2 what paid for it.
 function upgradeStatement(env: Env, eventId: number, paidWith: string | number, condition: string): D1PreparedStatement {
   return env.DB.prepare(
     `UPDATE events SET plan = 'paid',
       expires_at = ${keptUntilSql("'paid'")},
       warned_60_at = CASE WHEN ${expiryMovesSql("'paid'")} THEN NULL ELSE warned_60_at END,
       warned_80_at = CASE WHEN ${expiryMovesSql("'paid'")} THEN NULL ELSE warned_80_at END
-      WHERE id = ?1 AND plan = 'free' AND ${condition}`,
+      WHERE id = ?1 AND plan IN ('free', 'studio') AND ${condition}`,
   ).bind(eventId, paidWith);
 }
 
@@ -23,12 +25,18 @@ const IS_UNREFUNDED_PAYMENT = `EXISTS (SELECT 1 FROM payments JOIN payment_refun
 
 // Records the payment and upgrades the event. A repeated or late webhook changes nothing but its own payment row.
 export async function upgradeEvent(env: Env, { sessionId, paymentIntent, eventId, amount, currency }: Payment): Promise<RecordedPayment> {
+  const now = Date.now();
   const results = await env.DB.batch<Record<string, unknown>>([
-    env.DB.prepare("INSERT OR IGNORE INTO payment_refunds (stripe_session_id, payment_intent, plan_before) VALUES (?1, ?2, (SELECT plan FROM events WHERE id = ?3))").bind(sessionId, paymentIntent, eventId),
+    ...settleStudioEvents(env, now),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO payment_refunds (stripe_session_id, payment_intent, plan_before, expires_before)
+        VALUES (?1, ?2, (SELECT plan FROM events WHERE id = ?3), (SELECT expires_at FROM events WHERE id = ?3 AND plan = 'studio'))`,
+    ).bind(sessionId, paymentIntent, eventId),
     env.DB.prepare(
       `INSERT OR IGNORE INTO payments (stripe_session_id, event_id, plan, amount, currency, applied, created_at)
-        SELECT ?1, id, 'paid', ?2, ?3, plan = 'free' AND NOT EXISTS (SELECT 1 FROM payment_refunds WHERE stripe_session_id = ?1 AND refunded_at IS NOT NULL), ?4 FROM events WHERE id = ?5`,
-    ).bind(sessionId, amount, currency, Date.now(), eventId),
+        SELECT ?1, id, 'paid', ?2, ?3, (plan = 'free' OR plan = 'studio' AND NOT EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?4))
+          AND NOT EXISTS (SELECT 1 FROM payment_refunds WHERE stripe_session_id = ?1 AND refunded_at IS NOT NULL), ?4 FROM events WHERE id = ?5`,
+    ).bind(sessionId, amount, currency, now, eventId),
     upgradeStatement(env, eventId, sessionId, IS_UNREFUNDED_PAYMENT),
     env.DB.prepare(
       `SELECT plan_before, COALESCE(returned_at, refunded_at) AS given_back_at, (SELECT applied FROM payments WHERE payments.stripe_session_id = payment_refunds.stripe_session_id) AS applied
@@ -47,19 +55,21 @@ export async function recordReturn(env: Env, sessionId: string, cents: number): 
   await env.DB.prepare("UPDATE payment_refunds SET returned_cents = ?2, returned_at = ?3 WHERE stripe_session_id = ?1 AND returned_at IS NULL").bind(sessionId, cents, Date.now()).run();
 }
 
-export type RefundedEvent = Pick<EventRow, "id" | "name" | "expires_at" | "site_origin">;
+export const REFUND_NOTICE_MS = REFUND_NOTICE_DAYS * DAY_MS;
+
+export type RefundedEvent = Pick<EventRow, "id" | "name" | "expires_at" | "site_origin"> & { isCovered: boolean };
 
 function parseRefundedEvent(row: Record<string, unknown>): RefundedEvent {
   const { id, name, expires_at, site_origin } = row;
   const hasTypes = typeof id === "number" && typeof name === "string" && typeof expires_at === "number";
   if (!hasTypes) throw new Error("A refunded event has a column of the wrong type");
-  return { id, name, expires_at, site_origin: typeof site_origin === "string" ? site_origin : null };
+  return { id, name, expires_at, site_origin: typeof site_origin === "string" ? site_origin : null, isCovered: row.is_covered === 1 };
 }
 
 // plan-kept means the event has since moved off the plan this payment bought, so the owner decides what it keeps.
 // nothing-to-undo means the refund was seen before, the payment never moved the plan, or the event is gone.
 export type RefundedPayment = { sessionId: string; eventId: number | null } & (
-  | { outcome: "free-again"; from: Plan; event: RefundedEvent }
+  | { outcome: "free-again" | "studio-again"; from: Plan; event: RefundedEvent }
   | { outcome: "moved-back"; from: Plan; to: Plan }
   | { outcome: "plan-kept"; bought: Plan; eventPlan: Plan }
   | { outcome: "nothing-to-undo" }
@@ -67,6 +77,7 @@ export type RefundedPayment = { sessionId: string; eventId: number | null } & (
 
 // Marks an event payment refunded in full and moves its event back to the plan it had before, once. Returns null when the payment wasn't for an event.
 // The event keeps its settings and every photo. Back on free, it expires by freeAgainExpirySql.
+// Back on an ended Studio plan it gets the date it had, a week from now at the soonest, and freeAgainExpirySql at the latest once photos were added.
 export async function refundEventPayment(env: Env, paymentIntent: string): Promise<RefundedPayment | null> {
   const now = Date.now();
   const [found, moved] = await env.DB.batch<Record<string, unknown>>([
@@ -77,14 +88,19 @@ export async function refundEventPayment(env: Env, paymentIntent: string): Promi
     ).bind(paymentIntent),
     env.DB.prepare(
       `UPDATE events SET plan = refund.plan_before,
-          expires_at = CASE WHEN refund.plan_before = 'free' THEN ${freeAgainExpirySql("?2")} ELSE expires_at END,
-          warned_60_at = CASE WHEN refund.plan_before = 'free' AND ${freeAgainMovesSql("?2")} THEN NULL ELSE warned_60_at END,
-          warned_80_at = CASE WHEN refund.plan_before = 'free' AND ${freeAgainMovesSql("?2")} THEN NULL ELSE warned_80_at END
-        FROM (SELECT payments.event_id, payments.plan AS bought, payment_refunds.plan_before FROM payments JOIN payment_refunds USING (stripe_session_id)
+          expires_at = CASE WHEN refund.plan_before = 'free' THEN ${freeAgainExpirySql("?2")}
+            WHEN refund.is_over THEN MIN(expires_at, MAX(refund.expires_before, ?2 + ?3), CASE WHEN refund.has_new_photos THEN ${freeAgainExpirySql("?2")} ELSE expires_at END)
+            ELSE expires_at END,
+          warned_60_at = CASE WHEN refund.is_over OR refund.plan_before = 'free' AND ${freeAgainMovesSql("?2")} THEN NULL ELSE warned_60_at END,
+          warned_80_at = CASE WHEN refund.is_over OR refund.plan_before = 'free' AND ${freeAgainMovesSql("?2")} THEN NULL ELSE warned_80_at END
+        FROM (SELECT payments.event_id, payments.plan AS bought, payment_refunds.plan_before, payment_refunds.expires_before,
+            payment_refunds.plan_before = 'studio' AND NOT EXISTS (SELECT 1 FROM events AS bought JOIN studios ON studios.id = bought.studio_id WHERE bought.id = payments.event_id AND works_until > ?2) AS is_over,
+            EXISTS (SELECT 1 FROM photos WHERE photos.event_id = payments.event_id AND photos.created_at >= payments.created_at) AS has_new_photos
+          FROM payments JOIN payment_refunds USING (stripe_session_id)
           WHERE payment_refunds.payment_intent = ?1 AND payment_refunds.refunded_at IS NULL AND payment_refunds.plan_before IS NOT NULL AND payments.applied = 1) AS refund
         WHERE events.id = refund.event_id AND events.plan = refund.bought
-        RETURNING id, name, expires_at, ${EVENT_SITE_ORIGIN}`,
-    ).bind(paymentIntent, now),
+        RETURNING id, name, expires_at, ${EVENT_SITE_ORIGIN}, EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?2) AS is_covered`,
+    ).bind(paymentIntent, now, REFUND_NOTICE_MS),
     env.DB.prepare("UPDATE payment_refunds SET refunded_at = ?2 WHERE payment_intent = ?1 AND refunded_at IS NULL").bind(paymentIntent, now),
   ]);
   const row = found?.results[0];
@@ -94,6 +110,7 @@ export async function refundEventPayment(env: Env, paymentIntent: string): Promi
   const eventPlan = parsePlan(row.event_plan);
   const planBefore = parsePlan(row.plan_before);
   const movedEvent = moved?.results[0];
+  if (movedEvent && bought && planBefore === "studio") return { ...payment, outcome: "studio-again", from: bought, event: parseRefundedEvent(movedEvent) };
   if (movedEvent && bought && planBefore === "free") return { ...payment, outcome: "free-again", from: bought, event: parseRefundedEvent(movedEvent) };
   if (movedEvent && bought && planBefore) return { ...payment, outcome: "moved-back", from: bought, to: planBefore };
   const isFirstRefundOfAppliedPayment = row.refunded_at === null && row.applied === 1 && row.plan_before !== null;
@@ -172,13 +189,15 @@ export function spendCreditOnEventJustInserted(env: Env, hostEmail: string): D1P
 // without an upgrade. Once the event is paid for nothing is claimed, so a second tap can't spend another.
 export async function spendPackCredit(env: Env, eventId: number, hostEmail: string): Promise<"used-pack" | "none-left"> {
   const usedAt = Date.now();
-  const [claimed] = await env.DB.batch([
+  const settle = settleStudioEvents(env, usedAt);
+  const results = await env.DB.batch([
+    ...settle,
     env.DB.prepare(
       `UPDATE pack_credits SET event_id = ?1, used_at = ?2
         WHERE id = (SELECT id FROM pack_credits WHERE buyer_email = ?3 AND used_at IS NULL ORDER BY id LIMIT 1)
-          AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = 'free')`,
+          AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND (plan = 'free' OR plan = 'studio' AND NOT EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?2)))`,
     ).bind(eventId, usedAt, hostEmail),
     upgradeStatement(env, eventId, usedAt, "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND used_at = ?2)"),
   ]);
-  return (claimed?.meta.changes ?? 0) > 0 ? "used-pack" : "none-left";
+  return (results[settle.length]?.meta.changes ?? 0) > 0 ? "used-pack" : "none-left";
 }

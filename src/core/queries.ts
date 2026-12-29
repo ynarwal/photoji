@@ -13,7 +13,7 @@ const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 declare const OPEN: unique symbol;
 
 // Only this file builds an OpenEvent, so a handler holding one got it through the event link.
-export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; likes_enabled: number; comments_enabled: number; photos_so_far: number | null; plan: Plan; studio_until: number | null; face_key_id: string | null } & Look;
+export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; likes_enabled: number; comments_enabled: number; photos_so_far: number | null; plan: Plan; studio_id: number | null; studio_until: number | null; face_key_id: string | null } & Look;
 
 type OpenEventRow = Omit<OpenEvent, keyof Look> & LookJson;
 
@@ -49,7 +49,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
   // Without a guest id there is no co-uploader to look for.
   const isCoUploader = gid ? "EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?4)" : "0";
   const row = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan, ${EVENT_STUDIO_UNTIL}, face_key_id, ${EVENT_SITE_THEME}, ${EVENT_BRAND}, CASE WHEN event_date > ?6 THEN ${photosUpToSql(TRY_OUT_PHOTOS)} END AS photos_so_far,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan, studio_id, ${EVENT_STUDIO_UNTIL}, face_key_id, ${EVENT_SITE_THEME}, ${EVENT_BRAND}, CASE WHEN event_date > ?6 THEN ${photosUpToSql(TRY_OUT_PHOTOS)} END AS photos_so_far,
        (SELECT site_id FROM site_hostnames WHERE hostname = ?2) AS request_site_id, invite_only AS is_invite_only, password_hash, password_salt, password_version,
        invite_only = 1 AND EXISTS (SELECT 1 FROM invites WHERE event_id = events.id AND token = ?3) AS is_invited,
        (SELECT json_object('approved', approved, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
@@ -225,13 +225,13 @@ export async function isSiteMember(env: Env, siteId: number, email: string): Pro
   return row !== null;
 }
 
-export type HostEventListing = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number; booking_name: string | null; booking_shown: number };
+export type HostEventListing = EventRow & { plan: Plan; studio_until: number | null; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number; booking_name: string | null; booking_shown: number };
 
 const SIGNED_IN = "SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?2";
 
 export async function findHostEvents(env: Env, tokenHash: string): Promise<HostEventListing[]> {
   const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, plan, created_at, booking_name, booking_shown,
+    `SELECT ${EVENT_COLUMNS}, plan, ${EVENT_STUDIO_UNTIL}, created_at, booking_name, booking_shown,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1 AND ${IS_PHOTO_SQL}) AS photo_count,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 0 AND ${IS_PHOTO_SQL}) AS waiting_count,
       COALESCE(

@@ -10,8 +10,10 @@ import { PACKS_CSS } from "./packs-styles";
 import { PAID_PHOTOS } from "./plan";
 import { REFUND_DAYS, type Currency } from "./prices";
 import type { PackCredits } from "./queries";
+import { STUDIO_PATH } from "./studio/flag";
 
 type PacksPageProps = {
+  isSold: boolean;
   email: string;
   currency: Currency;
   start: PackCount;
@@ -107,7 +109,18 @@ function BuyPack({ email, currency, start }: { email: string; currency: Currency
   );
 }
 
-function PacksPage({ email, currency, start, credits, refundable, isReturning, isRefunded }: PacksPageProps) {
+function NoLongerSold() {
+  return (
+    <section class="card" aria-labelledby="pack-title" id="packs-over">
+      <h2 id="pack-title">We no longer sell event packs</h2>
+      <p>The events you’ve already paid for never expire, and work as before.</p>
+      <p>Shooting often? The Studio plan covers every event you make for one price a month.</p>
+      <a href={STUDIO_PATH}>See the Studio plan</a>
+    </section>
+  );
+}
+
+function PacksPage({ isSold, email, currency, start, credits, refundable, isReturning, isRefunded }: PacksPageProps) {
   return (
     <Layout title="Event packs" css={PACKS_CSS} bodyClass="host">
       <AppBar title="Event packs" back={BACK_TO_EVENTS} />
@@ -120,7 +133,7 @@ function PacksPage({ email, currency, start, credits, refundable, isReturning, i
             </p>
           ) : null}
           {credits.total > 0 ? <PrepaidEventsCard credits={credits} refundable={refundable} /> : null}
-          <BuyPack email={email} currency={currency} start={start} />
+          {isSold ? <BuyPack email={email} currency={currency} start={start} /> : <NoLongerSold />}
         </div>
       </HostMain>
     </Layout>

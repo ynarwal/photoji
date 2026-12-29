@@ -183,6 +183,8 @@ function deleteStatements(env: Env, eventId: number, photoId: string, owner: str
   const statements = [
     `INSERT OR IGNORE INTO pending_uploads (id, event_id, guest_id, content_type, created_at) SELECT id, event_id, '', content_type, 0 FROM photos WHERE id IN (${photo})`,
     `UPDATE events SET cover_photo_id = NULL WHERE id = ?2 AND cover_photo_id IN (${photo})`,
+    `UPDATE events SET photo_bytes = photo_bytes - (SELECT COALESCE(SUM(original_bytes), 0) FROM photos WHERE id IN (${photo})),
+        copy_bytes = copy_bytes - (SELECT COALESCE(SUM(copy_bytes), 0) FROM photos WHERE id IN (${photo})) WHERE id = ?2`,
     ...PHOTO_TABLES.map((table) => `DELETE FROM ${table} WHERE photo_id IN (${photo})`),
     `DELETE FROM photos WHERE id IN (${photo})`,
   ];

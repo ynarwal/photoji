@@ -7,29 +7,32 @@ import { currencyFor, REFUND_DAYS } from "../prices";
 import { refundPayment } from "../stripe";
 import { isStudioOn, STUDIO_PATH } from "./flag";
 import { studioPage } from "./page";
-import { findCheckoutOf, findRefundableMonth, findStudioEvents, findStudioOf, hadRefund } from "./queries";
+import { findCheckoutOf, findRefundableMonth, findStudioEvents, findStudioOf, hadRefund, hasSubscription } from "./queries";
 import { isRunning } from "./state";
 import { openCustomerPage } from "./stripe";
+import { findUsedBytes } from "./storage/queries";
 import { applyStudioRefund, startStudioCheckout } from "./sync";
 
 const BACK_TO_STUDIO = { path: STUDIO_PATH, label: "Back to your Studio plan" };
 
 export const routes = new Hono<AppEnv>();
 
-type Host = { request: Request; env: Env; email: string };
+type Host = { request: Request; env: Env; email: string; isOnSale: boolean };
 
 function forHost(handle: (host: Host) => Promise<Response>) {
   return async (c: Context<AppEnv>): Promise<Response> => {
-    if (!isStudioOn(c.env)) return notFound();
     const request = c.req.raw;
     const email = await sessionEmail(request, c.env);
-    if (email) return handle({ request, env: c.env, email });
+    const isOnSale = isStudioOn(c.env);
+    const mayOpen = isOnSale || (email !== null && (await hasSubscription(c.env, email)));
+    if (!mayOpen) return notFound();
+    if (email) return handle({ request, env: c.env, email, isOnSale });
     return Response.redirect(new URL(`/login?next=${encodeURIComponent(STUDIO_PATH)}`, request.url).href, 302);
   };
 }
 
 routes.get(STUDIO_PATH, forHost(showStudio));
-routes.post(STUDIO_PATH, forHost(startPlan));
+routes.post(STUDIO_PATH, (c) => (isStudioOn(c.env) ? forHost(startPlan)(c) : notFound()));
 routes.get(`${STUDIO_PATH}/manage`, forHost(managePlan));
 routes.post(`${STUDIO_PATH}/refund`, forHost(refundFirstMonth));
 
@@ -37,13 +40,14 @@ function seeOther(location: string): Response {
   return new Response(null, { status: 303, headers: { location } });
 }
 
-async function showStudio({ request, env, email }: Host): Promise<Response> {
+async function showStudio({ request, env, email, isOnSale }: Host): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const now = Date.now();
   const studio = await findStudioOf(env, email);
-  const [checkout, events, refundable, wasRefunded] = await Promise.all([
+  const [checkout, events, usedBytes, refundable, wasRefunded] = await Promise.all([
     studio ? findCheckoutOf(env, studio.id) : null,
     studio ? findStudioEvents(env, studio.id, now) : [],
+    studio && isRunning(studio) ? findUsedBytes(env, studio.id, now) : 0,
     findRefundableMonth(env, email, now),
     hadRefund(env, email),
   ]);
@@ -53,10 +57,12 @@ async function showStudio({ request, env, email }: Host): Promise<Response> {
     currency: currencyFor(requestCountry(request)),
     studio,
     events,
+    usedBytes,
     refundable,
     hadRefund: wasRefunded,
     isConfirming,
     isRefunded: params.has("refunded"),
+    isOnSale,
   });
   keepOutOfCache(page);
   return page;

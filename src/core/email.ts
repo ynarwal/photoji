@@ -202,6 +202,8 @@ export type EmailKind =
   | "studio-started"
   | "studio-payment-failed"
   | "studio-ended"
+  | "studio-storage-near"
+  | "studio-storage-full"
   | "flagged-photo"
   | "lead"
   | "feedback";

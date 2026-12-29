@@ -4,6 +4,7 @@ import { EXTENSION_DAYS } from "../../core/kept-days";
 import { originFor } from "../../core/site";
 import { TRY_OUT_PHOTOS } from "../../core/event-start";
 import { IS_PHOTO_SQL, PHOTO_TABLES, roomTakenSql, UPLOAD_LIMIT_WINDOW_MS } from "../../core/photos";
+import { MOST_BYTES_TO_EXTEND } from "../../core/studio-room";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
 import { withLook, withSiteTheme } from "../../core/event-look";
 import type { Brand } from "../../core/brand";
@@ -47,13 +48,15 @@ export type SummaryEvent = EventRow & Themed & { photos: number; guests: number;
 // Every table with an event_id column; deleting an event clears its rows in each.
 export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "password_attempts", "payments", "pending_uploads", "push_subscriptions", "guest_push_subscriptions", "zip_links", "like_attempts", "leads", "lead_attempts", "face_records"];
 
-export async function extendLifetime(env: Env, id: number): Promise<void> {
-  await env.DB.prepare(
+export async function extendLifetime(env: Env, id: number): Promise<boolean> {
+  const extended = await env.DB.prepare(
     `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) + ${EXTENSION_DAYS * DAY_MS}, extended = extended + 1, warned_60_at = NULL, warned_80_at = NULL
-      WHERE id = ?1 AND CASE WHEN plan = 'studio' THEN EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?2) ELSE extended = 0 AND plan <> 'free' END`,
+      WHERE id = ?1 AND CASE WHEN plan = 'studio' THEN EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?2)
+        AND ?3 >= (SELECT COALESCE(SUM(photo_bytes), 0) FROM events AS held WHERE held.studio_id = events.studio_id AND held.plan = 'studio' AND held.expires_at > ?2) ELSE extended = 0 AND plan <> 'free' END`,
   )
-    .bind(id, Date.now())
+    .bind(id, Date.now(), MOST_BYTES_TO_EXTEND)
     .run();
+  return extended.meta.changes > 0;
 }
 
 export function settleStudioEvents(env: Env, now: number): D1PreparedStatement[] {

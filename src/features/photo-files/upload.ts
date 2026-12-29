@@ -6,9 +6,10 @@ import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, requestCountry } from "../../core/html";
 import { downloadName, IMAGE_TYPES, UPLOAD_LIMIT_WINDOW_MS } from "../../core/photos";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
-import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit, studioOverMessage } from "../plans";
+import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit, studioFullMessage, studioOverMessage } from "../plans";
+import { STUDIO_BYTES } from "../../core/studio-room";
 import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
-import { addUploader, countGuest, findCopy, freeRoom, roomTaken, storeNewPhoto, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
+import { addUploader, countGuest, findCopy, freeRoom, roomTaken, storeNewPhoto, studioBytes, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -70,19 +71,34 @@ function refuseForRoom(event: OpenEvent, { isHost }: Sender): Response {
 
 // A photo the event already has takes no more room, so it still goes in.
 export function refuseFullEvent(checks: UploadChecks, event: OpenEvent, sender: Sender): Response | null {
+  if (checks.copy !== undefined) return null;
   const { limit } = roomFor(event);
-  const fits = checks.copy !== undefined || limit === null || checks.recent.eventPhotos < limit;
-  return fits ? null : refuseForRoom(event, sender);
+  const hasRoomInEvent = limit === null || checks.recent.eventPhotos < limit;
+  if (!hasRoomInEvent) return refuseForRoom(event, sender);
+  return checks.recent.studioBytes < STUDIO_BYTES ? null : refuseForStorage(sender);
+}
+
+function refuseForStorage({ isHost }: Sender): Response {
+  return badRequest(studioFullMessage(isHost), 403);
 }
 
 // For a photo that passed the check above, but found the last room taken when it was saved.
-export function refuseLateArrival(event: OpenEvent, sender: Sender): Response {
-  return refuseForRoom(event, sender);
+export async function refuseLateArrival(env: Env, event: OpenEvent, sender: Sender): Promise<Response> {
+  return (await isStudioFull(env, event)) ? refuseForStorage(sender) : refuseForRoom(event, sender);
+}
+
+function studioOf(event: OpenEvent): number | null {
+  return event.plan === "studio" && !isStudioOver(event) ? event.studio_id : null;
+}
+
+async function isStudioFull(env: Env, event: OpenEvent): Promise<boolean> {
+  const studioId = studioOf(event);
+  return studioId !== null && (await studioBytes(env, studioId, Date.now())) >= STUDIO_BYTES;
 }
 
 // The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early. It is worked out from the event's date, so they take nothing once that has changed.
 export function roomFor(event: OpenEvent): Room {
-  return { limit: mostPhotos(event), since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date };
+  return { limit: mostPhotos(event), since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date, studioId: studioOf(event), countsBytes: event.studio_id !== null };
 }
 
 function mostPhotos(event: OpenEvent): number | null {
@@ -97,6 +113,7 @@ export async function tellRoom(request: Request, env: Env, event: OpenEvent): Pr
   const headers = { "cache-control": "private, no-store" };
   const isRoomTheQuestion = limit !== null && !isStudioOver(event);
   if (!isRoomTheQuestion) return Response.json({ left: null, upgrade: null }, { headers });
+  if (await isStudioFull(env, event)) return Response.json({ left: 0, upgrade: null, fullBecause: isHost ? studioFullMessage(isHost) : undefined }, { headers });
   const taken = await roomTaken(env, event.id, since);
   const left = Math.max(0, limit - taken);
   if (!hasStarted(event)) return Response.json({ left, upgrade: null, notStarted: triedOutMessage(event, isHost) }, { headers });
@@ -130,7 +147,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
   const contentHash = hashable ? await sha256Hex(original.stream()) : null;
   const limitGuestId = sender.isHost ? null : sender.existingGuestId;
-  const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, albumField ? Number(albumField) : null, contentHash);
+  const checks = await uploadChecks(env, { eventId: event.id, studioId: studioOf(event), limitGuestId, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, albumId: albumField ? Number(albumField) : null, contentHash });
 
   const overLimit = refuseOverLimit(checks);
   if (overLimit) return overLimit;
@@ -145,7 +162,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event, sender);
   if (refusal) return refusal;
 
-  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, readCopies: async () => [thumb, display ?? original] };
+  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, copyBytes: thumb.size + (display?.size ?? 0), contentHash, width, height, takenAt, readCopies: async () => [thumb, display ?? original] };
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
 
@@ -155,7 +172,7 @@ async function filesLookLikeImages(files: (Blob | null)[]): Promise<boolean> {
   return (await Promise.all(checks)).every(Boolean);
 }
 
-export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt"> & {
+export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "copyBytes" | "contentHash" | "width" | "height" | "takenAt"> & {
   // What the AI check looks at: the thumbnail and what opens full size.
   readCopies: () => Promise<Blob[]>;
 };
@@ -181,7 +198,7 @@ export async function recordPhoto(
   const aiCheck = needsAiCheck ? readCopies().then((copies) => checkPhoto(env, event.id, copies)) : Promise.resolve(null);
   const photo = { ...details, eventId: event.id, guestName: name, guestId: gid, albumId, pending, flag: aiCheck };
   const [stored] = await Promise.all([checks.copy ?? store(photo), isHost ? null : countGuest(env, event.id, gid).catch(logGuestCountFailure)]);
-  if (stored === "full") return refuseLateArrival(event, sender);
+  if (stored === "full") return refuseLateArrival(env, event, sender);
   if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;

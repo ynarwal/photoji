@@ -4,6 +4,7 @@ import { sendHostEmail } from "../../core/host-email";
 import { withSiteTheme } from "../../core/event-look";
 import type { Plan } from "../../core/event";
 import { PAID_KEPT_DAYS } from "../../core/kept-days";
+import { STUDIO_FULL } from "../../core/studio-room";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
 import { releasePhotoLimitEmail, takeFailedLimitEmails } from "./limit-retry/queries";
 import { claimPhotoLimitEmail, type PhotoLimitEvent } from "./photo-limit/queries";
@@ -11,12 +12,19 @@ import { canUpgrade, nearPhotoLimit, PAID_PHOTOS, photoLimit } from "./plan";
 
 export function studioOverMessage(isHost: boolean): string {
   if (!isHost) return "This event has stopped taking new photos.";
-  return "Your Studio plan has ended, so this event takes no new photos. The photos already here stay until the event expires.";
+  return "Your Studio plan has ended, so this event takes no new photos. The photos already here stay until the event expires. To add more, buy this event on its own from its page.";
+}
+
+const GUEST_FULL = "This event is full. The host can make room for more photos.";
+
+export function studioFullMessage(isHost: boolean): string {
+  if (!isHost) return GUEST_FULL;
+  return `${STUDIO_FULL}. Delete an event or photos you don’t need to make room, or wait for an event to expire.`;
 }
 
 // What to tell someone adding a photo to an event with no room for it. Only a host hears how to make room.
 export function fullEventMessage(plan: Plan, isHost: boolean): string {
-  if (!isHost) return "This event is full. The host can make room for more photos.";
+  if (!isHost) return GUEST_FULL;
   if (canUpgrade(plan)) return `This event is full. A free event has room for ${formatCount(photoLimit(plan) ?? 0)} photos. Upgrade it for room for ${formatCount(PAID_PHOTOS)}, or delete photos you don’t need.`;
   return `This event is full. A paid event has room for ${formatCount(PAID_PHOTOS)} photos. To add more, delete photos you don’t need.`;
 }

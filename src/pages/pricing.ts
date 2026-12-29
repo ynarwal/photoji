@@ -4,6 +4,7 @@ import { pricePlans } from "./price-plans";
 import { PRICING_CLOSING_TITLE, PRICING_EVERY_EVENT, PRICING_INCLUDES_TITLE, PRICING_PACK, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_TITLE, QUESTIONS_TITLE, pricingDescription, pricingQuestions } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar, siteFooter } from "./site-frame";
+import { BY_EVENT_OR_MONTH, STUDIO_SECTION, studioDescription, studioHref, studioPageText } from "./studio-copy";
 import { marketingStylesheetLinks } from "./stylesheet";
 
 function includesSection(): string {
@@ -26,17 +27,24 @@ function packsSection(isHost: boolean): string {
 </section>`;
 }
 
-function questionsSection(currency: Currency): string {
-  const answers = pricingQuestions(currency).map(({ question, answer }) => `<div><h3>${question}</h3><p>${answer}</p></div>`).join("");
+function studioSection(isHost: boolean): string {
+  return `<section class="price-packs beside on-yellow" aria-labelledby="studio-title">
+<h2 id="studio-title">${STUDIO_SECTION.title}</h2>
+<div><p>${STUDIO_SECTION.text}</p><a class="more" href="${studioHref(isHost)}">${STUDIO_SECTION.link}</a></div>
+</section>`;
+}
+
+function questionsSection(currency: Currency, isStudioSold: boolean): string {
+  const answers = pricingQuestions(currency, isStudioSold).map(({ question, answer }) => `<div><h3>${question}</h3><p>${answer}</p></div>`).join("");
   return `<section class="price-questions on-white" aria-labelledby="questions-title">
 <h2 id="questions-title">${QUESTIONS_TITLE}</h2>
 <div class="answers">${answers}</div>
 </section>`;
 }
 
-export function pricingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd"): string {
+export function pricingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd", isStudioSold = false): string {
   const createHref = isHost ? "/host/new" : CREATE_SIGN_IN;
-  const description = pricingDescription(currency);
+  const description = isStudioSold ? studioDescription(currency) : pricingDescription(currency);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,13 +63,13 @@ ${marketingStylesheetLinks()}
 <header class="band on-yellow">${siteBar({ isHost, current: "/pricing" })}</header>
 <main>
 <section class="price-top beside on-yellow" aria-labelledby="pricing-title">
-<h1 id="pricing-title">${PRICING_TITLE}</h1>
-<p>${PRICING_PAGE_TEXT}</p>
+<h1 id="pricing-title">${isStudioSold ? BY_EVENT_OR_MONTH : PRICING_TITLE}</h1>
+<p>${isStudioSold ? studioPageText(currency) : PRICING_PAGE_TEXT}</p>
 </section>
-<section class="price-plans on-white" aria-label="Free and paid events">${pricePlans(currency, createHref)}</section>
+<section class="price-plans${isStudioSold ? " three-plans" : ""} on-white" aria-label="${isStudioSold ? "Free and paid events, and the Studio plan" : "Free and paid events"}">${pricePlans(currency, createHref, isStudioSold ? studioHref(isHost) : null)}</section>
 ${includesSection()}
-${packsSection(isHost)}
-${questionsSection(currency)}
+${isStudioSold ? studioSection(isHost) : packsSection(isHost)}
+${questionsSection(currency, isStudioSold)}
 <section class="closing on-black">
 <h2>${PRICING_CLOSING_TITLE}</h2>
 <a class="cta" href="${createHref}">Create an event</a>

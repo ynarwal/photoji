@@ -2,6 +2,8 @@ import { DAY_MS } from "../../../core/event";
 import type { Currency } from "../prices";
 import { closesAt, refundPayment } from "../stripe";
 import { tellStudio } from "./emails";
+import { tellAboutStorage } from "./storage/emails";
+import { runningStudioUsage } from "./storage/queries";
 import { claimCheckout, dropCheckout, dueCheckouts, dueStudios, findCheckoutOf, findPaymentHistory, findStudio, findStudioWith, keepCheckoutPage, lookAtCheckoutAgain, lookAtStudioAgain, saveStudio, settleAll, studioIdFor, takeBackPayment, untoldStudios, type DueStudio, type StudioCheckout } from "./queries";
 import { closeMissing, decide, endOverdue, GRACE_DAYS, HOUR_MS, isRunning, type Studio, type SubscriptionNow } from "./state";
 import { cancelSubscription, isPaymentRefunded, openStudioCheckout, readCheckout, readSubscription, type StudioMessage } from "./stripe";
@@ -176,4 +178,5 @@ export async function checkStudios(env: Env, now = Date.now()): Promise<void> {
   await forEach("studio checkout check", await dueCheckouts(env, now), (checkout) => settleCheckout(env, checkout, now));
   await forEach("studio check", await dueStudios(env, now), (studio) => checkStudio(env, studio, now));
   await forEach("studio email", await untoldStudios(env, now), (id) => tellStudio(env, id, now));
+  await forEach("studio storage email", await runningStudioUsage(env, now), (usage) => tellAboutStorage(env, usage));
 }

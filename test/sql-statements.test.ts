@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { EVENT_SITE_ORIGIN, EVENT_SITE_THEME, expiryForNewDatesSql, expiryMovesSql, freeAgainExpirySql, freeAgainMovesSql, KEPT_FOR_DATE_SQL, keptUntilSql, LAST_DAY_SQL, studioExpirySql } from "../src/core/event";
-import { IS_PHOTO_SQL, LIKE_COUNT_SQL, roomTakenSql } from "../src/core/photos";
+import { IS_PHOTO_SQL, LIKE_COUNT_SQL, roomTakenSql, studioBytesSql } from "../src/core/photos";
 import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql, SHARED_SQL } from "../src/core/reveal";
 import { REFUNDABLE_PAYMENT_SQL } from "../src/features/plans/event-refunds/queries";
 
@@ -32,8 +32,8 @@ function skipSpace(source: string, index: number): number {
 }
 
 // Calls to the visibility rule with literal placeholders are expanded, so statements built from it still compile here.
-const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql|roomTakenSql)\("(\?\d+)", "(\?\d+)"\)\}/g;
-const RULES = { gridVisibleSql, approvedVisibleSql, roomTakenSql };
+const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql|roomTakenSql|studioBytesSql)\("(\?\d+)", "(\?\d+)"\)\}/g;
+const RULES = { gridVisibleSql, approvedVisibleSql, roomTakenSql, studioBytesSql };
 const GUEST_RULE_CALL = /\$\{(ownPhotoSql|othersSharedSql)\("(\?\d+)"\)\}/g;
 const GUEST_RULES = { ownPhotoSql, othersSharedSql };
 const EXPIRY_CALL = /\$\{(keptUntilSql|expiryMovesSql|expiryForNewDatesSql|freeAgainExpirySql|freeAgainMovesSql|studioExpirySql)\("(plan|'paid'|'studio'|\?\d+)"\)\}/g;

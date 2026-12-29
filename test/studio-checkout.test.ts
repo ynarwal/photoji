@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plans } from "../src/features/plans";
-import { OUR_SITE, quiet, sendWebhook } from "./stripe-events";
+import { addEvent, OUR_SITE, quiet, sendWebhook } from "./stripe-events";
 import { clearStudios, DAY, FakeStripe, moveTime, says, startStudio, studioOf, visit } from "./studio-stripe";
 
 const PAGE = "/host/studio";
@@ -26,19 +26,60 @@ const checkouts = () => env.DB.prepare("SELECT COUNT(*) AS n FROM studio_checkou
 const locationOf = (response: Response) => response.headers.get("location");
 
 describe("while the studio flag is off", () => {
-  it.each([null, "off", "", "true"])("answers 404 on every page and says nothing about it, with the flag %s", async (flag) => {
+  it.each([null, "off", "", "true"])("answers 404 on every page to anyone without a subscription and says nothing about it, with the flag %s", async (flag) => {
     await startStudio(stripe, "flag", "flag@example.com");
+    await env.DB.prepare("INSERT INTO studios (email) VALUES ('never-paid@example.com')").run();
     const before = stripe.calls.length;
     for (const [method, path] of PATHS) {
-      for (const email of [null, "flag@example.com", "nobody@example.com"]) {
+      for (const email of [null, "never-paid@example.com", "nobody@example.com"]) {
         const response = await visit(path, email, { method, flag });
         expect(response.status, `${method} ${path}`).toBe(404);
         expect(await response.text()).not.toContain("Studio");
       }
     }
-    expect(await (await visit("/host", "flag@example.com", { flag })).text()).not.toContain(PAGE);
+    for (const email of ["never-paid@example.com", "nobody@example.com"]) expect(await (await visit("/host", email, { flag })).text()).not.toContain(PAGE);
     expect(stripe.calls).toHaveLength(before);
     expect(await checkouts()).toBe(0);
+  });
+
+  it.each([null, "off", "", "true"])("a subscriber can still see, manage and refund their plan, but not start one, with the flag %s", async (flag) => {
+    const email = "stays@example.com";
+    const subscription = await startStudio(stripe, "stays", email);
+    expect(await (await visit("/host", email, { flag })).text()).toContain(`href="${PAGE}"`);
+    const page = await visit(PAGE, email, { flag });
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('id="studio-active"');
+    expect(locationOf(await visit(`${PAGE}/manage`, email, { flag }))).toBe("https://billing.stripe.com/p/session/cus_stays");
+    expect((await visit(PAGE, email, { method: "POST", flag })).status).toBe(404);
+    expect(locationOf(await visit(`${PAGE}/refund`, email, { method: "POST", flag }))).toBe(`${PAGE}?refunded`);
+    expect(stripe.refunded).toEqual(new Set([subscription.invoice.paymentIntent]));
+    expect(await studioOf(email)).toMatchObject({ state: "ended", why_ended: "refunded" });
+    expect(await checkouts()).toBe(0);
+  });
+
+  it("a host whose plan has ended still sees when their events go, with nothing for sale", async () => {
+    const email = "was-studio@example.com";
+    const { id } = await addEvent(email);
+    const subscription = await startStudio(stripe, "wasstudio", email);
+    stripe.end(subscription);
+    await sendWebhook(says.deleted(subscription));
+    const page = await (await visit(PAGE, email, { flag: null })).text();
+    expect(page).toContain('id="studio-ended"');
+    expect(page).toContain(`/host/events/${id}`);
+    expect(page).not.toContain('id="studio-offer"');
+    expect(page).not.toContain("<form");
+    expect((await visit(PAGE, email, { method: "POST", flag: null })).status).toBe(404);
+    expect(await checkouts()).toBe(0);
+  });
+
+  it("offers nothing new while Stripe is still closing the old plan", async () => {
+    const email = "closing-off@example.com";
+    const subscription = await startStudio(stripe, "closingoff", email);
+    stripe.failing.add("DELETE /v1/subscriptions");
+    await sendWebhook(says.refunded(subscription.invoice.paymentIntent));
+    expect(await studioOf(email)).toMatchObject({ state: "stopping" });
+    expect(await (await visit(PAGE, email, { flag: null })).text()).not.toContain("start a new one");
+    expect(await (await visit(PAGE, email)).text()).toContain("start a new one");
   });
 
   it("still handles the messages about a subscription that exists", async () => {

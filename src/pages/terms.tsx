@@ -2,13 +2,47 @@ import type { CompanySite } from "../core/queries";
 import { TRY_OUT_PHOTOS } from "../core/event-start";
 import { APP_NAME, formatCount } from "../core/html";
 import { infoPage } from "./info-page";
-import { FREE_KEPT_DAYS } from "../core/kept-days";
-import { FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS, REFUND_DAYS } from "../features/plans";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
+import { STUDIO_GB } from "../core/studio-room";
+import { FREE_EVENTS, FREE_PHOTOS, GRACE_DAYS, PAID_PHOTOS, REFUND_DAYS, REFUND_NOTICE_DAYS } from "../features/plans";
 import { PRIVACY_CONTACT } from "./privacy";
 
 export const TERMS_UPDATED = "29 Dec 2026";
 
-export function termsPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
+function StudioTerms() {
+  return (
+    <>
+      <h2>The Studio plan</h2>
+      <p>
+        The Studio plan is paid every month, at the price shown before paying, until you cancel. It covers every personal event you make while it runs, with up to {formatCount(PAID_PHOTOS)} photos in each and every paid feature. The
+        free events you already have move to it. A company’s events aren’t covered.
+      </p>
+      <p>
+        All the events on your plan together have room for {STUDIO_GB} GB of original photos. When that is full, new uploads wait until there is room. We never delete anything to make room.
+      </p>
+      <p>
+        An event on the plan is kept for {PAID_KEPT_DAYS} days after its last day, and you can extend it by {EXTENSION_DAYS} days as often as you like while the plan runs.
+      </p>
+      <p>
+        You can cancel at any time, and the plan then runs to the end of the month you have paid for. If a payment fails, everything keeps working for {GRACE_DAYS} days, and then the plan ends. Once it has ended, your events take no
+        new photos. Each one is deleted {PAID_KEPT_DAYS} days after its last day, or {FREE_KEPT_DAYS} days after the plan ended if that is later, and the days you added by extending it no longer count. We email you the date for each event.
+      </p>
+    </>
+  );
+}
+
+function StudioRefunds() {
+  return (
+    <p>
+      Your first Studio payment can be refunded in full, once, within {REFUND_DAYS} days of paying, from the Studio plan’s page. The plan then ends at once, and each of its events is deleted {FREE_KEPT_DAYS} days after its last day,
+      or {FREE_KEPT_DAYS} days after the refund if that is later, and never later than the date it already had. Later months aren’t refunded. An event you bought on its own after a Studio plan ended goes back to how it was before you
+      paid, with at least {REFUND_NOTICE_DAYS} days left to download its photos if it had that long. If photos were added after you paid, it is deleted
+      no later than {FREE_KEPT_DAYS} days after its last day, or {FREE_KEPT_DAYS} days after the refund if that is later.
+    </p>
+  );
+}
+
+export function termsPage(company: CompanySite | null = null, isHost = false, hasStudioPlan = false, arePacksSold = true): Promise<Response> {
   return infoPage({
     company,
     isHost,
@@ -22,12 +56,13 @@ export function termsPage(company: CompanySite | null = null, isHost = false): P
 
         <h2>Prices and payment</h2>
         <p>
-          An event is free for up to {FREE_PHOTOS} photos. You can have {FREE_EVENTS} free events at a time. For up to {formatCount(PAID_PHOTOS)}, the host pays once for that event, at the price shown before paying, however many guests come. There is no
-          subscription, and guests never pay. Payments go through Stripe, so we never see a card number.
+          An event is free for up to {FREE_PHOTOS} photos. You can have {FREE_EVENTS} free events at a time. For up to {formatCount(PAID_PHOTOS)}, the host pays once for that event, at the price shown before paying, however many guests come. {hasStudioPlan ? "Guests" : "There is no subscription, and guests"} never pay. Payments go through Stripe, so we never see a card number.
         </p>
         <p>
           Until the day before it starts, an event holds up to {TRY_OUT_PHOTOS} photos, on either plan. Once it holds more, changing its date no longer changes the day it is deleted.
         </p>
+        {arePacksSold ? null : <p>Packs of events are no longer sold. The ones already bought work as before and never expire.</p>}
+        {hasStudioPlan ? <StudioTerms /> : null}
 
         <h2>Refunds</h2>
         <p>
@@ -37,6 +72,7 @@ export function termsPage(company: CompanySite | null = null, isHost = false): P
           event from working, email us at any time. A pack of events can be refunded in full within {REFUND_DAYS} days of paying, as long as none of its events have been
           used. None of this limits the rights you have by law.
         </p>
+        {hasStudioPlan ? <StudioRefunds /> : null}
 
         <h2>Hosts and their link</h2>
         <p>Anyone with the event link can view and add photos, unless the host limits who can get in or who can add. Hosts are responsible for who they share the link with.</p>

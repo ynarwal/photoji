@@ -1,25 +1,28 @@
 import type { PendingUploadsRow } from "../../../core/db-rows.generated";
-import { roomTakenSql } from "../../../core/photos";
+import { roomTakenSql, studioBytesSql } from "../../../core/photos";
+import { STUDIO_BYTES } from "../../../core/studio-room";
 import { OPENING_BYTES } from "../image-bytes";
 import { checkStatements, photoKeys, readChecks, type Room, type UploadChecks } from "../queries";
 
 type ClipColumn = "duration_ms" | "declared_clip_bytes" | "original_upload_id" | "clip_upload_id";
-export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes" | "room_freed_at" | "latitude" | "longitude" | ClipColumn>;
+export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes" | "declared_copy_bytes" | "room_freed_at" | "latitude" | "longitude" | ClipColumn>;
 
+export type UploadToHold = PendingUpload & { declared_original_bytes: number; declared_copy_bytes: number };
 type Limits = { room: Room; guestId: string | null; perHour: number };
 
 // Checks a photo and holds room for it in one transaction. The conditions on the row are the refusals the caller makes from the checks,
 // so a photo it refuses holds nothing, and isHeld is false without a refusal only when others took the last room.
-export async function holdRoom(env: Env, upload: PendingUpload, { room, guestId, perHour }: Limits): Promise<{ checks: UploadChecks; isHeld: boolean }> {
-  const statements = checkStatements(env, upload.event_id, guestId, room.since, upload.album_id, null);
+export async function holdRoom(env: Env, upload: UploadToHold, { room, guestId, perHour }: Limits): Promise<{ checks: UploadChecks; isHeld: boolean }> {
+  const statements = checkStatements(env, { eventId: upload.event_id, studioId: room.studioId, limitGuestId: guestId, since: room.since, albumId: upload.album_id, contentHash: null });
   const hold = env.DB.prepare(
-    `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, created_at)
-      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+    `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, created_at, declared_original_bytes, declared_copy_bytes)
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?15, ?18
       WHERE (?10 IS NULL OR ${roomTakenSql("?2", "?11")} < ?10)
+        AND ${studioBytesSql("?16", "?9")} < ?17
         AND (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND guest_id = ?12 AND created_at > ?11) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND guest_id = ?12 AND created_at > ?11) + 1 <= ?13
         AND NOT EXISTS (SELECT 1 FROM albums WHERE id = ?5 AND event_id <> ?2)
         AND (SELECT event_date FROM events WHERE id = ?2) = ?14`,
-  ).bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, Date.now(), room.limit, room.since, guestId, perHour, room.eventDate);
+  ).bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, Date.now(), room.limit, room.since, guestId, perHour, room.eventDate, upload.declared_original_bytes, room.studioId, STUDIO_BYTES, upload.declared_copy_bytes);
   const results = await env.DB.batch([...statements, hold]);
   return { checks: readChecks(results), isHeld: (results.at(-1)?.meta.changes ?? 0) > 0 };
 }

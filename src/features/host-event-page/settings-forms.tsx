@@ -141,7 +141,7 @@ export function PasswordForm({ event }: { event: OwnedEvent }) {
   );
 }
 
-const STUDIO_EXTEND_NOTE = `You can do this as often as you like while you have the Studio plan. If the plan ends, the event goes back to ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ends if that is later.`;
+const STUDIO_EXTEND_NOTE = `You can do this as often as you like while you have the Studio plan. If the plan ends, the days you add are gone: the event goes back to ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ends if that is later.`;
 
 export function ExtendForm({ event }: { event: OwnedEvent }) {
   const extendedUntil = formatEventDate(new Date(event.expires_at + EXTENSION_DAYS * DAY_MS).toISOString().slice(0, 10));

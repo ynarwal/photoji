@@ -190,6 +190,28 @@ describe("the emails", () => {
     expect(stripe.mails[0]!.text).toContain("Your first payment comes back in full if you ask within 14 days");
   });
 
+  it("lead a signed-out host to their plan through signing in, while the plan isn't for sale", async () => {
+    const email = "signed-out@example.com";
+    await startStudio(stripe, "signedout", email);
+    const { text } = stripe.mailsTo(email)[0]!;
+    const link = text.split("\n").find((line) => line.includes("/login?next="))!;
+    const path = link.slice(new URL(link).origin.length);
+    const signedOut = await visit(path, null, { flag: null });
+    expect(signedOut.status).toBe(200);
+    expect(await signedOut.text()).toContain('name="next" value="/host/studio"');
+    expect((await visit(path, email, { flag: null })).headers.get("location")).toBe("https://example.com/host/studio");
+  });
+
+  it.each([["off", false], ["on", true]])("offer the plan again when it ends only while it is for sale: the flag is %s", async (flag, isOffered) => {
+    const email = `again-${flag}@example.com`;
+    stripe.end(await startStudio(stripe, `again${flag}`, email));
+    moveTime(30 * DAY + 5000);
+    await plans.everyFiveMinutes!({ ...env, FEATURE_FLAG_STUDIO: flag });
+    const mail = stripe.mailsTo(email).at(-1)!;
+    expect(mail.subject).toBe("Your Studio plan has ended");
+    expect(mail.text.includes("Want it back?")).toBe(isOffered);
+  });
+
   it("are given up on after a day", async () => {
     stripe.mailWorks = false;
     await startStudio(stripe, "stale", "stale@example.com");
@@ -215,15 +237,15 @@ describe("the emails", () => {
     expect(mail.text).not.toContain("Private party");
   });
 
-  it("name the first 20 events and count the rest", async () => {
+  it("name every event with its new date when the plan ends, and say its extensions are gone", async () => {
     const email = "lots@example.com";
     for (let made = 0; made < 22; made++) await addEvent(email, { name: `Event ${made}` });
     const subscription = await startStudio(stripe, "lots", email);
     await sendWebhook(says.refunded(subscription.invoice.paymentIntent));
     const mail = stripe.mailsTo(email).at(-1)!;
     expect(mail.subject).toBe("Your Studio payment is refunded, and the plan has ended");
-    expect(mail.text.match(/^Event \d+: /gm)).toHaveLength(20);
-    expect(mail.text).toContain("And 2 more");
+    expect(mail.text.match(/^Event \d+: \w{3} \d+ \w{3}/gm)).toHaveLength(22);
+    expect(mail.text).toContain("Any days you added by extending an event ended with the plan.");
   });
 
   it("don't stop a message from Stripe being taken when they can't be sent", async () => {

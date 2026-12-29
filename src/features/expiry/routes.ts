@@ -8,6 +8,7 @@ import { EMAIL_PATTERN } from "../../core/email";
 import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
 import { companyFor } from "../../core/site";
+import { STUDIO_OVERFULL } from "../../core/studio-room";
 import { addSubscriber, deleteEvent, extendLifetime, removeSubscriber } from "./queries";
 import { backToHostPage, CONFIRM_NAME_FIELD, isNameTyped } from "../../core/host-pages";
 
@@ -27,12 +28,13 @@ routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
 });
 
 async function extendEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  if (isStudioOver(event)) return badRequest("Your Studio plan has ended, so this event can’t be extended.", 403);
+  if (isStudioOver(event)) return badRequest("Your Studio plan has ended, so this event can’t be extended. Buy it on its own first, then you can extend it once.", 403);
   if (!canExtend(event)) {
     if (event.extended) return badRequest("This event has already been extended once.", 409);
     return badRequest("A free event can’t be extended. Upgrade it first.", 403);
   }
-  await extendLifetime(env, event.id);
+  const isExtended = await extendLifetime(env, event.id);
+  if (!isExtended && event.plan === "studio") return badRequest(STUDIO_OVERFULL, 403);
   return backToHostPage(request, event.id, "extend");
 }
 

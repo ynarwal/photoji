@@ -5,10 +5,12 @@ import { formatCount } from "../../../core/html";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../../core/host-layout";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../../core/kept-days";
 import { Layout, renderPage } from "../../../core/layout";
+import { STUDIO_GB } from "../../../core/studio-room";
 import { PAID_PHOTOS } from "../plan";
 import { price, REFUND_DAYS, STUDIO_PRICES, type Currency } from "../prices";
 import { dayOf } from "./emails";
 import { STUDIO_PATH } from "./flag";
+import { StorageBar, STORAGE_CSS } from "./storage/bar";
 import type { RefundableMonth, StudioEvent } from "./queries";
 import { GRACE_DAYS, isRunning, type EndedPlan, type RunningPlan, type Studio, type WhyEnded } from "./state";
 import { STUDIO_CSS } from "./styles";
@@ -18,10 +20,12 @@ export type StudioPageProps = {
   currency: Currency;
   studio: Studio | null;
   events: StudioEvent[];
+  usedBytes: number;
   refundable: RefundableMonth | null;
   hadRefund: boolean;
   isConfirming: boolean;
   isRefunded: boolean;
+  isOnSale: boolean;
 };
 
 export function studioPage(props: StudioPageProps): Promise<Response> {
@@ -50,6 +54,8 @@ function RefundForm({ paidAt }: { paidAt: number }) {
   );
 }
 
+const WHEN_IT_ENDS = `each event is deleted ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ends if that is later. Any days you added by extending an event end with the plan.`;
+
 function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: RefundableMonth | null }) {
   const refund = refundable ? <RefundForm paidAt={refundable.paidAt} /> : null;
   if (plan.state === "late") {
@@ -57,7 +63,7 @@ function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: Refu
       <section class="card" aria-labelledby="plan-title" id="studio-late">
         <h2 id="plan-title">Your last payment didn’t go through</h2>
         <p>
-          Everything keeps working until {dayOf(plan.worksUntil)}. Update your card before then to keep the plan. After that your events take no new photos.
+          Everything keeps working until {dayOf(plan.worksUntil)}. Update your card before then to keep the plan. After that your events take no new photos, and {WHEN_IT_ENDS}
         </p>
         <ManageLink isUrgent>Update your card</ManageLink>
         {refund}
@@ -69,7 +75,7 @@ function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: Refu
       <section class="card" aria-labelledby="plan-title" id="studio-ending">
         <h2 id="plan-title">Your plan ends on {dayOf(plan.worksUntil)}</h2>
         <p>
-          Until then everything works as before. After that your events take no new photos. Each one is deleted {PAID_KEPT_DAYS} days after its last day, or {FREE_KEPT_DAYS} days after the plan ends if that is later.
+          Until then everything works as before. After that your events take no new photos, and {WHEN_IT_ENDS}
         </p>
         <p>Changed your mind? You can keep the plan on Stripe until then.</p>
         <ManageLink>Manage your plan</ManageLink>
@@ -83,7 +89,7 @@ function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: Refu
       <p>
         Every new event you make has room for {formatCount(PAID_PHOTOS)} photos and every paid feature. Your next payment is on {dayOf(plan.paidUntil)}.
       </p>
-      <p>Cancel, change your card or see invoices on Stripe.</p>
+      <p>Cancel, change your card or see invoices on Stripe. If you cancel, everything works until the end of the month you’ve paid for. After that your events take no new photos, and {WHEN_IT_ENDS}</p>
       <ManageLink>Manage your plan</ManageLink>
       {refund}
     </section>
@@ -103,7 +109,7 @@ function EndedCard({ plan, events }: { plan: EndedPlan; events: StudioEvent[] })
       <p>{ENDED_WORDS[plan.whyEnded]}</p>
       {events.length > 0 ? (
         <>
-          <p>These events take no new photos, and are deleted for good on these dates. Download what you want to keep.</p>
+          <p>These events take no new photos, and are deleted for good on these dates. Download what you want to keep, or buy an event on its own from its page to add photos again.</p>
           <dl class="kept">
             {events.map((event) => (
               <div>
@@ -130,6 +136,7 @@ function Offer({ email, currency, hadRefund }: Pick<StudioPageProps, "email" | "
       </p>
       <ul class="included">
         <li>As many events as you like, with up to {formatCount(PAID_PHOTOS)} photos each</li>
+        <li>{STUDIO_GB} GB for the original photos in all your events together</li>
         <li>Every paid feature on every event</li>
         <li>
           Kept for {PAID_KEPT_DAYS} days after the last day, and {EXTENSION_DAYS} days longer whenever you ask
@@ -156,22 +163,30 @@ function Confirming() {
   );
 }
 
-function PlanNow({ studio, events, refundable, isConfirming, ...offer }: StudioPageProps) {
-  if (studio && isRunning(studio)) return <RunningCard plan={studio} refundable={refundable} />;
+function PlanNow({ studio, events, usedBytes, refundable, isConfirming, isOnSale, ...offer }: StudioPageProps) {
+  if (studio && isRunning(studio)) {
+    return (
+      <>
+        <StorageBar usedBytes={usedBytes} />
+        <RunningCard plan={studio} refundable={refundable} />
+      </>
+    );
+  }
   const hasEnded = studio !== null && studio.state !== "none";
+  const isClosing = studio?.state === "stopping";
   return (
     <>
       {isConfirming ? <Confirming /> : null}
       {hasEnded ? <EndedCard plan={studio} events={events} /> : null}
-      {studio?.state === "stopping" ? <p id="studio-closing">Stripe is still closing your old plan. You can start a new one in a few minutes.</p> : null}
-      {isConfirming || studio?.state === "stopping" ? null : <Offer {...offer} />}
+      {isOnSale && isClosing ? <p id="studio-closing">Stripe is still closing your old plan. You can start a new one in a few minutes.</p> : null}
+      {isOnSale && !isConfirming && !isClosing ? <Offer {...offer} /> : null}
     </>
   );
 }
 
 function StudioPage(props: StudioPageProps) {
   return (
-    <Layout title="Studio plan" css={STUDIO_CSS} bodyClass="host">
+    <Layout title="Studio plan" css={STUDIO_CSS + STORAGE_CSS} bodyClass="host">
       <AppBar title="Studio plan" back={BACK_TO_EVENTS} />
       <HostMain>
         <div class="studio">

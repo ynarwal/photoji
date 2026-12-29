@@ -85,12 +85,19 @@ const END_CSS = `
 .plan { display: grid; grid-row: span 3; grid-template-rows: subgrid; justify-items: start; padding-top: 24px; border-top: 3px solid var(--fg); }
 .plan p:not(.plan-price) { max-width: 24rem; margin: 18px 0 26px; color: var(--muted); }
 .plan .plan-price { color: var(--fg); font: 700 clamp(64px, 8vw, 132px)/0.9 var(--font-head); letter-spacing: -0.04em; }
+.plan-price small { display: block; margin-top: 10px; font: 600 20px/1.2 var(--font); letter-spacing: 0; }
+.price.three-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); }
+.price.three-plans > div:first-child { grid-area: 1 / 1 / auto / -1; margin-bottom: clamp(40px, 5vw, 80px); }
 .landing main > .closing { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 28px 40px; padding-block: clamp(56px, 6vw, 96px); }
 .landing main > .closing:has(.crowd) { padding-bottom: 0; }
 .closing .crowd { flex: none; width: calc(100% + 2 * var(--pad)); height: clamp(240px, 26vw, 420px); margin-inline: calc(-1 * var(--pad)); transform: scaleX(-1); }
 @media (max-width: 1000px) {
   .price { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
   .price > div:first-child { grid-area: auto / 1 / auto / -1; margin-bottom: 48px; }
+}
+@media (max-width: 860px) {
+  .price.three-plans { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .three-plans .plan + .plan { margin-top: 48px; }
 }
 @media (max-width: 760px) {
   .price { grid-template-columns: minmax(0, 1fr); }
