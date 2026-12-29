@@ -432,7 +432,7 @@ it("colours danger text with the theme-following danger colour", () => {
 
 it("draws the tabs as quiet labels, with the selected one filled with ink for guests and a raised key for hosts", () => {
   expect(SHARED_CSS).toContain(
-    "body.event .tab, body.host .tabs a { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 13px/1.25 var(--font); }",
+    "body.event .tab, body.host .tabs a { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; }",
   );
   expect(SHARED_CSS).toContain("body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
   expect(SHARED_CSS).toContain(
