@@ -3,7 +3,6 @@ import { cardsShown, useOf, wordsAfterLeft } from "../src/features/demo/client/_
 import { START_COUNT } from "../src/features/plans";
 import { eventFan } from "../src/pages/event-fan";
 import { FAN_CSS } from "../src/pages/event-fan-styles";
-import { landingPage } from "../src/pages/landing";
 
 const cardsIn = (markup: string) => [...markup.matchAll(/<button type="button" class="event-card"([^>]*)>.*?<\/button>/g)].map(([card, attributes = ""]) => ({ card, isUsed: attributes.includes('aria-pressed="true"'), isDisabled: attributes.includes(" disabled"), isHidden: attributes.includes(" hidden") }));
 
@@ -36,14 +35,4 @@ it("shows a card for each event bought, up to ten, and fewer where they would be
   }
   expect(cardsShown(50, 280)).toBe(5);
   expect(cardsShown(50, 0)).toBe(3);
-});
-
-it("sits on the landing page between the prices and the questions, and leads to the organisers page", () => {
-  const page = landingPage(false);
-  const places = ['class="pricing"', 'class="several offer-show flip"', 'class="faq"'].map((section) => page.indexOf(section));
-  expect(places.every((place) => place > 0)).toBe(true);
-  expect(places).toEqual([...places].sort((a, b) => a - b));
-  const several = page.slice(places[1], places[2]);
-  expect(several).toContain("Buy 3 events or more and save 30% to 50%.");
-  expect(several).toContain('<a class="offer-act" href="/organisers">For organisers</a>');
 });

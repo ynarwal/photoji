@@ -1,10 +1,9 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { KIND_PATHS } from "../src/features/demo";
 import { eventPrice, type Currency } from "../src/features/plans/prices";
 
 const ORIGIN = "https://example.com";
-const PRICED_PAGES = ["/", ...Object.values(KIND_PATHS), "/pricing"];
+const PRICED_PAGES = ["/", "/pricing"];
 const OTHER_PAGES = ["/organisers", "/demo", "/privacy", "/terms", "/login", "/feedback"];
 const COUNTRIES: [Currency, string][] = [["usd", "US"], ["gbp", "GB"], ["eur", "IE"], ["aud", "AU"]];
 const OLD_PRICES = {
@@ -38,8 +37,8 @@ it("covers every page in the sitemap", async () => {
 describe.each(COUNTRIES)("marketing pages in %s", (currency, country) => {
   it.each(PRICED_PAGES)("%s shows both plans, with the one price", async (path) => {
     const words = wordsOf(await open(path, country));
-    expect(words).toContain("Free Up to 200 photos Kept for 30 days after the event.");
-    expect(words).toContain(`${eventPrice(currency)} once Up to 5,000 photos Kept for 90 days after the event, with every feature.`);
+    expect(words).toContain("Free Up to 200 photos, kept for 30 days after the event.");
+    expect(words).toContain(`${eventPrice(currency)} Up to 5,000 photos, kept for 90 days after the event, with every feature. Full refund within 14 days.`);
   });
 
   it.each([...PRICED_PAGES, ...OTHER_PAGES])("%s has none of the old prices, sizes or discounts", async (path) => {

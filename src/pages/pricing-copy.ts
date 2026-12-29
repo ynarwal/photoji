@@ -1,14 +1,13 @@
 import { TRY_OUT_PHOTOS } from "../core/event-start";
-import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { APP_NAME, formatCount } from "../core/html";
-import { eventPrice, FREE_PHOTOS, PACK_RANGE, PAID_PHOTOS, type Currency } from "../features/plans";
-import { PRICING_TEXT, REFUND_QUESTION, UPLOADS_QUESTION } from "./landing-copy";
+import { eventPrice, FREE_EVENTS, FREE_PHOTOS, PACK_RANGE, PAID_PHOTOS, REFUND_DAYS, type Currency } from "../features/plans";
 
-export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
+export const PRICING_TITLE = "One event.\nOne price.";
 
-export const PRICING_START = ["Every event starts free.", "You pay when you need to."];
+export const PRICING_PAGE_TEXT = `One price for each event, however many guests come. Start free and pay when you need to, with a full refund if you ask within ${REFUND_DAYS} days. No subscription, and guests never pay.`;
 
-export const PRICING_INCLUDES_TITLE = "Free or paid,\nhere’s what you get";
+export const PRICING_INCLUDES_TITLE = "Free or paid, here’s what you get";
 
 export const PRICING_EVERY_EVENT = {
   title: "Every event, free or paid",
@@ -26,12 +25,6 @@ export const PRICING_PAID_EVENTS = {
   ],
 };
 
-export const PRICING_NOTES = [
-  { question: "More photos than you planned?", answer: "The page tells you when a free event runs out of room. Upgrade, and the rest of your photos carry on by themselves." },
-  { question: "Do guests change the price?", answer: "No. Any number of people can look, download and add photos, and the price stays the same." },
-  { question: "Planning ahead?", answer: `Make the event up to two years ahead. The days it’s kept only start after its last day, on either plan. Until the day before it starts, it takes up to ${TRY_OUT_PHOTOS} photos, to try it out.` },
-];
-
 export const PRICING_PACK = {
   title: "Running several events?",
   discount: `${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% off`,
@@ -46,4 +39,17 @@ export function pricingDescription(currency: Currency): string {
   return `Events of up to ${FREE_PHOTOS} photos are free. For up to ${formatCount(PAID_PHOTOS)}, pay ${eventPrice(currency)} once for the event, however many guests come. No subscription, and guests never pay or install anything.`;
 }
 
-export const PRICING_QUESTIONS = ["Is it really free?", REFUND_QUESTION, "How long are photos kept?", UPLOADS_QUESTION];
+export const QUESTIONS_TITLE = "Answers before you ask";
+
+export function pricingQuestions(currency: Currency): { question: string; answer: string }[] {
+  return [
+    { question: "Is it really free?", answer: `For up to ${FREE_PHOTOS} photos, yes, and you can have ${FREE_EVENTS} free events at a time. A bigger event costs ${eventPrice(currency)} once, for up to ${formatCount(PAID_PHOTOS)} photos, and guests never pay.` },
+    { question: "Do guests change the price?", answer: "No. Any number of people can look, download and add photos, and the price stays the same." },
+    { question: "Can I set it up early?", answer: `Yes, up to two years ahead. An event holds up to ${TRY_OUT_PHOTOS} photos until the day before its date, and moving the date to today opens it straight away. Once it holds more than ${TRY_OUT_PHOTOS}, a new date no longer changes the day it’s deleted.` },
+    { question: "Is there a limit on uploads?", answer: `A free event has room for ${FREE_PHOTOS} photos and a paid one for ${formatCount(PAID_PHOTOS)}, each up to 25 MB, and any event holds ${TRY_OUT_PHOTOS} until the day before its date. One guest can add up to 500 an hour. When a free event is full, the rest of your photos wait, and carry on once you upgrade.` },
+    { question: "How long are photos kept?", answer: `A free event and its photos are deleted ${FREE_KEPT_DAYS} days after its last day, and a paid event after ${PAID_KEPT_DAYS} days. The host gets warning emails first, with a link to download every photo as a zip, and can extend a paid event once by ${EXTENSION_DAYS} days.` },
+    { question: "Can I get a refund?", answer: `Yes, in full, for ${REFUND_DAYS} days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there, kept until ${FREE_KEPT_DAYS} days after its last day or the refund, whichever is later. A pack is refunded in full within ${REFUND_DAYS} days if none of its events have been used.` },
+  ];
+}
+
+export const PRICING_CLOSING_TITLE = "Start with one event.";

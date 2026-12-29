@@ -1,128 +1,127 @@
-import { KIND_PATHS, SAMPLE_KINDS, type SampleKind } from "../features/demo";
-import { FREE_PHOTOS, type Currency } from "../features/plans";
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, APP_NAME, CONTACT_ADDRESS, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
-import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_ONLY_QUESTIONS, questions } from "./landing-copy";
-import { accessSection } from "./landing-access";
-import { landingSample, say } from "./landing-demo";
-import { NearbyScripts } from "./nearby-scripts";
-import { heroScripts, heroSection } from "./landing-hero";
-import { originalsSection } from "./landing-pictures";
-import { photoCheckSection } from "./landing-photo-check";
-import { severalEventsSection } from "./landing-offers";
-import { pricingSection } from "./landing-price";
-import { FAN_CSS } from "./event-fan-styles";
-import { OFFER_CSS } from "./offer-styles";
-import { revealSection } from "./landing-reveal";
-import { howSection } from "./landing-steps";
+import { ALBERT_FONT_PRELOAD, BRICOLAGE_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, previewTags, trusted } from "../core/html";
+import { FRAME, FRAMES, HERS, SHEET } from "../drawn/contact-sheet";
+import { CROWD, HER_PLACE } from "../drawn/crowd";
+import { drawingUrl } from "../drawn/files";
+import { aroundFace, loopMark } from "../drawn/loop";
+import { SELFIE, SELFIE_FACE } from "../drawn/selfie";
+import type { Currency } from "../features/plans";
+import { CLOSING_TITLE, GALLERY, HERO, HOW, LANDING_DESCRIPTION, LANDING_TITLE, PRICE, SELFIE_PROMISE } from "./landing-copy";
+import { pricePlans } from "./price-plans";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
+import { siteBar, siteFooter } from "./site-frame";
 import { marketingStylesheetLinks } from "./stylesheet";
-import { bigScreenSection } from "./landing-big-screen";
-import { tableTentSection } from "./landing-table-tent";
 
-const LANDING_TITLE = `${APP_NAME}: one link for everyone’s photos`;
-const LANDING_DESCRIPTION = `Photo sharing for weddings, trips and parties. Guests scan a QR code and add photos, with no app to install. Free for up to ${FREE_PHOTOS} photos.`;
-const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
+const LOADS_AFTER_TEXT = `loading="lazy" decoding="async"`;
+const crowdPhoto = () => `<img src="${drawingUrl("crowd")}" alt="" width="${CROWD.width}" height="${CROWD.height}" ${LOADS_AFTER_TEXT}>`;
+const foundInCrowd = () => `<div class="crowd" aria-hidden="true">${crowdPhoto()}${loopMark({ on: CROWD, around: aroundFace(HER_PLACE), thickness: 9 })}</div>`;
 
-export type LandingShown = "home" | SampleKind;
-
-function headFor(shown: LandingShown): { path: string; title: string; description: string; preview: string; lead: string } {
-  if (shown === "home") return { path: "/", title: LANDING_TITLE, description: LANDING_DESCRIPTION, preview: LANDING_SUBHEAD, lead: HERO_LEAD };
-  const { title, description, lead } = KIND_PAGES[shown];
-  return { path: KIND_PATHS[shown], title, description, preview: description, lead };
+function photo(index: number): string {
+  return `<i class="photo" style="--column:${index % SHEET.columns};--row:${Math.floor(index / SHEET.columns)}"></i>`;
 }
 
-// Without JavaScript or with reduced motion, nothing is hidden.
-const FADE_SCRIPT = `<script>${trusted(`
+const LOOP_ROUND_FRAME = { x: FRAME.width / 2, y: FRAME.height / 2, width: FRAME.width * 1.13, height: FRAME.height * 1.2 };
+
+function contactSheet(): string {
+  const frames = Array.from({ length: FRAMES }, (_, index) => {
+    const place = HERS.indexOf(index);
+    if (place < 0) return `<div class="frame">${photo(index)}</div>`;
+    return `<div class="frame hers" style="--place:${place}">${photo(index)}${loopMark({ on: FRAME, around: LOOP_ROUND_FRAME, thickness: 3.2, shape: place })}</div>`;
+  });
+  return `<div class="frames" aria-hidden="true">${frames.join("")}</div>`;
+}
+
+const FIND_HER_SCRIPT = `<script>${trusted(`
 (() => {
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-if (!("IntersectionObserver" in window)) return;
-const observer = new IntersectionObserver((entries) => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    entry.target.classList.add("shown");
-    observer.unobserve(entry.target);
-  }
-});
-for (const section of document.querySelectorAll(".landing main section")) {
-  section.classList.add("fade");
-  observer.observe(section);
-}
+const sheet = document.querySelector(".frames");
+const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window);
+if (isStill) return;
+sheet.classList.add("looking");
+new IntersectionObserver(([seen], observer) => {
+  if (!seen.isIntersecting) return;
+  observer.disconnect();
+  sheet.classList.remove("looking");
+}, { threshold: 0.35 }).observe(sheet);
 })();
 `)}</script>`;
 
-// The bar shows once the headline is gone and hides wherever a button that starts an event is already on screen.
-const STICKY_BAR_SCRIPT = `<script>${trusted(`
-(() => {
-if (!("IntersectionObserver" in window)) return;
-const bar = document.querySelector(".sticky-bar");
-const onScreen = new Set([document.querySelector(".landing .band")]);
-const observer = new IntersectionObserver((entries) => {
-  for (const entry of entries) {
-    if (entry.isIntersecting) onScreen.add(entry.target);
-    else onScreen.delete(entry.target);
-  }
-  bar.hidden = onScreen.size > 0;
-});
-for (const place of document.querySelectorAll(".landing :is(.band, .hero-create, .closing)")) observer.observe(place);
-observer.observe(document.querySelector(".tent-create"));
-})();
-`)}</script>`;
-
-export function siteFooter(demoHref: string): SafeHtml {
-  const kinds = SAMPLE_KINDS.map((kind) => safeHtml`<a href="${escapeHtml(KIND_PATHS[kind])}">${escapeHtml(KIND_PAGES[kind].link)}</a>`).reduce((all, link) => safeHtml`${all}${link}`);
-  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/organisers">For organisers</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/feedback">Feedback</a><a href="mailto:${escapeHtml(CONTACT_ADDRESS)}">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open your host’s link or QR code.</small></footer>`;
+function howSection(): string {
+  const steps = HOW.steps.map(({ title, text }) => `<li><h3>${title}</h3><p>${text}</p></li>`).join("");
+  return `<section class="sheet on-black" id="how" aria-labelledby="how-title">
+<h2 id="how-title">${HOW.title} <span>${HOW.found}</span></h2>
+${contactSheet()}
+<p class="example">${HOW.example}</p>
+<ol class="steps">${steps}</ol>
+</section>`;
 }
 
-export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: LandingShown = "home", currency: Currency = "usd"): string {
-  const kind = shown === "home" ? "wedding" : shown;
-  const head = headFor(shown);
-  const ctaHref = isHost ? "/host" : CREATE_SIGN_IN;
-  const ctaLabel = isHost ? "Your events" : "Create an event";
-  const sample = landingSample(kind);
-  const [first = "", ...rest] = questions(currency).filter(([q = ""]) => !PRICING_ONLY_QUESTIONS.includes(q)).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`);
-  const kindQuestions = KIND_PAGES[kind].questions.map((_, i) => `<details><summary>${say(sample, `question-${i}`)}</summary>${say(sample, `answer-${i}`, "p")}</details>`);
-  const faq = [first, ...kindQuestions, ...rest].join("");
+const STUDIO = `<p class="studio"><b>Your Studio</b><span>Book</span></p>`;
+const FOUND_PHOTOS = `<i class="photo in-crowd"></i>${[7, 16, 25, 34].map(photo).join("")}`;
+
+function phones(): string {
+  return `<div class="phones"><p class="visually-hidden">${GALLERY.picture}</p>
+<div class="phone" aria-hidden="true"><div class="screen find">${STUDIO}<p class="big">Find your photos</p>${foundInCrowd()}<p class="hint">Your selfie never leaves your phone.</p><p class="key">Take a selfie</p><p class="quiet">See all photos</p></div></div>
+<div class="phone" aria-hidden="true"><div class="screen selfie"><img src="${drawingUrl("selfie")}" alt="" width="${SELFIE.width}" height="${SELFIE.height}" ${LOADS_AFTER_TEXT}>${loopMark({ on: SELFIE, around: aroundFace(SELFIE_FACE), thickness: 7, shape: 2 })}<p class="big">Looking for you…</p></div></div>
+<div class="phone" aria-hidden="true"><div class="screen found">${STUDIO}<p class="big">There you are.</p><p class="hint">You’re in 9 photos</p><div class="mine">${FOUND_PHOTOS}</div><p class="key">Download all 9</p></div></div>
+</div>`;
+}
+
+function gallerySection(): string {
+  return `<section class="gallery on-white" aria-labelledby="gallery-title">
+<div class="beside"><h2 id="gallery-title">${GALLERY.title}</h2><p>${GALLERY.text}</p></div>
+${phones()}
+</section>`;
+}
+
+function promiseSection(): string {
+  return `<section class="promise on-yellow" aria-labelledby="promise-title">
+<h2 id="promise-title">${SELFIE_PROMISE.title}</h2>
+<div><p>${SELFIE_PROMISE.text}</p><a class="more" href="/privacy">${SELFIE_PROMISE.link}</a></div>
+</section>`;
+}
+
+function priceSection(currency: Currency, createHref: string): string {
+  return `<section class="price on-white" id="price" aria-labelledby="price-title">
+<div><h2 id="price-title">${PRICE.title}</h2><a class="more" href="/pricing">${PRICE.link}</a></div>
+${pricePlans(currency, createHref)}
+</section>`;
+}
+
+export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd"): string {
+  const createHref = isHost ? "/host/new" : CREATE_SIGN_IN;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${head.title}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${LANDING_TITLE}</title>
+${BRICOLAGE_FONT_PRELOAD}${ALBERT_FONT_PRELOAD}
 ${ICON_LINKS}
-<meta name="description" content="${head.description}">
-<link rel="canonical" href="${escapeHtml(origin)}${head.path}">
-${previewTags(head.title, head.preview)}
+<meta name="theme-color" content="#ffc81a">
+<meta name="description" content="${LANDING_DESCRIPTION}">
+<link rel="canonical" href="${escapeHtml(origin)}/">
+${previewTags(LANDING_TITLE, LANDING_DESCRIPTION)}
 ${marketingStylesheetLinks()}
-<style>${OFFER_CSS}${FAN_CSS}</style>
-${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
-<body class="landing" data-kind="${kind}">
-${heroSection(sample, head.lead, isHost, ctaHref, ctaLabel)}
+<body class="landing home" style="--crowd:url(${drawingUrl("crowd")});--sheet:url(${drawingUrl("sheet")})">
+<header class="band on-yellow">${siteBar({ isHost })}</header>
 <main>
-${howSection(sample)}
-${bigScreenSection(sample)}
-${tableTentSection(isHost, sample)}
-${accessSection(sample)}
-${photoCheckSection(sample)}
-${originalsSection(sample)}
-${revealSection(sample)}
-${pricingSection(currency)}
-${severalEventsSection()}
-<section class="faq" aria-labelledby="faq-title">
-<h2 id="faq-title">${FAQ_TITLE}</h2>
-<div class="questions">${faq}</div>
+<section class="hero on-yellow">
+<h1>${HERO.title}</h1>
+<div class="pitch"><p>${HERO.pitch}</p><a class="cta" href="${createHref}">Create an event</a></div>
+${foundInCrowd()}
 </section>
-<section class="closing">
+${howSection()}
+${gallerySection()}
+${promiseSection()}
+${priceSection(currency, createHref)}
+<section class="closing on-black">
 <h2>${CLOSING_TITLE}</h2>
-<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : CREATE_SIGN_IN}">Create an event</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>
+<a class="cta" href="${createHref}">Create an event</a>
+<div class="crowd" aria-hidden="true">${crowdPhoto()}</div>
 </section>
 </main>
-<div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>
-${siteFooter(sample.demo)}
-${heroScripts()}
-${NearbyScripts()}
-${FADE_SCRIPT}
-${STICKY_BAR_SCRIPT}
+${siteFooter()}
+${FIND_HER_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;

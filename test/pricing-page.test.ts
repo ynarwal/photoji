@@ -1,10 +1,10 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
+import { PACK_COUNTS, percentOff } from "../src/features/plans/packs";
 import { CURRENCIES, eventPrice } from "../src/features/plans/prices";
-import { questions } from "../src/pages/landing-copy";
 import { pricingPage } from "../src/pages/pricing";
-import { PRICING_EVERY_EVENT, PRICING_NOTES, PRICING_PAID_EVENTS, PRICING_QUESTIONS } from "../src/pages/pricing-copy";
+import { PRICING_EVERY_EVENT, PRICING_PAID_EVENTS, pricingQuestions } from "../src/pages/pricing-copy";
 
 const ORIGIN = "https://example.com";
 
@@ -31,7 +31,7 @@ describe("the pricing page", () => {
     expect(page).toContain(`<link rel="canonical" href="${ORIGIN}/pricing">`);
     expect(tag(page, /<meta property="og:title" content="([^"]*)">/)).toBe("Pricing: Photoji");
     expect(tag(page, /<meta property="og:description" content="([^"]*)">/)).toBe(description);
-    expect(page).toContain('<h1 id="pricing-title">Small events are free.\nBigger ones pay once.</h1>');
+    expect(page).toContain('<h1 id="pricing-title">One event.\nOne price.</h1>');
   });
 
   it("lists what every event gets and what paid events also get", async () => {
@@ -44,36 +44,38 @@ describe("the pricing page", () => {
     expect(PRICING_PAID_EVENTS.features.map(({ name }) => name)).toEqual(["Slideshow", "You see it first", "Private", "Surprise reveal", "Kept for 90 days"]);
     expect(paidEvents).toContain("Three times as long as a free event.");
     expect(PAID_KEPT_DAYS / FREE_KEPT_DAYS).toBe(3);
-    for (const { question, answer } of PRICING_NOTES) expect(page).toContain(`<p><b>${question}</b> ${answer}</p>`);
   });
 
-  it("offers packs, and lets a signed-out visitor sign in on the page", async () => {
+  it("offers packs at the discounts Checkout gives, and lets a signed-out visitor sign in on the page", async () => {
     const page = await (await visit("/pricing")).text();
-    expect(page).toContain('<a href="/login?next=/host/packs">See event packs</a>');
+    expect(page).toContain('<a class="more" href="/login?next=/host/packs">See event packs</a>');
+    const discounts = PACK_COUNTS.map(percentOff);
+    expect(page).toContain(`<p><b>${Math.min(...discounts)}% to ${Math.max(...discounts)}% off</b> from ${Math.min(...PACK_COUNTS)} events. Pick how many events. The more you buy, the less each one costs. Pay once, and they never expire.</p>`);
     expect(page).toContain('<dialog id="signin-sheet"');
-    expect(pricingPage(true)).toContain('<a href="/host/packs">See event packs</a>');
+    expect(pricingPage(true)).toContain('<a class="more" href="/host/packs">See event packs</a>');
     expect(pricingPage(true)).not.toContain('<dialog id="signin-sheet"');
   });
 
-  it("starts an event from the price and from the end of the page, after signing in if needed", () => {
-    const starts = (page: string) => [...page.matchAll(/<a class="cta" href="([^"]+)">Create an event<\/a>/g)].map(([, href]) => href);
-    expect(starts(pricingPage(false))).toEqual(["/login?next=/host/new", "/login?next=/host/new"]);
-    expect(starts(pricingPage(true))).toEqual(["/host/new", "/host/new"]);
+  it("starts an event from both prices and from the end of the page, after signing in if needed", () => {
+    const starts = (page: string) => [...page.matchAll(/<a class="cta[^"]*" href="([^"]+)">(?:Create an event|Start free)<\/a>/g)].map(([, href]) => href);
+    expect(starts(pricingPage(false))).toEqual(["/login?next=/host/new", "/login?next=/host/new", "/login?next=/host/new"]);
+    expect(starts(pricingPage(true))).toEqual(["/host/new", "/host/new", "/host/new"]);
   });
 
   it("shows the price in every currency", async () => {
     expect(await (await visit("/pricing", "GB")).text()).toContain("pay £15 once for the event");
     for (const currency of CURRENCIES) {
       const priced = pricingPage(false, ORIGIN, currency);
-      expect([...priced.matchAll(/<p class="plan-price">(.*?)<\/p>/g)].map(([, label]) => label), currency).toEqual(["Free", `${eventPrice(currency)} <span>once</span>`]);
-      expect(priced, currency).toContain('<h2>Running several events?</h2><p class="offer-price">30% to 50% off <span>from 3 events</span></p><p>Pick how many events. The more you buy, the less each one costs. Pay once, and they never expire.</p>');
+      expect([...priced.matchAll(/<p class="plan-price">(.*?)<\/p>/g)].map(([, label]) => label), currency).toEqual(["Free", eventPrice(currency)]);
     }
   });
 
-  it("answers the pricing questions, open", async () => {
+  it("answers the questions people ask about paying", async () => {
     const page = await (await visit("/pricing")).text();
-    const open = [...page.matchAll(/<details open><summary>([^<]*)<\/summary><p>([^<]*)<\/p><\/details>/g)].map((m) => [m[1], m[2]]);
-    const answers = new Map(questions("usd").map(([q, a]) => [q, a]));
-    expect(open).toEqual(PRICING_QUESTIONS.map((q) => [q, answers.get(q)]));
+    const questions = pricingQuestions("usd");
+    expect(questions.map(({ question }) => question)).toEqual(["Is it really free?", "Do guests change the price?", "Can I set it up early?", "Is there a limit on uploads?", "How long are photos kept?", "Can I get a refund?"]);
+    for (const { question, answer } of questions) expect(page).toContain(`<div><h3>${question}</h3><p>${answer}</p></div>`);
+    expect(page).toContain("A bigger event costs $19 once, for up to 5,000 photos");
+    expect(page).toContain("each up to 25 MB");
   });
 });

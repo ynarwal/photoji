@@ -35,9 +35,9 @@ describe("the drawn sample photos", () => {
   });
 });
 
-describe("the landing page's backgrounds", () => {
-  it("are drawings anyone can load, and an unknown one is not found", async () => {
-    for (const name of ["table", "party", "confetti"]) {
+describe("the picture behind the new event page's sign", () => {
+  it("is a drawing anyone can load, and an unknown one is not found", async () => {
+    for (const name of ["table"]) {
       const scene = await get(`/e/demo/scenes/${name}.svg`);
       expect(scene.status, name).toBe(200);
       expect(scene.headers.get("content-type"), name).toBe("image/svg+xml");
@@ -45,6 +45,6 @@ describe("the landing page's backgrounds", () => {
       expect(svg, name).not.toMatch(/NaN|undefined/);
       for (const used of hrefs(svg)) expect(svg, `${name} ${used}`).toContain(`id="${used}"`);
     }
-    for (const path of ["/e/demo/scenes/other.svg", "/e/demo/scenes/table", "/e/demo/scenes/constructor.svg"]) expect((await get(path)).status, path).toBe(404);
+    for (const path of ["/e/demo/scenes/other.svg", "/e/demo/scenes/table", "/e/demo/scenes/party.svg", "/e/demo/scenes/constructor.svg"]) expect((await get(path)).status, path).toBe(404);
   });
 });

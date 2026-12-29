@@ -5,8 +5,8 @@ test("the not-found page shows the wordmark in a material top bar and a Title la
   expect(res?.status()).toBe(404);
   const band = page.locator("header.band");
   await expect(band.locator(".wordmark")).toHaveText("photoji");
-  await expect(band.locator(".wordmark")).toHaveCSS("font-weight", "600");
-  await expect(band.locator(".wordmark")).toHaveCSS("font-size", "17px");
+  await expect(band.locator(".photoji")).toHaveCSS("font-weight", "700");
+  await expect(band.locator(".photoji")).toHaveCSS("font-size", "24.65px");
   await expect(band).toHaveCSS("border-bottom-width", "1px");
   expect((await band.boundingBox())!.height).toBe(56);
   const label = page.locator(".label");
@@ -21,19 +21,36 @@ test("the not-found page shows the wordmark in a material top bar and a Title la
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the privacy and terms pages put the wordmark above a sentence-case Page title", async ({ page }) => {
+test("the privacy and terms pages put the wordmark above a sentence-case page title, on yellow", async ({ page }) => {
   for (const [path, title] of [["/privacy", "Privacy"], ["/terms", "Terms"]] as const) {
     await page.goto(path);
     const wordmark = page.locator("header.band .wordmark");
     await expect(wordmark).toHaveText("photoji");
-    const bar = page.locator("header.band .brand");
-    await expect(bar).toHaveCSS("border-bottom-width", "1px");
-    await expect(bar).toHaveCSS("height", "60px");
+    await expect(page.locator("header.band")).toHaveCSS("background-color", "rgb(255, 200, 26)");
+    await expect(page.locator("header.band .brand")).toHaveCSS("height", "72px");
     const heading = page.getByRole("heading", { level: 1, name: title });
     await expect(heading).toHaveCSS("text-transform", "none");
-    await expect(heading).toHaveCSS("font-weight", "300");
-    await expect(heading).toHaveCSS("font-size", "34px");
+    await expect(heading).toHaveCSS("font-weight", "700");
+    await expect(heading).toHaveCSS("font-size", "44px");
     await expect(page.locator("main h2").first()).toHaveCSS("font-size", "20px");
     await expect(page.locator(".updated")).toHaveCSS("font-size", "13px");
   }
+});
+
+test("our name is one word when it is read out or copied, with the loop drawn over its first o", async ({ page }) => {
+  for (const path of ["/", "/login", "/offline"]) {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    const name = page.locator(".photoji").first();
+    await expect(name).toHaveText("photoji", { useInnerText: true });
+    const { loop, letter } = await name.locator(".loop-o").evaluate((el) => {
+      const words = document.createRange();
+      words.selectNodeContents(el.lastChild!);
+      const middle = ({ left, width }: DOMRect) => left + width / 2;
+      return { loop: middle(el.querySelector("path")!.getBoundingClientRect()), letter: middle(words.getBoundingClientRect()) };
+    });
+    expect(Math.abs(loop - letter), path).toBeLessThan(2);
+  }
+  await page.goto("/");
+  await expect(page.locator(".brand").getByRole("link", { name: "photoji", exact: true })).toBeVisible();
 });

@@ -1,6 +1,6 @@
 // Usage: node scripts/upload-demo-photos.ts <folder> [--local]
 //
-// Uploads real photographs for the sample event and landing page to demo/<sample id>/ in R2.
+// Uploads real photographs for the sample event to demo/<sample id>/ in R2.
 // Only use photos you have the right to publish: your own, or CC0.
 //
 // The folder has one folder per kind of event (wedding, race and so on), each holding 01.jpg, 02.jpg, ...

@@ -113,10 +113,9 @@ describe("how long an event is kept for its date", () => {
     expect(page).toContain("The expiry date moves with the event’s last day, earlier or later. It is never brought forward to less than 30 days from today.");
   });
 
-  it("says so on the home page, the pricing page and the privacy page", async () => {
+  it("says so on the pricing page and the privacy page", async () => {
     const read = async (path: string) => (await (await exports.default.fetch(`${ORIGIN}${path}`)).text()).replace(/\s+/g, " ");
-    expect(await read("/")).toContain("up to two years ahead: the days an event is kept only start after its last day.");
-    expect(await read("/pricing")).toContain("Make the event up to two years ahead. The days it’s kept only start after its last day, on either plan.");
+    expect(await read("/pricing")).toContain("A free event and its photos are deleted 30 days after its last day, and a paid event after 90 days.");
     expect(await read("/privacy")).toContain("The days count from when the event was created if that is later, or if its date is more than two years ahead.");
     expect(await read("/privacy")).toContain("or the whole event and its photos from the event’s settings");
   });

@@ -1,4 +1,4 @@
-import { AMBER, CREAM, PINK, bouquet, box, circle, confetti, ellipse, glow, leaf, line, pick, repeat, rose, seeded, shade, shadowOnGround, shape, stringOfLights, type Drawing } from "./brush";
+import { AMBER, CREAM, PINK, bouquet, box, circle, ellipse, glow, leaf, line, repeat, rose, shade, shadowOnGround, shape, type Drawing } from "./brush";
 
 type Scene = Drawing & { width: number; height: number };
 
@@ -14,22 +14,4 @@ function signOnATable(): Scene {
   };
 }
 
-function partyAtNight(): Scene {
-  const random = seeded(5);
-  const lights = repeat(34, (i) => circle(random() * 600, 220 + random() * 500, 10 + random() * 24, pick(["#ffcf7a", "#ff8a5c", "#ff6f91"], i % 3), `opacity="${(0.25 + random() * 0.5).toFixed(2)}"`));
-  return {
-    width: 600, height: 760,
-    defs: shade("night", "down", [0, "#101338"], [0.6, "#43285a"], [1, "#a5505a"]) + glow("bulb", "#ffc86b", 0.75),
-    body: box(0, 0, 600, 760, "url(#night)") + `<g filter="url(#soft)">${lights}</g>` + stringOfLights([-20, 60], [620, 60], 60, 15) + stringOfLights([-20, 190], [640, 140], 80, 13),
-  };
-}
-
-function confettiInTheAir(): Scene {
-  return {
-    width: 600, height: 760,
-    defs: shade("day", "down", [0, "#ffe3c9"], [1, "#f6b8a0"]),
-    body: box(0, 0, 600, 760, "url(#day)") + circle(300, 380, 300, "#fff", 'opacity="0.2"') + circle(300, 380, 200, "#fff", 'opacity="0.2"') + confetti(90, 90, [0, 600], [0, 760]),
-  };
-}
-
-export const SCENES = new Map<string, () => Scene>([["table", signOnATable], ["party", partyAtNight], ["confetti", confettiInTheAir]]);
+export const SCENES = new Map<string, () => Scene>([["table", signOnATable]]);

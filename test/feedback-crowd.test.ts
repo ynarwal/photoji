@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROWD_DOTS } from "../src/app-icon";
+import { CROWD_DOTS } from "../src/features/feedback/camera";
 import { PEOPLE, angleTowards, angleTowardsCard, finishesSentence, hasArrived, listenerCount, personSize, seats, walk, type Person, type Stage } from "../src/features/feedback/client/_crowd";
 
 const LAPTOP: Stage = { width: 1400, height: 700, card: { left: 420, top: 132, width: 560, height: 440 } };
@@ -11,7 +11,7 @@ function isOnCard({ x, y }: { x: number; y: number }, { card }: Stage): boolean 
 }
 
 describe("the feedback page's crowd", () => {
-  it("has one person for each person in the app icon", () => {
+  it("has one person for each person in the camera they make", () => {
     expect(CROWD_DOTS.filter((dot) => !dot.isLens)).toHaveLength(PEOPLE);
     expect(CROWD_DOTS.filter((dot) => dot.isLens)).toHaveLength(1);
   });

@@ -1,8 +1,7 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { escapeHtml, safeHtml, type SafeHtml } from "../core/html";
-import { photoAt, type SampleKind } from "../features/demo";
+import { sampleThumbUrl, type SampleKind } from "../features/demo";
 import { START_COUNT } from "../features/plans";
-import { landingSample } from "./landing-demo";
 
 type FanEvent = { name: string; kind: SampleKind; photo: number };
 
@@ -29,7 +28,7 @@ export function eventFan(): SafeHtml {
 
 function eventCard({ name, kind, photo }: FanEvent, i: number): SafeHtml {
   const isDealt = i < START_COUNT;
-  const picture = photoAt(landingSample(kind), `${photo}/thumb`);
+  const picture = sampleThumbUrl(kind, photo);
   return safeHtml`<button type="button" class="event-card" style="--i:${text(i)}" aria-pressed="false" disabled${isDealt ? safeHtml`` : safeHtml` hidden`}><img src="${text(picture)}" alt="" loading="lazy"><span>${text(name)} <small>Ready</small></span></button>`;
 }
 

@@ -12,9 +12,9 @@ describe("the look before the light table", () => {
     expect(pages.filter(([, source]) => OLD_LOOK.test(source)).map(([path]) => path)).toEqual([]);
   });
 
-  it("declares only the three fonts the pages use", () => {
+  it("declares only the four fonts the pages use, and the stand-in for headlines", () => {
     const families = [...SHARED_CSS.matchAll(/@font-face \{ font-family: "([^"]+)"/g)].map(([, family]) => family);
-    expect(families.sort()).toEqual(["Albert Sans", "Alumni Sans", "JetBrains Mono"]);
+    expect(families.sort()).toEqual(["Albert Sans", "Alumni Sans", "Bricolage Fallback", "Bricolage Grotesque", "JetBrains Mono"]);
     expect(SOURCE_FILES["../src/fonts.ts"]).not.toMatch(/font-family: "(Wrapper|Geist|Geist Mono)"/);
   });
 });

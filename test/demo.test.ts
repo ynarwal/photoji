@@ -160,39 +160,6 @@ describe("the sample event", () => {
   });
 });
 
-describe("the landing page", () => {
-  it("lets a visitor open the sample event from the hero and, without scripts, from the table of photos", async () => {
-    const page = await (await get("/")).text();
-    expect(page).toContain('<a class="cta ghost" href="/demo">Try the sample</a>');
-    expect(page).toContain('<noscript><a class="table-link" href="/demo" aria-label="Open the sample event"></a></noscript>');
-    expect([...page.matchAll(/<div class="snap"[^>]*><span><img src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(24);
-  });
-
-  it("fades sections in only through a script that skips reduced motion", async () => {
-    const page = await (await get("/")).text();
-    expect(page).toContain("IntersectionObserver");
-    expect(page).toContain('matchMedia("(prefers-reduced-motion: reduce)").matches) return;\nif (!("IntersectionObserver"');
-    expect(page).not.toContain('<section class="how fade"');
-  });
-
-  it("makes only the claims that are true today", async () => {
-    const page = await (await get("/")).text();
-    expect(page).toContain(`<p class="lead">Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.</p>`);
-    expect(page).not.toContain('class="promises"');
-    expect(await (await get("/pricing")).text()).toContain("each up to 25 MB");
-    expect(page).toContain("Nothing is sent to analytics or ad services.");
-    expect(page).toContain("A free event and its photos are deleted 30 days after its last day, and a paid event after 90 days.");
-    expect(page).toContain("No, photos only.");
-    expect(page.toLowerCase()).toContain("print kit");
-    const pricing = (await (await get("/pricing")).text()).toLowerCase();
-    expect(pricing).toContain("surprise reveal");
-    const rest = page.toLowerCase().replaceAll("does it take videos?", "");
-    for (const unshipped of ["video", "rating", "testimonial"]) {
-      expect(rest).not.toContain(unshipped);
-    }
-  });
-});
-
 it("refuses a comment on the sample that is too long or isn't one", async () => {
   const comment = async (body: string) => {
     const event = createSampleEvent({ eventName: "Sample", guest: "You", commentMax: COMMENT_MAX });

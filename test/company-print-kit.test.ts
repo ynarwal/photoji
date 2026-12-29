@@ -9,7 +9,7 @@ const COOKIE = "session=tok-company-print-kit";
 const HOST_LOGO = "c1".repeat(16);
 const ROSE_FILL = "#c2335f";
 const COBALT_FILL = "#1f4fd8";
-const OUR_NAMES = ["Photoji", ">photoji<", "wm-dot", new URL(SITE_ORIGIN).host];
+const OUR_NAMES = ["Photoji", ">photoji<", 'class="photoji"', new URL(SITE_ORIGIN).host];
 
 const PAID = "f1".repeat(16);
 const UNPAID = "f2".repeat(16);

@@ -30,7 +30,7 @@ Two of those are worth remembering. OpenCV publishes SFace under Apache 2.0, but
 - **Mistakes.** The tab says it can miss some photos. "Take a new selfie" starts again.
 - **Turning it off.** The switch deletes the guest's face numbers and the results from the phone, and the opt-in from our database. If the host turns the feature off, the tab goes, the event's encrypted face data is deleted, and the phone's data is deleted on the next visit.
 
-The privacy page and the landing page's questions both say what happens on the phone, and that we never receive the selfie.
+The privacy page and the home page both say what happens on the phone, and that we never receive the selfie.
 
 ## How it works
 

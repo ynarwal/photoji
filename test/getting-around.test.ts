@@ -38,14 +38,14 @@ describe("going back", () => {
     expect(await htmlOf("/host/new", HOST)).toMatch(/<a class="back" href="\/host"><svg[^>]*>.*?<\/svg><span>Your events<\/span><\/a>/);
   });
 
-  it.each(["/login", "/privacy", "/terms", "/nowhere", "/", "/weddings", "/street-parties", "/pricing", "/organisers", "/feedback"])("goes home from the site's name on %s", async (path) => {
+  it.each(["/login", "/privacy", "/terms", "/nowhere", "/", "/pricing", "/organisers", "/feedback"])("goes home from the site's name on %s", async (path) => {
     expect(await htmlOf(path)).toContain('<a class="wordmark" href="/">');
   });
 
   it.each([
     ["/demo", "/"],
-    ["/demo?kind=trip", "/trips"],
-  ])("goes back from the sample event %s to the page it came from", async (path, home) => {
+    ["/demo?kind=trip", "/"],
+  ])("goes back from the sample event %s to the home page", async (path, home) => {
     expect(await htmlOf(path)).toContain(`<header id="top"><a class="demo-home" href="${home}" aria-label="Back to Photoji">`);
   });
 });

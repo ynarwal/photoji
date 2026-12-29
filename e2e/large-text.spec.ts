@@ -42,10 +42,6 @@ test("with the phone's largest text, words stay whole and nothing is cut off", a
   await page.locator("#grid button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
   expect((await boxOf(page.locator("#who"))).y).toBeGreaterThanOrEqual(0);
-
-  await page.goto("/");
-  await page.addStyleTag({ content: LARGEST_TEXT });
-  expect(await linesOf(page.locator("button.menu-open"))).toBe(1);
 });
 
 async function openWithLargestText(page: Page, path: string): Promise<void> {
@@ -75,23 +71,20 @@ test("with the largest text, each discount of an event pack keeps to its own pla
 
 test("with the largest text, both plans on Pricing show all of their words", async ({ page }) => {
   await openWithLargestText(page, "/pricing");
-  const words = page.locator(".price-plans li p");
+  const words = page.locator(".plan :is(p, a)");
   await expect(words).toHaveCount(6);
   for (const line of await words.all()) expect(await wordsPastEdge(line)).toBeLessThanOrEqual(0.5);
 });
 
-test("with the largest text, both buttons of the landing page's bottom bar are on the screen", async ({ page }) => {
-  await openWithLargestText(page, "/");
-  await page.locator("section.faq").evaluate((section) => section.scrollIntoView({ block: "start" }));
-  const bar = page.locator(".sticky-bar");
-  await expect(bar).toBeVisible();
-  for (const link of await bar.getByRole("link").all()) {
-    const box = await boxOf(link);
-    expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
-    expect(await wordsPastEdge(link)).toBe(0);
+test("with the largest text, the home page's words stay whole and on the screen", async ({ page }) => {
+  for (const width of [320, PHONE.width]) {
+    await page.setViewportSize({ width, height: 740 });
+    await openWithLargestText(page, "/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px`).toBe(true);
+    for (const part of await page.locator(":is(main, footer) :is(h1, h2, h3, .cta, .more, .plan p, nav a)").all()) {
+      expect(await wordsPastEdge(part), `${width}px: ${await part.textContent()}`).toBeLessThanOrEqual(0.5);
+    }
   }
-  const heights = await page.evaluate(() => ({ bar: document.querySelector(".sticky-bar")!.getBoundingClientRect().height, room: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) }));
-  expect(heights.room).toBeGreaterThanOrEqual(heights.bar);
 });
 
 test("with the largest text, Done in Edit event stays on one line", async ({ browser }) => {

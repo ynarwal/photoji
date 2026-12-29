@@ -8,7 +8,6 @@ const ALLOWED: Record<string, string> = {
   "button.view-pending": "wraps a 56px photo thumbnail, which sets its size",
   ":where(body.host, #edit-event) dialog.sheet button.tile": "a square photo tile in a sheet, sized by its grid column",
   ".pack-fan button.event-card": "a card in the pack's fan: a quarter of the fan wide with its picture, over 44px at every width",
-  ".landing .sender-photos button": "a square photo in the landing demo's picker, sized by its grid column",
 };
 
 const MIN_TARGET_PX = 44;

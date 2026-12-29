@@ -5,6 +5,9 @@ import {
   ALBERT_FONT_STACK,
   ALUMNI_FONT_FACE,
   ALUMNI_FONT_STACK,
+  BRICOLAGE_FALLBACK_FACE,
+  BRICOLAGE_FONT_FACE,
+  BRICOLAGE_FONT_STACK,
   JETBRAINS_MONO_FONT_FACE,
   JETBRAINS_MONO_FONT_STACK,
 } from "../src/fonts";
@@ -14,6 +17,7 @@ const ORIGIN = "https://example.com";
 const FONTS = [
   { path: "/fonts/alumni-sans-variable.woff2", bytes: 22_356, blob: "3057bb03449dba4f083b03712ab9175e8f65c94e" },
   { path: "/fonts/albert-sans-variable.woff2", bytes: 32_008, blob: "f25b2a3d01108e3d0bc73575b3d9d3c5dbc3980f" },
+  { path: "/fonts/bricolage-grotesque-700.woff2", bytes: 22_208, blob: "dc4deb63f92e1cab1730f779762e91f5841a3105" },
   { path: "/fonts/jetbrains-mono-500.woff2", bytes: 21_876, blob: "a43f1c3be63484024f6e4af7e4bd0bd912fc7bb8" },
 ];
 
@@ -49,6 +53,16 @@ describe("the light table fonts", () => {
     expect(JETBRAINS_MONO_FONT_FACE).toBe(
       '@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }',
     );
+  });
+
+  it("swaps the headline font in over Arial Bold stretched to its size, so nothing below it moves", () => {
+    expect(BRICOLAGE_FONT_FACE).toBe(
+      '@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/bricolage-grotesque-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }',
+    );
+    expect(BRICOLAGE_FALLBACK_FACE).toBe(
+      '@font-face { font-family: "Bricolage Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; size-adjust: 91%; ascent-override: 102%; descent-override: 30%; line-gap-override: 0%; }',
+    );
+    expect(BRICOLAGE_FONT_STACK).toBe('"Bricolage Grotesque", "Bricolage Fallback", "Albert Sans", ui-sans-serif, system-ui, sans-serif');
   });
 
   it("uses the stacks DESIGN.md names", () => {
