@@ -28,6 +28,11 @@ it("doesn't make guests or hosts wait for the marketing rules", async () => {
   expect(servedStylesheet().css.length).toBeLessThan(MOST_SHARED_CSS);
 });
 
+it("covers the hairline between sections, where the yellow behind the page showed at some screen scales", () => {
+  expect(MARKETING_CSS).toContain(".landing main > section + section { box-shadow: 0 -1px var(--bg); }");
+  expect(MARKETING_CSS).toContain(":is(.landing, .info) > footer { box-shadow: 0 -1px var(--bg), 0 1px var(--bg); }");
+});
+
 function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
     const part = parseInt(hex.slice(at, at + 2), 16) / 255;

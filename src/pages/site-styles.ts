@@ -18,6 +18,7 @@ const FRAME_CSS = `
 @media (max-width: 760px) { .brand .how-link { display: none; } }
 @media (max-width: 350px) { .brand nav { margin-right: -5px; } .brand nav a { padding: 0 5px; } }
 :is(.landing, .info) > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-xl); padding: 40px var(--pad) calc(40px + env(safe-area-inset-bottom)); }
+:is(.landing, .info) > footer { box-shadow: 0 -1px var(--bg), 0 1px var(--bg); }
 :is(.landing, .info) > footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
 :is(.landing, .info) > footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 500 16px/1 var(--font); text-decoration: none; }
 :is(.landing, .info) > footer nav a[aria-current] { color: var(--fg); }
@@ -31,6 +32,7 @@ const PAGE_CSS = `
 body.landing { ${LIGHT_TOKENS} --accent: var(--fg); --link: var(--fg); --pad: max(clamp(20px, 2.6vw, 44px), calc((100vw - 1840px) / 2)); --section: clamp(72px, 9vw, 148px); max-width: none; padding: 0; overflow-wrap: break-word; background: var(--yellow); font-size: 18px; letter-spacing: normal; }
 .landing > .band { padding: env(safe-area-inset-top) var(--pad) 0; }
 .landing main > section { padding: var(--section) var(--pad); }
+.landing main > section + section { box-shadow: 0 -1px var(--bg); }
 .landing :is(h1, h2, h3) { margin: 0; color: var(--fg); font: 700 26px/1.1 var(--font-head); letter-spacing: -0.02em; text-transform: none; text-wrap: balance; }
 .landing :is(h1, h2) { font-size: clamp(42px, 6.4vw, 108px); line-height: 0.93; letter-spacing: -0.036em; white-space: pre-line; }
 .landing .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
