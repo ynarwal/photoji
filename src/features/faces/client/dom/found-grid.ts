@@ -1,5 +1,5 @@
 import { byId } from "../../../../client/dom/find";
-import { opensWide, placeBefore } from "../_photos-im-in";
+import { asksToSaveData, opensWide, placeBefore } from "../_photos-im-in";
 
 export type FoundPhoto = { id: string; saveName: string; takenAt: number };
 
@@ -47,8 +47,24 @@ export function addTiles(tiles: readonly HTMLElement[], order: readonly string[]
 function openWithFirst(): void {
   for (const tile of grid.children) {
     const { w, h } = tile.querySelector<HTMLElement>("button.open")?.dataset ?? {};
-    tile.classList.toggle("leads", tile === grid.firstElementChild && opensWide(Number(w), Number(h)));
+    const wasLeading = tile.classList.contains("leads");
+    const isLeading = tile.classList.toggle("leads", tile === grid.firstElementChild && opensWide(Number(w), Number(h)));
+    if (isLeading && !wasLeading) sharpen(tile);
   }
+}
+
+// Shown this wide, the thumbnail is soft. It stays until the bigger copy is decoded, and sync keeps the swap from painting an empty frame.
+function sharpen(tile: Element): void {
+  const shown = tile.querySelector("img");
+  if (!shown || asksToSaveData(navigator)) return;
+  const bigger = new Image();
+  bigger.src = shown.src.replace(/\/thumb$/, "/display");
+  const swap = () => {
+    if (!tile.classList.contains("leads")) return;
+    shown.decoding = "sync";
+    shown.src = bigger.src;
+  };
+  bigger.decode().then(swap, () => {});
 }
 
 grid.addEventListener("click", (e) => {

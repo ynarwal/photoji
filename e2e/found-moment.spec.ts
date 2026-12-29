@@ -1,10 +1,11 @@
-import { type BrowserContext, expect, type Page, test } from "./test";
+import { type Browser, type BrowserContext, expect, type Page, test } from "./test";
 import { standInFaceWorker } from "./face-stand-in";
 import { hostEvent } from "./host-event";
+import { runSql } from "./worker";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
-async function openEvent(browser: Parameters<typeof hostEvent>[0], page: Page): Promise<string[]> {
+async function openEvent(browser: Browser, page: Page): Promise<string[]> {
   const { path } = await hostEvent(browser, { name: "Found moment", photos: 3, settings: "just_me = 1, faces_enabled = 1" });
   await page.goto(path);
   await expect(page.getByRole("heading", { name: "Find your photos" })).toBeVisible();
@@ -67,4 +68,58 @@ test("with less motion the loop is already drawn, and there is none when nobody 
   await expect(other.getByText("You may still be in some.")).toBeVisible();
   await expect(other.locator("#found-here")).toBeHidden();
   await expect(other.getByRole("button", { name: "Browse the gallery" })).toBeVisible();
+});
+
+async function findTwoWidePhotos(browser: Browser, page: Page): Promise<{ photos: string[]; bigger: string[] }> {
+  const { id, path } = await hostEvent(browser, { name: "Wide photos", photos: 3, settings: "just_me = 1, faces_enabled = 1" });
+  runSql(`UPDATE photos SET width = 1500, height = 1000 WHERE event_id = ${id}`);
+  const bigger: string[] = [];
+  await page.context().route(/\/photos\/[^/]+\/(thumb|display)$/, (route) => {
+    const [, photo, copy] = /\/photos\/([^/]+)\/(\w+)$/.exec(route.request().url())!;
+    if (copy === "display") bigger.push(photo!);
+    return route.fulfill({ contentType: "image/png", body: PNG });
+  });
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: "Find your photos" })).toBeVisible();
+  const photos = await page.locator("#grid button.open").evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-id")!));
+  await standInFaceWorker(page.context(), photos.slice(0, 2));
+  await takeSelfie(page);
+  await expect(page.locator("#found-title")).toHaveText("You’re in 2 photos");
+  await expect(page.locator("#found-progress")).toHaveText("Checked 3 of 3");
+  return { photos, bigger };
+}
+
+test("the wide photo that comes first shows its small copy at once and turns sharp in place, and the others stay small", async ({ browser, context, page }) => {
+  const { photos } = await findTwoWidePhotos(browser, page);
+  let letGo = () => {};
+  const isLetGo = new Promise<void>((resolve) => (letGo = resolve));
+  const held: string[] = [];
+  await context.route(/\/photos\/[^/]+\/display$/, async (route) => {
+    held.push(route.request().url());
+    await isLetGo;
+    await route.fallback();
+  });
+  await page.reload();
+  const [first, second] = [page.locator("#found-grid img").nth(0), page.locator("#found-grid img").nth(1)];
+  await expect(page.locator("#found-progress")).toHaveText("Checked 3 of 3");
+  await expect(page.locator("#found-grid .leads button.open")).toHaveAttribute("data-id", photos[0]!);
+  await expect.poll(() => held.length).toBe(1);
+  await expect(first).toHaveClass(/loaded/);
+  await expect(first).toHaveAttribute("src", new RegExp(`/${photos[0]}/thumb$`));
+  const before = [await first.boundingBox(), await second.boundingBox()];
+
+  letGo();
+  await expect(first).toHaveAttribute("src", new RegExp(`/${photos[0]}/display$`));
+  await expect(second).toHaveAttribute("src", new RegExp(`/${photos[1]}/thumb$`));
+  expect([await first.boundingBox(), await second.boundingBox()]).toEqual(before);
+  expect(held).toHaveLength(1);
+});
+
+test("a phone that asks to save data keeps the small copy of the wide photo", async ({ browser, page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
+  const { photos, bigger } = await findTwoWidePhotos(browser, page);
+  const first = page.locator("#found-grid .leads img");
+  await expect(first).toHaveClass(/loaded/);
+  await expect(first).toHaveAttribute("src", new RegExp(`/${photos[0]}/thumb$`));
+  expect(bigger).toEqual([]);
 });
