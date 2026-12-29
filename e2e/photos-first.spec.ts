@@ -124,15 +124,16 @@ test("a picture from the phone works in place of the camera", async ({ browser, 
   await expect(page.getByRole("button", { name: "Download the photo" })).toBeVisible();
 });
 
-test("the selfie button shows whole on the smallest phone, above the bar and with a booking strip on the page", async ({ browser, page }) => {
+test("the selfie button shows whole on the smallest phone, with a booking strip on the page and no bar over it", async ({ browser, page }) => {
   const { id, path } = await photographed(browser, 1);
   runSql(`UPDATE events SET booking_name = 'Vera Lind Photography', booking_shown = 1 WHERE id = ${id}`);
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(path);
   await expect(page.locator("#book-open")).toBeVisible();
+  await expect(page.locator("#bar")).toBeHidden();
   const button = await begin(page).boundingBox();
-  const bar = await page.locator("#bar").boundingBox();
-  expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
+  expect(button!.y).toBeGreaterThanOrEqual(0);
+  expect(button!.y + button!.height).toBeLessThanOrEqual(568);
 });
 
 test("a browser that can't look for faces gets the gallery, with nothing about selfies", async ({ browser, page }) => {
