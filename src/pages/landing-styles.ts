@@ -100,7 +100,7 @@ const END_CSS = `
   .three-plans .plan + .plan { margin-top: 48px; }
 }
 @media (max-width: 760px) {
-  .price { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .price { grid-template-columns: minmax(0, 1fr); }
   .plan + .plan { margin-top: 48px; }
 }
 `;

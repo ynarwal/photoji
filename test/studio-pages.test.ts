@@ -2,7 +2,10 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CURRENCIES, studioPrice } from "../src/features/plans/prices";
 import { landingPage } from "../src/pages/landing";
+import { HOME_CSS } from "../src/pages/landing-styles";
+import { ORGANISERS_CSS } from "../src/pages/organisers-styles";
 import { pricingPage } from "../src/pages/pricing";
+import { PRICING_CSS } from "../src/pages/pricing-styles";
 import { checkoutDone, creditsOf, packSession, quiet, sendWebhook } from "./stripe-events";
 import { clearStudios, FakeStripe, startStudio, visit } from "./studio-stripe";
 
@@ -75,6 +78,21 @@ describe("the pricing page while the plan is on sale", () => {
     ]) expect(words).toContain(term);
     expect(words).not.toMatch(/\bpacks?\b/i);
     expect(words).not.toMatch(/unlimited|no limit/i);
+  });
+});
+
+describe("the plan's layout", () => {
+  const rulesAt = (css: string, width: number) => css.replace(/@media \(max-width: (\d+)px\) \{\n([^]*?)\n\}/g, (_, most, rules) => (width <= Number(most) ? rules : ""));
+  const lastRule = (css: string, selector: string) => css.split("\n").filter((line) => line.trim().startsWith(`${selector} {`)).at(-1) ?? "";
+
+  it.each([[HOME_CSS, ".price.three-plans"], [PRICING_CSS, ".price-plans.three-plans"]])("puts three plans side by side only where the longest button fits", (css, selector) => {
+    expect(lastRule(rulesAt(css, 861), selector)).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(lastRule(rulesAt(css, 860), selector)).toContain("grid-template-columns: minmax(0, 1fr)");
+  });
+
+  it("starts the organisers section's words level with its title, at a width that reads well", () => {
+    expect(ORGANISERS_CSS).toContain(".organisers :is(.permission, .by-month, .start) { align-items: start; }");
+    expect(lastRule(ORGANISERS_CSS, ".by-month p")).toContain("max-width: 36rem");
   });
 });
 
