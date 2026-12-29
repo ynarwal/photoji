@@ -255,7 +255,7 @@ test("on Android, Share waits for another tap when the photos took too long, and
 });
 
 test.describe(() => {
-  test.use({ expectedBrowserErrors: /The found photos couldn't be shared/ });
+  test.use({ expectedBrowserErrors: /The photos couldn't be shared/ });
 
   test("a share the phone keeps refusing says to download instead", async ({ browser, page }) => {
     await findAllOn(page, await photographed(browser, 1), ["NotAllowedError", "NotAllowedError"]);
