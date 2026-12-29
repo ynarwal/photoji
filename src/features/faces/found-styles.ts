@@ -33,12 +33,12 @@ const FOUND_CSS = `
 #found .text-link { padding: 0; border: 0; background: none; color: var(--fg); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
 #found-results { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); }
 #found-results > * { flex: 0 0 100%; min-width: 0; }
-#found #found-here { isolation: isolate; max-width: none; margin: 0; color: var(--fg); line-height: 1.1; }
+#found #found-here { isolation: isolate; max-width: none; margin: 0 0 0.24em; color: var(--fg); line-height: 1.1; }
 .you { position: relative; display: inline-block; margin-inline: 0.18em; }
 .you .loop { inset: 50% auto auto 50%; z-index: -1; width: 2.16em; height: 1.36em; transform: translate(-50%, -44%); }
 .draws .loop path { animation: loop-draws 600ms var(--ease); }
 @keyframes loop-draws { from { stroke-dashoffset: 1; } }
-#found #found-here:not([hidden]) + h2 { margin-top: var(--space-sm); font: 600 17px/1.3 var(--font); letter-spacing: -0.01em; }
+#found #found-here:not([hidden]) + h2 { font: 600 17px/1.3 var(--font); letter-spacing: -0.01em; }
 #found-here:not([hidden]) ~ :is(h2, #found-progress) { flex: 0 1 auto; }
 #found #found-progress { margin: var(--space-xs) 0 0; font-variant-numeric: tabular-nums; }
 #found #found-progress:empty { display: none; }

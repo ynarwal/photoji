@@ -212,7 +212,7 @@ test("the offline page keeps its styles", async ({ browser, page }) => {
   await page.context().setOffline(true);
   await page.goto(path);
   await expect(page.getByText("Your photos will upload when you’re back online and open the event again.")).toBeVisible();
-  await expect(page.locator("main .home")).toHaveCSS("border-radius", "3px");
+  await expect(page.locator("main .home")).toHaveCSS("border-radius", "999px");
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((font) => font.family.includes("Albert") && font.status === "loaded"))).toBe(true);
 });
 

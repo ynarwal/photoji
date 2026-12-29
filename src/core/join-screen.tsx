@@ -15,6 +15,7 @@ body.join main { width: min(28rem, 100% - 32px); max-width: none; margin: 20px a
 body.join main > p { margin: 0 0 24px; color: var(--fg); font-size: 18px; font-weight: 400; line-height: 1.45; text-wrap: balance; }
 body.join main form { display: flex; flex-direction: column; gap: 12px; border: 0; padding: 0; margin: 0; text-align: left; }
 body.join main form input { max-width: none; min-height: 56px; }
+body.join main form .password-field button.show-password { min-height: 56px; }
 body.join main form > p[role=alert] { order: 1; margin: -4px 0 0; color: var(--danger-text); font-size: 13px; line-height: 1.5; }
 body.join main form:has(> p[role=alert]) input { border-color: var(--danger-text); }
 body.join main form button { order: 2; width: 100%; min-height: 58px; margin: 0; border-radius: var(--radius-button); font-size: 18px; font-weight: 600; }
