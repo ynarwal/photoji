@@ -2,10 +2,11 @@ import { Hono } from "hono";
 import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { badRequest, formatCount, requestCountry } from "../../core/html";
 import { ownedEventGate, sessionEmail, sessionHash, type OwnedEvent } from "../../core/host-session";
-import { addPackCredits, findCreditSession, findPackCredits, recordEarlyRefund, recordReturn, refundCredits, refundEventPayment, spendPackCredit, upgradeEvent, type RefundedPayment } from "./queries";
+import { addPackCredits, findCreditSession, findPackCredits, recordReturn, refundCredits, refundEarly, refundEventPayment, spendPackCredit, upgradeEvent, type RefundedPayment } from "./queries";
 import { checkoutCurrency, readForm, refundFailed, toCheckout, unknownCurrency } from "./checkout-form";
 import { eventMetadata, findCheckout, isSignedByStripe, openCheckout, packMetadata, parseFullRefund, parsePurchase, refundCheckout, type FullRefund, type Payment } from "./stripe";
 import { findRefundablePayment } from "./event-refunds/queries";
+import { emailHostAboutRefund } from "./refund-email";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
 import { packCost, parsePackCount, START_COUNT } from "./packs";
 import { canUpgrade, PAID_PHOTOS } from "./plan";
@@ -61,7 +62,7 @@ async function refundEvent(env: Env, event: OwnedEvent): Promise<Response> {
   const paymentIntent = await refundCheckout(env, payment.sessionId, payment.paymentIntent);
   const eventPath = `/host/events/${event.id}`;
   if (!paymentIntent) return refundFailed("your event", "Your event is still paid for.", { path: eventPath, label: "Back to your event" });
-  logEventRefund(await refundEventPayment(env, paymentIntent));
+  await reportEventRefund(env, await refundEventPayment(env, paymentIntent));
   return seeOther(`${eventPath}?refunded`);
 }
 
@@ -139,10 +140,16 @@ function askToRetry(reason: string): Response {
 }
 
 function logEventRefund(refunded: RefundedPayment | null): void {
+  if (refunded?.outcome === "free-again") console.log(`refund of ${refunded.sessionId} moved event ${refunded.eventId} back from ${refunded.from} to free, expiring ${new Date(refunded.event.expires_at).toISOString()}`);
   if (refunded?.outcome === "moved-back") console.log(`refund of ${refunded.sessionId} moved event ${refunded.eventId} back from ${refunded.from} to ${refunded.to}`);
   if (refunded?.outcome === "plan-kept") {
     console.warn(`refund of ${refunded.sessionId} left event ${refunded.eventId} on ${refunded.eventPlan}, because it has moved on from the ${refunded.bought} this payment bought`);
   }
+}
+
+async function reportEventRefund(env: Env, refunded: RefundedPayment | null): Promise<void> {
+  logEventRefund(refunded);
+  if (refunded?.outcome === "free-again") await emailHostAboutRefund(env, refunded.event);
 }
 
 // A refunded pack loses its unused credits, and a refunded event payment moves its event back to free.
@@ -151,12 +158,12 @@ async function applyRefund(env: Env, { paymentIntent, mayBeOurs }: FullRefund): 
   const creditSession = await findCreditSession(env, paymentIntent);
   if (creditSession) return removeCredits(env, creditSession, paymentIntent);
   const eventPayment = await refundEventPayment(env, paymentIntent);
-  logEventRefund(eventPayment);
+  await reportEventRefund(env, eventPayment);
   if (eventPayment || !mayBeOurs) return done;
   const checkout = await findCheckout(env, paymentIntent);
   if (checkout === "failed") return askToRetry("Refund lookup failed");
   if (checkout?.bought === "pack") return removeCredits(env, checkout.sessionId, paymentIntent);
-  if (checkout?.bought === "event") await recordEarlyRefund(env, checkout.sessionId, paymentIntent);
+  if (checkout?.bought === "event") await reportEventRefund(env, await refundEarly(env, checkout.sessionId, paymentIntent));
   return done;
 }
 

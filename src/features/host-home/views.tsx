@@ -8,6 +8,7 @@ import { Toast } from "../../core/toast";
 import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { BRAND_PATH } from "../../core/host-pages";
+import { isAtFreeLimit } from "./free-limit";
 import { NewEventSheet, type Company } from "./new-event";
 
 export type EventCard = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
@@ -209,7 +210,7 @@ function HostHomePage({ email, events, prepaidLeft, sites }: HostHomeProps) {
           Tell us what you’d change
         </a>
       </HostMain>
-      <NewEventSheet sites={sites} />
+      {isAtFreeLimit(events) ? null : <NewEventSheet sites={sites} />}
       <Toast />
       <script type="module" src={clientScriptUrl("host-home")} />
     </Layout>

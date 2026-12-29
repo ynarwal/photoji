@@ -162,17 +162,18 @@ describe("a payment that bought nothing", () => {
 });
 
 describe("a payment refunded or lost to a dispute", () => {
-  it.each([["a refund", chargeRefunded], ["a lost dispute", disputeClosed]])("takes the event back to free after %s, and keeps every photo and the date", async (_, takenBack) => {
+  it.each([["a refund", chargeRefunded], ["a lost dispute", disputeClosed]])("takes the event back to free after %s, and keeps every photo for a free event's 30 days", async (_, takenBack) => {
     stubStripe();
     const name = `back_${takenBack.name}`;
     const { id } = await addEvent(`${name}@example.com`);
     await sendWebhook(checkoutDone(eventSession(name, id)));
     await addPhotos(id, 900);
-    const expiry = await expiryOf(id);
+    expect(await expiryOf(id)).toBeGreaterThan(Date.now() + 89 * 86_400_000);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now());
     expect(await sendWebhook(takenBack(name))).toBe(204);
     expect(await planOf(id)).toBe("free");
     expect(await photosOf(id)).toBe(900);
-    expect(await expiryOf(id)).toBe(expiry);
+    expect(await expiryOf(id)).toBe(Date.now() + 30 * 86_400_000);
     expect(await paymentRow(name)).toMatchObject({ refunded: 1 });
   });
 

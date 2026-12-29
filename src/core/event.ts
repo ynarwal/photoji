@@ -64,6 +64,14 @@ export function expiryForNewDatesSql(now: string): string {
   return `MAX(${usualExpiry}, MIN(${EXPIRES_AT_SQL}, ${now} + ${keptMs}))`;
 }
 
+export function freeAgainExpirySql(now: string): string {
+  return `MIN(${EXPIRES_AT_SQL}, MAX(${now}, ${LAST_DAY_SQL}) + ${FREE_KEPT_DAYS * DAY_MS})`;
+}
+
+export function freeAgainMovesSql(now: string): string {
+  return `${freeAgainExpirySql(now)} < ${EXPIRES_AT_SQL}`;
+}
+
 // Hosts extend a paid event once. An event made before pricing keeps that too.
 export function canExtend({ plan, extended }: { plan: Plan; extended: number }): boolean {
   return hasPaidFeatures(plan) && extended === 0;

@@ -52,4 +52,4 @@ When a design change is meant to alter the pictures in `e2e/snapshots.spec.ts-sn
 gh workflow run update-screenshots.yml -f branch=<branch>
 ```
 
-It commits the new pictures to the branch. GitHub starts no checks for a commit made by a workflow's own token, so close and reopen the pull request to run them. Look at the new pictures before merging.
+It commits the new pictures to the branch. GitHub starts no checks for a commit made by a workflow's own token, so push a normal commit after it to run them. Don't close and reopen the pull request. Look at the new pictures before merging.
