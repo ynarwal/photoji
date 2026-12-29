@@ -1,5 +1,5 @@
 import { OFFLINE_PATH } from "../core/html";
-import { ALBERT_FONT_PATH } from "../fonts";
+import { ALBERT_FONT_PATH, BRICOLAGE_FONT_PATH } from "../fonts";
 import { hashText } from "./stylesheet";
 
 // The service worker. It shows the notifications people turn on.
@@ -8,7 +8,7 @@ import { hashText } from "./stylesheet";
 // The cache is named after the page, which links the hashed stylesheet, so a deploy that changes either saves both again.
 export function offlineWorkerScript(offlineHtml: string): string {
   return `const CACHE = "offline-${hashText(offlineHtml)}";
-const FONTS = ["${ALBERT_FONT_PATH}"];
+const FONTS = ["${ALBERT_FONT_PATH}", "${BRICOLAGE_FONT_PATH}"];
 const STYLESHEET = /\\/assets\\/styles\\.[0-9a-f]+\\.css/;
 async function saved(path) {
   const cache = await caches.open(CACHE);

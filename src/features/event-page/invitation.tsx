@@ -30,7 +30,7 @@ export const INVITATION_CSS = `
 #create-event .fan img { box-sizing: border-box; width: 72px; height: 72px; margin: 0 -8px; object-fit: cover; border: 4px solid var(--print-white); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22); transform: translateY(6px) rotate(-9deg); }
 #create-event .fan img:nth-child(2) { z-index: 1; transform: none; }
 #create-event .fan img:nth-child(3) { transform: translateY(6px) rotate(9deg); }
-#create-event h2 { margin: 8px 0 4px; color: var(--fg); font: 300 32px/1.1 var(--font-display); letter-spacing: normal; text-transform: none; }
+#create-event h2 { margin: 8px 0 4px; color: var(--fg); font: 700 28px/1.05 var(--font-head); letter-spacing: -0.03em; }
 #create-event p { margin: 0 0 14px; color: var(--muted); font: 400 15px/1.45 var(--font); text-wrap: balance; }
 #create-event .start { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-button); background: var(--raised); color: var(--fg); font: 600 16px/1 var(--font); text-decoration: none; }
 #create-event .start:is(:hover, :active) { background: color-mix(in srgb, var(--fg) 6%, var(--raised)); }

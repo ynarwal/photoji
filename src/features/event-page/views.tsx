@@ -119,6 +119,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <a id="skip-link" href="#grid" onclick={SKIP_TO_PHOTOS}>Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
       {p.isPreview ? <PreviewBar event={event} /> : null}
+      {p.masthead}
       <Band event={event} coverId={p.welcome.cover} logo={p.logo} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       <main>
         {p.strips}

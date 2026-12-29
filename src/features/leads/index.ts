@@ -1,5 +1,6 @@
 import type { Feature } from "../../core/feature";
 import type { OwnedEvent } from "../../core/host-session";
+import { brandLogo } from "../../core/layout";
 import { bookingOf, type Booking } from "./booking";
 import { emailWaitingLeads } from "./lead-email";
 import { bookingName, bookingNameStatement, deleteOldAttempts, LEADS_LISTED, leadsFrom, leadsStatement } from "./queries";
@@ -41,7 +42,9 @@ export const leads: Feature = {
           const typedName = bookingName(result);
           const name = event.brand?.name ?? typedName;
           if (name === null) return {};
-          return { strip: PhotographerStrip({ token: event.share_token, name, website: event.brand?.website ?? null, takesBookings: typedName !== null }) };
+          const logo = event.brand ? brandLogo(event.brand) : null;
+          const strip = PhotographerStrip({ token: event.share_token, name, logo, website: event.brand?.website ?? null, takesBookings: typedName !== null });
+          return event.site_id === null ? { masthead: strip } : { strip };
         },
       };
     },

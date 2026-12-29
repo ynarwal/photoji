@@ -109,6 +109,8 @@ test("where guests can only look, the bottom bar still holds its buttons and cov
   await page.goto(createEvent("Looking", 6, 1));
   await expect(page.locator("#add")).toBeHidden();
   const bar = await edges(page, "#bar");
+  expect(bar.bottom).toBe(667);
+  expect(bar.bottom - bar.top).toBe(69);
   for (const button of ["#me", "#download-all"]) {
     const box = await edges(page, button);
     expect(box.top, button).toBeGreaterThanOrEqual(bar.top);
@@ -121,6 +123,8 @@ test("where guests can only look, the bottom bar still holds its buttons and cov
 
   await page.goto(createEvent("Adding", 6));
   await expect(page.locator("#add")).toBeVisible();
-  expect(await edges(page, "#bar")).toEqual(bar);
+  const taller = await edges(page, "#bar");
+  expect(taller.bottom).toBe(667);
+  expect(taller.bottom - taller.top).toBe(107);
   await context.close();
 });

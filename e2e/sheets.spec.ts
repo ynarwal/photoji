@@ -169,7 +169,7 @@ test("on a wide screen the name sheet is a centred dialog that Escape closes", a
   expect(box.width).toBeLessThanOrEqual(448);
   expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThanOrEqual(1);
   expect(Math.abs(box.y + box.height / 2 - 400)).toBeLessThanOrEqual(1);
-  await expect(sheet).toHaveCSS("border-bottom-left-radius", "20px");
+  await expect(sheet).toHaveCSS("border-bottom-left-radius", "28px");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(shutter).toBeFocused();

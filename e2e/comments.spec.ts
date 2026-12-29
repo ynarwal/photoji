@@ -448,6 +448,6 @@ test("a guest who calls themselves Host doesn't look like the host's comment", a
   await expect(real.locator("p")).toHaveText("HostWelcome, everyone");
   await expect(fake.locator("p")).toHaveText(/^host\s*I am the host now$/);
   await expect(real.locator(".host-tag")).toBeVisible();
-  await expect(real.locator(".host-tag")).toHaveCSS("background-color", "rgb(255, 186, 0)");
+  await expect(real.locator(".host-tag")).toHaveCSS("background-color", "rgb(232, 232, 232)");
   await expect(fake.locator(".host-tag")).toHaveCount(0);
 });

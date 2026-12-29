@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { addSelfie, canAddSelfie, downloadLabel, isFound, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, slowReason, storeName, uncheckedText } from "../src/features/faces/client/_photos-im-in";
+import { addSelfie, canAddSelfie, downloadLabel, isFound, opensWide, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, slowReason, storeName, uncheckedText } from "../src/features/faces/client/_photos-im-in";
 import { selfieScore, toUnitLength } from "../src/features/faces/client/_matcher";
 
 const ORIGIN = "https://example.com";
@@ -23,7 +23,7 @@ describe("what the Photos I'm in tab decides", () => {
 
   it.each([
     [{ hasKeyId: true, hasKey: false, unprepared: 40, total: 40 }, "This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Ask the host for the event’s full link to make it fast."],
-    [{ hasKeyId: true, hasKey: true, unprepared: 40, total: 40 }, "The photographer’s browser hasn’t got these photos ready yet, so your phone looks through them itself. That is slower."],
+    [{ hasKeyId: true, hasKey: true, unprepared: 40, total: 40 }, "These photos aren’t ready for a quick search yet, so your phone looks through them itself. That is slower."],
     [{ hasKeyId: true, hasKey: true, unprepared: 3, total: 40 }, "3 photos aren’t ready for the fast search yet, so your phone looks through them itself."],
     [{ hasKeyId: true, hasKey: true, unprepared: 1, total: 40 }, "1 photo isn’t ready for the fast search yet, so your phone looks through it itself."],
     [{ hasKeyId: true, hasKey: true, unprepared: 0, total: 40 }, null],
@@ -50,6 +50,15 @@ describe("what the Photos I'm in tab decides", () => {
     expect(placeBefore(order, ["c"], "a")).toBe("c");
     expect(placeBefore(order, ["a", "c"], "b")).toBe("c");
     expect(placeBefore(order, ["a", "c"], "d")).toBeNull();
+  });
+
+  it("opens with a wide photo across the page, but not with an upright one or a panorama, which would lose people", () => {
+    expect(opensWide(4000, 3000)).toBe(true);
+    expect(opensWide(6000, 4000)).toBe(true);
+    expect(opensWide(1200, 1000)).toBe(true);
+    expect(opensWide(3000, 3000)).toBe(false);
+    expect(opensWide(3000, 4000)).toBe(false);
+    expect(opensWide(9000, 3000)).toBe(false);
   });
 });
 

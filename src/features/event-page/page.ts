@@ -72,6 +72,7 @@ export type PageProps = {
   firstTab?: { tab: Child; isOpen: boolean } | undefined;
   tabsAfterMine: Child[];
   hasTabWithoutPhotos: boolean;
+  masthead: Child;
   strips: Child[];
   settingsInYourName: Child[];
   sections: Child[];

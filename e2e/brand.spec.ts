@@ -38,14 +38,15 @@ test("a photographer sets up a brand once, and a guest sees it", async ({ browse
 
   const logoResponse = page.waitForResponse((response) => response.url().includes("/brand-logos/"));
   await page.goto(path);
-  const logo = page.locator("#top .band-logo");
+  const logo = page.locator("#book .from img");
   await expect(logo).toBeVisible();
   const size = await logo.evaluate((image: HTMLImageElement) => ({ width: image.naturalWidth, height: image.naturalHeight, shown: image.getBoundingClientRect().height }));
   expect(size.width).toBeGreaterThan(size.height);
   expect(size.width).toBeLessThanOrEqual(LOGO_BOX.width);
-  expect(size.shown).toBeLessThanOrEqual(28);
+  expect(size.shown).toBe(40);
   expect((await (await logoResponse).body()).length).toBeLessThanOrEqual(LOGO_MAX_BYTES);
-  await expect(page.locator("#book")).toContainText(STUDIO);
+  await expect(page.locator("#book")).toContainText(`Photos from ${STUDIO}`);
+  expect((await page.locator("#book").boundingBox())!.y).toBeLessThan((await page.locator("#top").boundingBox())!.y);
   await expect(page.getByRole("link", { name: "veralind.com" })).toHaveAttribute("rel", "noopener noreferrer nofollow");
   await expect(page.getByRole("heading", { name: "Find your photos" })).toBeVisible();
 });

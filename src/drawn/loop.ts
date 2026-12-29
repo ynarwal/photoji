@@ -27,5 +27,5 @@ export function aroundFace({ x, y, height }: { x: number; y: number; height: num
 
 export const LOOP_CSS = `
 .loop { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.loop path { fill: none; stroke: var(--yellow); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; }
+.loop path { fill: none; stroke: var(--loop, var(--yellow)); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; }
 `;

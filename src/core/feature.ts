@@ -36,6 +36,8 @@ export type EventPageSpots = {
   firstTab?: { tab: Child; isOpen: boolean };
   tabAfterMine?: Child;
   section?: Child;
+  // The photographer's own line, above the event's name.
+  masthead?: Child;
   strip?: Child;
   settingInYourName?: Child;
 };

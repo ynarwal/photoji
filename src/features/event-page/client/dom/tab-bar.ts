@@ -30,9 +30,10 @@ function scrollTabIntoView(bar: HTMLElement, tab: Element | null): void {
   else if (box.right > clearRight) bar.scrollLeft += box.right - clearRight;
 }
 
-// Pressing a tab, showing or hiding one, and the buttons beside the bar all change a size in it.
+// Showing or hiding a tab and the buttons beside the bar change a size in it. Pressing a tab changes none.
 export function keepPressedTabInView(bar: HTMLElement): void {
-  const sizes = new ResizeObserver(() => scrollTabIntoView(bar, bar.querySelector('.tab[aria-pressed="true"]')));
+  const showPressedTab = (): void => scrollTabIntoView(bar, bar.querySelector('.tab[aria-pressed="true"]'));
+  const sizes = new ResizeObserver(showPressedTab);
   // The browser leaves a tab that is partly in view where it is. Not on a tap, which would miss a tab that moved.
   bar.addEventListener("focusin", (e) => scrollTabIntoView(bar, e.target instanceof Element ? e.target.closest(".tab:focus-visible") : null));
   const watchTabs = (): void => {
@@ -40,5 +41,8 @@ export function keepPressedTabInView(bar: HTMLElement): void {
   };
   sizes.observe(bar);
   watchTabs();
-  new MutationObserver(watchTabs).observe(bar, { childList: true });
+  new MutationObserver(() => {
+    watchTabs();
+    showPressedTab();
+  }).observe(bar, { childList: true, subtree: true, attributeFilter: ["aria-pressed"] });
 }

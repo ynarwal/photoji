@@ -1,8 +1,8 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type CompanyPreview, type SafeHtml } from "./html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, BRICOLAGE_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type CompanyPreview, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import type { CompanySite } from "./queries";
-import { brandFileUrl, type EventLook } from "./brand";
+import { brandFileUrl, type Brand, type EventLook } from "./brand";
 import { themeFileUrl, themeIconUrl } from "./theme";
 import { lookCss, themeBarColours, themeCssFile } from "./theme-css";
 import { originFor } from "./site";
@@ -29,15 +29,18 @@ function themeLook(event: EventRow, look: EventLook, delivery: StyleDelivery): S
   return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme, siteId)))}">`;
 }
 
+// A company's theme can bring its own heading font, so its pages don't fetch ours early.
+const NO_PRELOAD = safeHtml``;
+
 // Everything a guest-facing page needs in <head> for this event: install links, and its company's theme or photographer's brand, which never shows our name.
 export function guestHead(event: EventRow, look: EventLook | null = null, delivery: StyleDelivery = "linked"): SafeHtml {
   const manifest = `/e/${event.share_token}/manifest.webmanifest`;
   const description = `Add your photos to ${event.name}`;
   if (look) {
     const preview = lookPreviewTags(event, look, event.name, description);
-    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(look.theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, look, delivery)}`;
+    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(look.theme))}${preview}${look.siteId === null ? BRICOLAGE_FONT_PRELOAD : NO_PRELOAD}${ALBERT_FONT_PRELOAD}${themeLook(event, look, delivery)}`;
   }
-  return safeHtml`${NOINDEX_TAG}${installHead(manifest)}${previewTags(event.name, description)}${ALBERT_FONT_PRELOAD}`;
+  return safeHtml`${NOINDEX_TAG}${installHead(manifest)}${previewTags(event.name, description)}${BRICOLAGE_FONT_PRELOAD}${ALBERT_FONT_PRELOAD}`;
 }
 
 export function guestTitle(event: EventRow, look: EventLook | null): string {
@@ -54,7 +57,7 @@ function lookPreview(event: Pick<EventRow, "site_origin">, look: EventLook): Com
 // A link preview names the company's app or the photographer, with their own image. The image sits outside the event
 // link, since a chat app fetching a link's preview has no password or invite.
 export function lookPreviewTags(event: Pick<EventRow, "site_origin">, look: EventLook, title: string, description: string): SafeHtml {
-  const words = look.siteId === null ? `Photos by ${look.brand.name}` : description;
+  const words = look.siteId === null ? `Photos from ${look.brand.name}` : description;
   return previewTags(title, words, lookPreview(event, look));
 }
 
@@ -63,7 +66,10 @@ export type LookLogo = { src: string; width?: number; height?: number };
 export function lookLogo(look: EventLook | null, shareToken: string): LookLogo | null {
   if (look === null) return null;
   if (look.siteId !== null) return look.theme.logo ? { src: themeFileUrl(shareToken, look.theme.logo) } : null;
-  const logo = look.brand.logo;
+  return brandLogo(look.brand);
+}
+
+export function brandLogo({ logo }: Brand): LookLogo | null {
   return logo ? { src: brandFileUrl(logo.file), width: logo.width, height: logo.height } : null;
 }
 

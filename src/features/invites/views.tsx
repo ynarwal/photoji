@@ -1,5 +1,6 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, escapeHtml, html, wordmark } from "../../core/html";
+import { JOIN_CSS } from "../../core/join-screen";
 import { stylesheetLink } from "../../pages/stylesheet";
 import { guestIcon, themeStyle } from "../../core/layout";
 import type { EventLook } from "../../core/brand";
@@ -22,9 +23,9 @@ export function emailPage(title: string, lead: string, look: EventLook | null = 
   const askAgain = askAgainPath === null ? "" : `<form action="${escapeHtml(askAgainPath)}"><button type="submit" class="secondary">Use a different email</button></form>`;
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${iconLinks(guestIcon(look))}${HOST_PAGE_TRANSITION}${stylesheetLink()}${style}</head>
-<body class="host auth">
-<header class="appbar"><h1>${escapeHtml(title)}</h1>${name}</header>
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${iconLinks(guestIcon(look))}${HOST_PAGE_TRANSITION}${stylesheetLink()}<style>${JOIN_CSS}</style>${style}</head>
+<body class="event join">
+<header id="top">${name}<h1>${escapeHtml(title)}</h1></header>
 <main>
 <p>${escapeHtml(lead)}</p>
 ${askAgain}

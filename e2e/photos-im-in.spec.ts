@@ -39,9 +39,9 @@ async function addPhotos(page: Page, count: number): Promise<string[]> {
   return page.locator("#grid button.open").evaluateAll((buttons) => buttons.map((b) => (b as HTMLElement).dataset.id!));
 }
 
-async function takeSelfie(page: Page, buffer: Buffer): Promise<void> {
+async function takeSelfie(page: Page, buffer: Buffer, from = "#selfie-sheet"): Promise<void> {
   const chooser = page.waitForEvent("filechooser");
-  await page.locator("#selfie-sheet").getByRole("button", { name: "Take a selfie" }).click();
+  await page.locator(from).getByRole("button", { name: "Take a selfie" }).click();
   await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer });
 }
 
@@ -113,8 +113,8 @@ test("a guest of an event only the photographer adds photos to finds theirs with
   await page.goto(path);
   await expect(page.locator("#grid button.open")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Add photos" })).toBeHidden();
-  await page.getByRole("button", { name: "Photos I’m in" }).click();
-  await optinSaved(page, () => takeSelfie(page, PNG));
+  await expect(page.getByRole("heading", { name: "Find your photos" })).toBeVisible();
+  await optinSaved(page, () => takeSelfie(page, PNG, "#found-start"));
   await expect(page.locator("#found-grid button.open")).toHaveCount(1);
   await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", match!);
   await expect(page.locator("#name-sheet")).not.toBeVisible();
@@ -490,7 +490,7 @@ test("a check that finds nothing says so, and the Your name switch turns it off 
   await page.getByRole("button", { name: "Photos I’m in" }).click();
   await takeSelfie(page, PNG);
   await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 2");
-  await expect(page.getByText("None of the photos look like you.")).toBeVisible();
+  await expect(page.getByText("You may still be in some.")).toBeVisible();
 
   await page.locator("#me").click();
   const optinSwitch = page.getByRole("switch", { name: /Find photos I’m in/ });
@@ -516,7 +516,7 @@ test("photos that didn't load are never called a non-match, and the next tap che
   await page.getByRole("button", { name: "Photos I’m in" }).click();
   await takeSelfie(page, PNG);
   await expect(page.locator("#found-progress")).toHaveText("Couldn’t check 1 photo. Check your signal, then tap Photos I’m in to try again.");
-  await expect(page.getByText("None of the photos look like you.")).toBeHidden();
+  await expect(page.getByText("You may still be in some.")).toBeHidden();
   await expect.poll(async () => (await keptOnPhone(page, event.id))?.checked).toEqual([p1]);
 
   isOffline = false;
