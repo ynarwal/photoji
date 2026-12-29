@@ -9,10 +9,6 @@ import { releasePhotoLimitEmail, takeFailedLimitEmails } from "./limit-retry/que
 import { claimPhotoLimitEmail, type PhotoLimitEvent } from "./photo-limit/queries";
 import { canUpgrade, nearPhotoLimit, PAID_PHOTOS, photoLimit } from "./plan";
 
-function roomyEvent(plan: Plan): string {
-  return plan === "studio" ? "Studio" : "paid";
-}
-
 export function studioOverMessage(isHost: boolean): string {
   if (!isHost) return "This event has stopped taking new photos.";
   return "Your Studio plan has ended, so this event takes no new photos. The photos already here stay until the event expires.";
@@ -22,7 +18,7 @@ export function studioOverMessage(isHost: boolean): string {
 export function fullEventMessage(plan: Plan, isHost: boolean): string {
   if (!isHost) return "This event is full. The host can make room for more photos.";
   if (canUpgrade(plan)) return `This event is full. A free event has room for ${formatCount(photoLimit(plan) ?? 0)} photos. Upgrade it for room for ${formatCount(PAID_PHOTOS)}, or delete photos you don’t need.`;
-  return `This event is full. A ${roomyEvent(plan)} event has room for ${formatCount(PAID_PHOTOS)} photos. To add more, delete photos you don’t need.`;
+  return `This event is full. A paid event has room for ${formatCount(PAID_PHOTOS)} photos. To add more, delete photos you don’t need.`;
 }
 
 export function isNearPhotoLimit(plan: Plan, photoCount: number): boolean {
@@ -41,7 +37,7 @@ function nearLimitEmail(event: PhotoLimitEvent, limit: number): { subject: strin
       eventName: event.name,
       company: emailCompany(withSiteTheme(event)),
       paragraphs: [
-        `"${event.name}" has reached ${formatCount(nearPhotoLimit(limit))} photos, and a ${isFree ? "free" : roomyEvent(event.plan)} event has ${room}.`,
+        `"${event.name}" has reached ${formatCount(nearPhotoLimit(limit))} photos, and a ${isFree ? "free" : "paid"} event has ${room}.`,
         "Once it’s full, nobody can add another photo until there’s room. The photos already there are safe.",
         isFree
           ? `Upgrade it once and it holds up to ${formatCount(PAID_PHOTOS)} photos and is kept for ${PAID_KEPT_DAYS} days after its last day. Or delete photos you don’t need.`
