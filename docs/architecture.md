@@ -161,6 +161,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `firstTab`: a tab before "All photos", and whether the page opens on it. The part's own script opens its view, so without scripts the gallery shows. Only one part may use it.
 - `tabAfterMine`: a tab right after "Mine", for a tab that depends on the part's loaded data. It shows the row of tabs even before the event has photos.
 - `section`: a section after the parts' own sections, for one that depends on the part's loaded data.
+- `masthead`: a strip above everything else on a guest's page, for whoever the photos are from.
 - `strip`: a strip below the band and cover.
 - `settingInYourName`: a setting in the "Your name" sheet, after the invite button, shown only to a viewer with a name.
 

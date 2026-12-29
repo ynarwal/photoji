@@ -7,6 +7,7 @@ const STOPPED = "The search stopped. Check your signal, then tap Photos I’m in
 
 const start = byId("found-start");
 const results = byId("found-results");
+const here = byId("found-here");
 const title = byId("found-title");
 const newPhotos = byId("found-new");
 const progress = byId("found-progress");
@@ -46,6 +47,7 @@ export function hideStart(): void {
 
 export function startOver(): void {
   emptyGrid();
+  here.classList.remove("draws");
   newPhotos.hidden = true;
   showProgress("Finding this event’s photos…");
   showResults();
@@ -56,7 +58,12 @@ export function focusTitle(): void {
   title.focus({ preventScroll: true });
 }
 
+export function drawLoopWhenFound(): void {
+  here.classList.toggle("draws", isGridEmpty());
+}
+
 export function showFound(looking: Looking): void {
+  here.hidden = isGridEmpty();
   title.textContent = foundTitle(shownPhotos().length, looking);
   showKeep(looking === "checking");
 }

@@ -19,9 +19,9 @@ async function makeEvent(token: string, expiresAt: number) {
 }
 
 describe("not found page", () => {
-  it("has a full-width top bar of material like the host pages", async () => {
+  it("has a full-width top bar with no fill, like the home page", async () => {
     const body = await (await exports.default.fetch(`${ORIGIN}/e/${"0".repeat(32)}`)).text();
-    expect(body).toMatch(/\.not-found \.band \{[^}]*margin: 0;[^}]*padding:[^}]*var\(--pad\)[^}]*background: var\(--material\)/);
+    expect(body).toMatch(/\.not-found \.band \{[^}]*margin: 0;[^}]*padding:[^}]*var\(--pad\)[^}]*background: none;/);
     expect(body).toMatch(/body\.not-found \{[^}]*max-width: none/);
   });
 
@@ -30,11 +30,11 @@ describe("not found page", () => {
     expect(body).toContain(`<header class="band">${homeLink()}</header>`);
     expect(body).not.toContain("uppercase");
     expect(body).not.toContain("--font-wrapper");
-    expect(body).toContain(".not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em;");
-    expect(body).toContain(".not-found .label::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }");
-    expect(body).toContain("min-height: 52px; margin-top: var(--space-xl); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg);");
+    expect(body).toContain(".not-found .label { margin: 0 0 var(--space-md); color: var(--fg); font: 700 clamp(44px, 13vw, 72px)/0.94 var(--font-head); letter-spacing: -0.04em;");
+    expect(body).not.toContain(".not-found .label::before");
+    expect(body).toContain("min-height: 58px; margin-top: var(--space-xl); border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-fg);");
     expect(body).toContain(".not-found .band { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top));");
-    expect(body).toContain("border-bottom: 1px solid var(--hairline); }");
+    expect(body).not.toMatch(/\.not-found \.band \{[^}]*border-bottom/);
     expect(body).not.toContain("--wrapper-cobalt");
   });
 

@@ -58,7 +58,7 @@ export function slowReason({ hasKeyId, hasKey, unprepared, total }: SearchMeans)
   if (total === 0 || unprepared === 0) return null;
   if (hasKeyId && !hasKey) return "This is slow because the link you opened is missing its last part, so your phone looks through every photo itself. Ask the host for the event’s full link to make it fast.";
   if (!hasKey) return null;
-  if (unprepared === total) return "The photographer’s browser hasn’t got these photos ready yet, so your phone looks through them itself. That is slower.";
+  if (unprepared === total) return "These photos aren’t ready for a quick search yet, so your phone looks through them itself. That is slower.";
   return `${unprepared === 1 ? "1 photo isn’t" : `${unprepared} photos aren’t`} ready for the fast search yet, so your phone looks through ${unprepared === 1 ? "it" : "them"} itself.`;
 }
 
@@ -133,6 +133,19 @@ export function resumeCheck(saved: Pick<SavedCheck, "checked" | "found">, visibl
     found: visible.filter((id) => checked.has(id) && found.has(id)),
     toCheck: visible.filter((id) => !checked.has(id)),
   };
+}
+
+const MOST_OPENING_RATIO = 2;
+
+// Whether the first photo found can take the whole width without losing the people at its top or sides.
+export function opensWide(width: number, height: number): boolean {
+  const ratio = width / height;
+  return ratio >= 1.2 && ratio <= MOST_OPENING_RATIO;
+}
+
+export function asksToSaveData(phone: object): boolean {
+  const connection = "connection" in phone ? phone.connection : null;
+  return typeof connection === "object" && connection !== null && "saveData" in connection && connection.saveData === true;
 }
 
 // Photos are found out of order, so each goes before the first shown photo that comes after it in the event's order. Null means at the end.

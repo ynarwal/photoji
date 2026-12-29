@@ -195,7 +195,7 @@ describe("every page a guest of a paid company event sees", () => {
     const slideshow = await (await get(`${ACME}/e/${PAID}/slideshow`)).text();
     expect(slideshow).toContain(`src: url("/site-fonts/${acmeId}/acme-body.woff2") format("woff2")`);
     expect(slideshow).toContain('html, body, #empty, #card { background: #101820; color: #f2f2f2; font-family: "Company Body", "Albert Sans"');
-    expect(slideshow).toContain('#empty .name, #join .name, #card .name, main .name { font-family: "Company Heading", "Alumni Sans"');
+    expect(slideshow).toContain('#empty .name, #join .name, #card .name, main .name { font-family: "Company Heading", "Bricolage Grotesque"');
     expect(slideshow).toContain("#empty .waiting, #frame-counter, main .hint { color: #b8b8b8; }");
     expect(slideshow).toContain(`#join { background: ${card}; border-radius: 28px; }`);
     expect(slideshow).toContain("#empty .qr, #join .qr, #card .qr, main .qr { border-radius: 16px; }");

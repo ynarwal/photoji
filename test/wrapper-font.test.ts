@@ -32,7 +32,7 @@ describe("the Wrapper font", () => {
     expect(bytes.length).toBeLessThan(40_000);
   });
 
-  it("leaves the event page to Albert Sans, which is named first, preloaded and set on the event name", async () => {
+  it("reads the event page in Albert Sans, named first and preloaded, with the event name in the heading font", async () => {
     await makeEvent(TOKEN);
     const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`));
     expect(page).toContain(`@font-face { font-family: "Albert Sans"; src: url("${ALBERT_PATH}") format("woff2");`);
@@ -40,18 +40,18 @@ describe("the Wrapper font", () => {
     const stack = page.match(/--font: ([^;]+);/)![1]!;
     expect(firstFamily(stack)).toBe('"Albert Sans"');
     expect(page).toContain(`<link rel="preload" href="${ALBERT_PATH}" as="font" type="font/woff2" crossorigin>`);
-    expect(page).toContain("body.event #top h1 { margin: 0; font: 600 17px/1.25 var(--font);");
+    expect(page).toContain("body.event #top h1 { margin: 0; font: 700 18px/1.25 var(--font-title, var(--font-head));");
   });
 
-  it("names the event in Alumni Sans on the slideshow and the reveal waiting screen", async () => {
+  it("names the event in Bricolage Grotesque on the slideshow and the reveal waiting screen", async () => {
     await makeEvent("f1".repeat(16));
     const slideshow = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f1".repeat(16)}/slideshow`));
-    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Alumni Sans"');
-    expect(slideshow).toContain('@font-face { font-family: "Alumni Sans";');
+    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Bricolage Grotesque"');
+    expect(slideshow).toContain('@font-face { font-family: "Bricolage Grotesque";');
 
     await makeEvent("f2".repeat(16), "manual");
     const waiting = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f2".repeat(16)}/slideshow`));
-    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Alumni Sans"');
-    expect(waiting).toContain('@font-face { font-family: "Alumni Sans";');
+    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Bricolage Grotesque"');
+    expect(waiting).toContain('@font-face { font-family: "Bricolage Grotesque";');
   });
 });

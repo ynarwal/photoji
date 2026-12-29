@@ -119,6 +119,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
   });
   const loadedTabs = spots.flatMap((spot) => spot.tabAfterMine ?? []);
   const firstTab = spots.find((spot) => spot.firstTab)?.firstTab;
+  const masthead = spots.find((spot) => spot.masthead)?.masthead ?? null;
   const welcome = data.welcome;
   const stage = startStage(event);
   const isClosed = isStudioOver(event);
@@ -150,10 +151,11 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     hasHiddenPhotos: !revealed && data.hasOthersPhotos,
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
-    logo: bandLogo(event),
+    logo: masthead === null ? bandLogo(event) : null,
     firstTab,
     tabsAfterMine: [...loadedTabs, ...parts.map((part) => part.tabAfterMine?.(event))],
     hasTabWithoutPhotos: firstTab !== undefined || loadedTabs.length > 0,
+    masthead,
     strips: spots.flatMap((spot) => spot.strip ?? []),
     settingsInYourName: [...spots.flatMap((spot) => spot.settingInYourName ?? []), ...parts.map((part) => part.settingInYourName?.(event, isHost))],
     sections: [...parts.map((part) => part.section?.(event)), ...spots.flatMap((spot) => spot.section ?? [])],

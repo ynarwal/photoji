@@ -89,8 +89,8 @@ test("a missing name shows the error under the field and the privacy line under 
   await expect(error).toHaveText("Please enter your name.");
   await expect(input).toHaveCSS("border-top-color", "rgb(178, 59, 29)");
   await expect(error).toHaveCSS("font-size", "13px");
-  await expect(button).toHaveCSS("height", "52px");
-  await expect(button).toHaveCSS("border-top-left-radius", "3px");
+  await expect(button).toHaveCSS("height", "58px");
+  await expect(button).toHaveCSS("border-top-left-radius", "999px");
   await expect(privacy).toHaveCSS("opacity", "1");
 
   const inputBox = (await input.boundingBox())!;

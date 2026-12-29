@@ -5,8 +5,8 @@ export const BAR_CSS = `
   html:has(body.event :focus-visible) { scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   html:has(body.event.selecting :focus-visible) { scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 }
-#status { margin: 0; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
-body.event #bar::before { content: ""; display: none; position: absolute; left: 0; top: -1px; width: calc(var(--sent, 0) * 100%); height: 2px; background: var(--gold); transition: width var(--dur-base) var(--ease); }
+#status { margin: 0; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--toast-material); color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+body.event #bar::before { content: ""; display: none; position: absolute; left: 0; top: -1px; width: calc(var(--sent, 0) * 100%); height: 3px; background: var(--accent); transition: width var(--dur-base) var(--ease); }
 body.event #bar:has(#status:not([hidden]))::before { display: block; }
 @media ${FLOATING_BAR_SCREEN} { body.event #bar { left: auto; right: calc(env(safe-area-inset-right) + max(var(--space-lg), calc(50% - var(--photos) / 2 + var(--space-lg)))); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; } body.event #bar:has(#status:not([hidden]))::before { display: none; } }
 @media ${SHORT_SCREEN} { body.event #bar { padding-bottom: calc(26px + env(safe-area-inset-bottom)); } }
@@ -14,16 +14,22 @@ body.event #bar:has(#status:not([hidden]))::before { display: block; }
   body.event #bar { grid-template-rows: 72px auto; row-gap: 3px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); }
   body.event #bar::after { content: "\\a0"; grid-row: 2; font: 600 13px/16px var(--font); }
 }
+@media ${BOTTOM_BAR_SCREEN} {
+  body.event:not(:has(#add:not([hidden]), #before-start)) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body.event:not(:has(#add:not([hidden]), #before-start)) #bar { grid-template-rows: 52px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  body.event:not(:has(#add:not([hidden]), #before-start)) #bar::after { display: none; }
+  body.event:not(:has(#add:not([hidden]), #before-start)) #top .actions { bottom: calc(8px + env(safe-area-inset-bottom)); height: 52px; }
+}
 body.event #add { position: relative; }
 .add-label { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 0 var(--space-sm); color: var(--fg); font: 600 13px/16px var(--font); white-space: nowrap; }
-@media ${SHORT_SCREEN} { .add-label { top: calc(100% + 4px); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); } }
+@media ${SHORT_SCREEN} { .add-label { top: calc(100% + 4px); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--toast-material); } }
 @media ${LAPTOP_SCREEN} { .add-label { display: none; } }
 body.event #add:active { transform: scale(0.94); filter: brightness(0.85); }
 #try-out, #closed { margin-block: var(--space-sm) var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
 #try-out strong { color: var(--fg); font-weight: 600; }
 #before-start { grid-column: 1 / -1; grid-row: 1; place-self: center; max-width: min(17rem, calc(100% - 128px)); margin: 0; color: var(--muted); font: 400 13px/18px var(--font); text-align: center; text-wrap: balance; }
 #before-start strong { display: block; color: var(--fg); font-weight: 600; }
-@media ${FLOATING_BAR_SCREEN} { #before-start { max-width: 17rem; padding: 12px 16px; border-radius: var(--radius-control); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--shadow-2); } }
+@media ${FLOATING_BAR_SCREEN} { #before-start { max-width: 17rem; padding: 12px 16px; border-radius: var(--radius-control); background: var(--toast-material); box-shadow: var(--shadow-2); } }
 @media ${SHORT_SCREEN} { #before-start { max-width: 144px; padding: 10px 12px; } }
 body.event #camera { grid-column: 3; grid-row: 1; justify-self: start; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); transition: transform 0.1s, filter 0.1s; }
 body.event #camera svg { width: 20px; height: 20px; }
@@ -41,7 +47,7 @@ body.event #progress { position: absolute; left: var(--space-md); right: var(--s
 @media ${FLOATING_BAR_SCREEN} { body.event #progress { left: auto; right: 0; align-items: flex-end; width: max-content; max-width: calc(100vw - 48px); } }
 body.event #progress > * { pointer-events: auto; }
 #carry-on { display: grid; grid-template-columns: auto auto; gap: var(--space-sm); }
-#carry-on, #room, #upload-detail { order: -1; max-width: 21rem; margin: 0; padding: 12px 16px; border-radius: var(--radius-control); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--shadow-2); }
+#carry-on, #room, #upload-detail { order: -1; max-width: 21rem; margin: 0; padding: 12px 16px; border-radius: var(--radius-control); background: var(--toast-material); box-shadow: var(--shadow-2); }
 #carry-on button { margin: 0; }
 #carry-on-words, #room-words { grid-column: 1 / -1; margin: 0; color: var(--fg); font: 400 14px/20px var(--font); }
 #room-upgrade:not([hidden]) { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: var(--space-sm) 0 0; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 15px/1.2 var(--font); text-decoration: none; }
@@ -60,7 +66,7 @@ body.event:has(:where(#status button)) #toast { bottom: calc(192px + env(safe-ar
 #viewer > #toast #toast-dismiss { pointer-events: auto; }
 @media ${SHORT_SCREEN} and (max-width: 899px) { #viewer > #toast { max-width: calc(100vw - 312px); } }
 @media (min-width: 900px) { #viewer:has(#comments-panel) > #toast { left: calc((100vw - 22rem) / 2); max-width: calc(100vw - 22rem - 160px); } }
-#drop-hint { position: fixed; z-index: 5; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); text-align: center; pointer-events: none; box-shadow: var(--shadow-2); }
+#drop-hint { position: fixed; z-index: 5; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); color: var(--fg); font: 600 14px/20px var(--font); text-align: center; pointer-events: none; box-shadow: var(--shadow-2); }
 body.event:has(#drop-hint:not([hidden])) #add { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }
 #selectbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: normal; white-space: nowrap; padding: 8px calc(env(safe-area-inset-right) + max(var(--space-md), calc((100% - var(--column)) / 2))) calc(8px + env(safe-area-inset-bottom)) calc(env(safe-area-inset-left) + max(var(--space-md), calc((100% - var(--column)) / 2))); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }

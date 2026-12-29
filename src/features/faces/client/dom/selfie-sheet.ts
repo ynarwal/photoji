@@ -1,5 +1,6 @@
 import { byId } from "../../../../client/dom/find";
 import { openGallery } from "./found-tab";
+import { clearSelfie, showSelfie } from "./looking";
 
 const NO_SELFIE = "No selfie yet. If the camera won’t open, a picture of you works too.";
 
@@ -35,6 +36,11 @@ export function saySelfie(words: string): void {
   status.textContent = words;
 }
 
+export function refuseSelfie(words: string): void {
+  clearSelfie();
+  saySelfie(words);
+}
+
 export function openCamera(): void {
   takeSelfie.click();
 }
@@ -55,6 +61,7 @@ export function setUpSelfieSheet({ onAsk, onPicture, onLeft }: SheetEvents): voi
       const file = input.files?.[0];
       if (!file) return;
       allowSelfie(false);
+      showSelfie(file);
       await onPicture(file);
       input.value = "";
       allowSelfie(true);
@@ -65,6 +72,7 @@ export function setUpSelfieSheet({ onAsk, onPicture, onLeft }: SheetEvents): voi
     sheet.close();
   });
   sheet.addEventListener("close", () => {
+    clearSelfie();
     const isReadingSelfie = takeSelfie.disabled;
     if (!isReadingSelfie) onLeft();
   });

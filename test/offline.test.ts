@@ -85,14 +85,14 @@ describe("offline page", () => {
     expect(script).toContain('"navigate"');
   });
 
-  it("is saved with its stylesheet and font, and nothing else, and a new version drops the old one", async () => {
+  it("is saved with its stylesheet and two fonts, and nothing else, and a new version drops the old one", async () => {
     const worker = await startWorker(["offline-v1"]);
     const stylesheet = /<link rel="stylesheet" href="([^"]+)">/.exec(await (await exports.default.fetch(`${ORIGIN}/offline`)).text())![1]!;
     expect([...worker.stores.keys()]).toEqual(["offline-v1", expect.stringMatching(/^offline-[0-9a-f]{8}$/)]);
     await worker.activate();
     expect(worker.stores.size).toBe(1);
     const [saved] = worker.stores.values();
-    expect([...saved!.keys()].sort()).toEqual([stylesheet, "/fonts/albert-sans-variable.woff2", "/offline"].sort());
+    expect([...saved!.keys()].sort()).toEqual([stylesheet, "/fonts/albert-sans-variable.woff2", "/fonts/bricolage-grotesque-700.woff2", "/offline"].sort());
   });
 
   it("answers with the saved page, stylesheet and font when there is no network, and leaves event requests alone", async () => {
