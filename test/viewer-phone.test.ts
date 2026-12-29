@@ -50,6 +50,7 @@ describe("the photo viewer on phones", () => {
     expect(button).toMatch(/^<button[^>]* hidden/);
     expect(button).toContain(String(SHARE_ICON));
     expect(button).toContain(`<span class="copy-icon" hidden="">${COPY_PHOTO_ICON}</span>`);
+    expect(COPY_PHOTO_ICON).toContain("<svg");
     expect(COPY_PHOTO_ICON).not.toBe(COPY_ICON);
   });
 
