@@ -10,11 +10,12 @@ import { createCheckStore } from "./dom/check-store";
 import { createFaceChecker, type FaceChecker } from "./dom/face-checker";
 import { addTiles, keepOnly } from "./dom/found-grid";
 import { isTabOpen, openTab, tab } from "./dom/found-tab";
+import { holdSelfie, isSelfieHeld, leaveSelfie, letSelfieGo } from "./dom/found-moment";
 import * as view from "./dom/found-view";
 import { saveOptin } from "./dom/optin";
 import { createPhotoLister, type EventPhotos } from "./dom/photo-list";
 import { scanOnPhone } from "./dom/scan-on-phone";
-import { closeSelfieSheet, isSelfieSheetOpen, openCamera, openSelfieSheet, saySelfie, setUpSelfieSheet } from "./dom/selfie-sheet";
+import { isSelfieSheetOpen, openCamera, openSelfieSheet, refuseSelfie, saySelfie, setUpSelfieSheet } from "./dom/selfie-sheet";
 
 const CANT_SAVE = "Couldn’t save your choice. Check your signal and try again.";
 const CANT_LOOK = "Couldn’t look for you. Check your signal, then try again.";
@@ -43,6 +44,7 @@ let lastLooked = 0;
 
 function openSheet(toAdd: boolean): void {
   adding = toAdd;
+  letSelfieGo();
   openSelfieSheet();
   if (opensFirst) getReady();
 }
@@ -96,6 +98,7 @@ async function checkPhotos(run: number, check: SavedCheck, { tiles, list }: Even
       if (run !== current) return;
       addTiles(ready, ids);
       view.showFound("checking");
+      leaveSelfie();
     });
   showChecked();
   const unchecked = new Set(toCheck);
@@ -110,6 +113,7 @@ async function checkPhotos(run: number, check: SavedCheck, { tiles, list }: Even
   if (run !== current) return;
   const onPhone = toCheck.filter((id) => !scores.has(id));
   view.showSlow(slowReason({ hasKeyId, hasKey: cipher !== null, unprepared: onPhone.length, total: ids.length }));
+  if (onPhone.length > 0) leaveSelfie();
   // A photo that failed isn't saved as checked, so the next visit tries it again.
   const onScore = (id: string, score: number | null) => {
     if (run !== current || score === null) return;
@@ -127,6 +131,7 @@ async function checkPhotos(run: number, check: SavedCheck, { tiles, list }: Even
   if (run !== current) return;
   more.hidden = !canAddSelfie(check);
   view.showOutcome({ total: ids.length, missed: ids.length - done.size, added: new Set(addedSince(ids, checkedBefore)) });
+  leaveSelfie();
 }
 
 // A locked phone pauses the check.
@@ -190,7 +195,7 @@ async function useSelfie(file: File): Promise<void> {
   const isSaved = await (optinSaved ?? saveOptin(token, true));
   optinSaved = null;
   if (!isSaved) {
-    saySelfie(CANT_SAVE);
+    refuseSelfie(CANT_SAVE);
     return;
   }
   saySelfie("Getting ready. The first time downloads about 15 MB.");
@@ -199,7 +204,7 @@ async function useSelfie(file: File): Promise<void> {
   const { faces, face } = await first.readSelfie(file);
   const problem = selfieProblem(face ? faces : 0);
   if (problem || !face) {
-    saySelfie(problem ?? "");
+    refuseSelfie(problem ?? "");
     return;
   }
   warmChecker = null;
@@ -208,7 +213,8 @@ async function useSelfie(file: File): Promise<void> {
     const check = addSelfie(kept, face);
     stopCheck();
     keep(check);
-    leaveSheet();
+    holdSelfie();
+    leaveSelfie();
     await carryOn(check, [], first);
     return;
   }
@@ -219,13 +225,9 @@ async function useSelfie(file: File): Promise<void> {
   view.startOver();
   running = current;
   view.showFound("checking");
-  leaveSheet();
+  saySelfie("Checking the photos…");
+  holdSelfie();
   await runCheck(current, check, lister.take(), [], () => Promise.resolve());
-}
-
-function leaveSheet(): void {
-  closeSelfieSheet();
-  view.focusTitle();
 }
 
 const restored = restore();
@@ -270,9 +272,13 @@ setUpSelfieSheet({
     try {
       await useSelfie(file);
     } catch (error) {
-      if (!isSelfieSheetOpen()) return view.showStopped(error);
+      const wasSelfieRead = isSelfieHeld() || !isSelfieSheetOpen();
+      if (wasSelfieRead) {
+        view.showStopped(error);
+        return leaveSelfie();
+      }
       console.error("The selfie couldn't be read", error);
-      saySelfie(CANT_LOOK);
+      refuseSelfie(CANT_LOOK);
     }
   },
   onLeft() {

@@ -136,6 +136,14 @@ export function resumeCheck(saved: Pick<SavedCheck, "checked" | "found">, visibl
 }
 
 // Photos are found out of order, so each goes before the first shown photo that comes after it in the event's order. Null means at the end.
+const MOST_OPENING_RATIO = 2;
+
+// Whether the first photo found can take the whole width without losing the people at its top or sides.
+export function opensWide(width: number, height: number): boolean {
+  const ratio = width / height;
+  return ratio >= 1.2 && ratio <= MOST_OPENING_RATIO;
+}
+
 export function placeBefore(order: readonly string[], shown: readonly string[], id: string): string | null {
   const place = order.indexOf(id);
   return shown.find((other) => order.indexOf(other) > place) ?? null;

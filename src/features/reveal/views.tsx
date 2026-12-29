@@ -4,7 +4,7 @@ import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { EventLinks, KeepLinkKey, type KeyedEvent } from "../../core/face-key-parts";
-import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
+import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, BRICOLAGE_FONT_FACE, BRICOLAGE_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
 import { ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, escapeHtml, html, qrSvg } from "../../core/html";
 import { originFor } from "../../core/site";
 import type { Setting } from "../../core/setting";
@@ -148,17 +148,17 @@ export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: 
 
 // The name's side padding leaves room for its ellipsis, which browsers can draw past the box of a centred line.
 const WAITING_STYLES = `${ALBERT_FONT_FACE}
-${ALUMNI_FONT_FACE}
+${BRICOLAGE_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; }
 body { box-sizing: border-box; }
 main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 48px 24px; text-align: center; }
-.name { margin: 0; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; text-wrap: balance; max-width: 100%; padding: 0 0.3em; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.name { margin: 0; font-family: ${BRICOLAGE_FONT_STACK}; font-weight: 700; font-size: max(28px, min(7vh, 9vw)); line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; max-width: 100%; padding: 0 0.3em; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .when { margin: 0; max-width: 40ch; font-size: max(22px, min(4vh, 5.6vw)); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
-.qr { width: min(44vh, 64vw); aspect-ratio: 1; background: #ffffff; border-radius: 0.74vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
+.qr { width: min(44vh, 64vw); aspect-ratio: 1; background: #ffffff; border-radius: 1.4vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: 100%; }
 .hint { margin: 0; font-size: max(17px, 2.5vh); font-weight: 600; color: #b4b4b4; }
-#exit { position: fixed; right: 24px; bottom: 24px; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; font-size: 15px; font-weight: 600; text-decoration: none; }
+#exit { position: fixed; right: 24px; bottom: 24px; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; font-size: 15px; font-weight: 600; text-decoration: none; }
 #exit { margin: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0; }
 #exit:focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }`;

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { addSelfie, canAddSelfie, downloadLabel, isFound, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, slowReason, storeName, uncheckedText } from "../src/features/faces/client/_photos-im-in";
+import { addSelfie, canAddSelfie, downloadLabel, isFound, opensWide, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, slowReason, storeName, uncheckedText } from "../src/features/faces/client/_photos-im-in";
 import { selfieScore, toUnitLength } from "../src/features/faces/client/_matcher";
 
 const ORIGIN = "https://example.com";
@@ -50,6 +50,15 @@ describe("what the Photos I'm in tab decides", () => {
     expect(placeBefore(order, ["c"], "a")).toBe("c");
     expect(placeBefore(order, ["a", "c"], "b")).toBe("c");
     expect(placeBefore(order, ["a", "c"], "d")).toBeNull();
+  });
+
+  it("opens with a wide photo across the page, but not with an upright one or a panorama, which would lose people", () => {
+    expect(opensWide(4000, 3000)).toBe(true);
+    expect(opensWide(6000, 4000)).toBe(true);
+    expect(opensWide(1200, 1000)).toBe(true);
+    expect(opensWide(3000, 3000)).toBe(false);
+    expect(opensWide(3000, 4000)).toBe(false);
+    expect(opensWide(9000, 3000)).toBe(false);
   });
 });
 

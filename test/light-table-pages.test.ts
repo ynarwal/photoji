@@ -13,9 +13,9 @@ it("titles the information pages in thin Alumni Sans, 40px and 34px on phones", 
   }
 });
 
-it("gives the not-found page a button with the shared 3px corners", async () => {
+it("gives the not-found page a pill button", async () => {
   const page = await (await exports.default.fetch(`${ORIGIN}/e/${"0".repeat(32)}`)).text();
-  expect(page).toMatch(/\.not-found \.home \{[^}]*border-radius: var\(--radius-button\);/);
+  expect(page).toMatch(/\.not-found \.home \{[^}]*border-radius: var\(--radius-pill\);/);
 });
 
 it("writes emails in ink on white, starting with the event's name under the card's own border, and an ink button", () => {

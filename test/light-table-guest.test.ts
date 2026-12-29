@@ -4,20 +4,20 @@ import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 import { FACES_CSS } from "../src/features/faces/views";
 import { SHARED_CSS } from "../src/pages/styles";
 
-it("sinks the tabs in a round track and marks the raised key with a live dot", () => {
+it("sinks the host's tabs in a round track with a live dot on the raised key, and leaves the guest's tabs plain", () => {
   expect(SHARED_CSS).toContain(
-    "body.event #toolbar #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }",
+    "body.event #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; }\nbody.host .tabs { padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }",
   );
   expect(SHARED_CSS).toContain(
-    '[aria-pressed="true"]::before, body.host .tabs a[aria-current]::before { content: ""; display: inline-block; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--live);',
+    '\nbody.host .tabs a[aria-current]::before { content: ""; display: inline-block; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--live);',
   );
 });
 
-it("shows the days left as a small gold tag with a 44px tap target", () => {
+it("shows the days left as a small ink tag with a 44px tap target", () => {
   const tag = EVENT_PAGE_CSS.split("\n").find((line) => line.startsWith("#days-left.soon {"));
   expect(tag).toContain("height: 22px;");
   expect(tag).toContain("padding: 0 7px;");
-  expect(tag).toContain("border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold);");
+  expect(tag).toContain("border-radius: var(--radius-button); background: var(--fg); color: var(--bg);");
   expect(EVENT_PAGE_CSS).toContain('#days-left.soon::after { content: ""; position: absolute; inset: -11px 0; }');
 });
 
@@ -37,16 +37,16 @@ it("ends the sample event with a full-width ink button", async () => {
 
 const SECONDARY_CIRCLE = "border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg);";
 
-it("keeps gold to the Add photos button and a plain line along the bar while photos upload", () => {
+it("draws a plain line in the photographer's colour along the bar while photos upload", () => {
   const line = EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("body.event #bar::before {"));
-  expect(line).toContain("height: 2px; background: var(--gold);");
+  expect(line).toContain("height: 3px; background: var(--accent);");
   expect(line).not.toContain("box-shadow");
   expect(EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("body.event #camera {"))).toContain(SECONDARY_CIRCLE);
 });
 
 it("rounds uploading photos by 8px until they settle square in the grid", () => {
   expect(EVENT_PAGE_CSS).toContain("transform: scale(0.82); border-radius: 8px;");
-  expect(SHARED_CSS).toContain(".phone #grid figure, body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1;");
+  expect(SHARED_CSS).toContain("body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1;");
   expect(SHARED_CSS).toContain("body.event #roll { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;");
 });
 
@@ -55,8 +55,8 @@ it("gives the desktop name and Download all buttons the 3px secondary look", () 
   expect(desktop).toContain("border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key);");
 });
 
-it("sets the empty event in Title type and its count of photos per day in 12px mono", () => {
-  expect(EVENT_PAGE_CSS).toContain("body.event #empty h2 { margin: 0 0 var(--space-xs); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }");
+it("sets the empty event in the heading font and its count of photos per day in 12px mono", () => {
+  expect(EVENT_PAGE_CSS).toContain("body.event #empty h2 { margin: 0 0 var(--space-sm); color: var(--fg); font: 700 34px/1 var(--font-head); letter-spacing: -0.03em; }");
   expect(EVENT_PAGE_CSS).toContain("color: var(--faint); font: 500 12px/16px var(--mono); font-variant-numeric: tabular-nums; }");
 });
 

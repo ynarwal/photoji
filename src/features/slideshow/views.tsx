@@ -1,13 +1,13 @@
 import { renderPage } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { EventLinks, KeepLinkKey, type KeyedEvent } from "../../core/face-key-parts";
-import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
+import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, BRICOLAGE_FONT_FACE, BRICOLAGE_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
 import { RADII, SURFACES, mixColours, type Theme } from "../../core/theme";
 import { themeFonts } from "../../core/theme-css";
 
 const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
-${ALUMNI_FONT_FACE}
+${BRICOLAGE_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
 :root { --controls-height: 72px; }
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; overflow: hidden; }
@@ -20,8 +20,8 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
 #empty { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; color: #e8e8e8; text-align: center; padding: calc(max(4vh, var(--controls-height)) + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
 #empty[hidden], #empty:not([hidden]) ~ #corner { display: none; }
-#empty .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #ffffff; border-radius: 0.74vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
+#empty .name { margin: 0; max-width: 100%; font-family: ${BRICOLAGE_FONT_STACK}; font-weight: 700; font-size: max(28px, min(7vh, 9vw)); line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #ffffff; border-radius: 1.4vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #empty .qr svg { width: 100%; height: 100%; }
 #empty .first { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 #empty .waiting { margin: 0; font-size: 2.4vh; font-weight: 400; color: #b4b4b4; }
@@ -32,11 +32,11 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 @media (orientation: portrait) { #corner { max-width: calc(100vw - 8.8vh); } }
 #credit { margin: 0; padding: 0.9vh 1.8vh; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 999px; color: #e8e8e8; font-weight: 600; font-size: 2.04vh; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #credit[hidden] { display: none; }
-#join { display: flex; align-items: center; gap: 2.2vh; padding: 2.2vh; background: #1f1f1f; border-radius: 1.5vh; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 12px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24); max-width: 100%; box-sizing: border-box; }
+#join { display: flex; align-items: center; gap: 2.2vh; padding: 2.2vh; background: #1f1f1f; border-radius: 2.4vh; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 12px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24); max-width: 100%; box-sizing: border-box; }
 #join > :last-child { min-width: 0; }
-#join .qr { flex: none; width: 15vh; height: 15vh; background: #ffffff; border-radius: 0.74vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
+#join .qr { flex: none; width: 15vh; height: 15vh; background: #ffffff; border-radius: 1.4vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
 #join .qr svg { width: 100%; height: 100%; }
-#join .name { margin: 0; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(28px, 5.9vh); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#join .name { margin: 0; font-family: ${BRICOLAGE_FONT_STACK}; font-weight: 700; font-size: max(20px, 4vh); line-height: 1.15; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #join .hint { margin: 0; font-size: 2.5vh; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
 #join .title { display: flex; align-items: center; gap: 1.2vh; margin: 0 0 1vh; min-width: 0; }
 #join .title .name { min-width: 0; }
@@ -45,14 +45,14 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 @media (orientation: portrait) and (max-width: 599px) {
   #corner { left: 16px; bottom: 16px; max-width: calc(100vw - 32px); }
   #join .qr { width: 12vh; height: 12vh; }
-  #join .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 28px; white-space: normal; overflow-wrap: anywhere; }
+  #join .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
 }
 #frame-counter { flex: none; color: #b4b4b4; font-family: ${JETBRAINS_MONO_FONT_STACK}; font-weight: 500; font-size: 2.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
 #frame-counter[hidden] { display: none; }
 #card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: calc(max(4vh, var(--controls-height)) + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
 #card[hidden] { display: none; }
-#card .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #ffffff; border-radius: 0.74vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
+#card .name { margin: 0; max-width: 100%; font-family: ${BRICOLAGE_FONT_STACK}; font-weight: 700; font-size: max(28px, min(7vh, 9vw)); line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #ffffff; border-radius: 1.4vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #card .qr svg { width: 100%; height: 100%; }
 #card .scan { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 :is(#empty, #card) > * { flex: none; }
@@ -62,7 +62,7 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 #controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: auto; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 body:has(#controls[hidden]) { cursor: none; }
-#controls button, #controls a, #controls select { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; box-sizing: border-box; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; padding: 0 18px; text-decoration: none; }
+#controls button, #controls a, #controls select { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; box-sizing: border-box; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 0 18px; text-decoration: none; }
 #controls a { display: inline-flex; align-items: center; }
 #controls #album { max-width: 200px; text-overflow: ellipsis; }
 #controls :focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }

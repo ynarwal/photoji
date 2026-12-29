@@ -39,7 +39,7 @@ describe("photo grid", () => {
     expect(page).toContain('aria-label="Add photos"');
     expect(page).toContain("<svg");
     expect(page).toContain('accept="image/*" multiple');
-    expect(page).toContain("body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px;");
+    expect(page).toContain("body.event #add { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; width: 72px; height: 72px;");
     expect(page).not.toContain("style=");
     expect(page).toMatch(/<script type="module" src="\/assets\/upload\.[0-9a-f]+\.js"/);
   });

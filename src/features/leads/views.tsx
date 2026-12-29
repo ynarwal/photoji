@@ -3,7 +3,7 @@ import type { Website } from "../../core/brand";
 import { GUEST_NAME_MAX } from "../../core/event";
 import type { OwnedEvent } from "../../core/host-session";
 import { formatCount, formatEventDate } from "../../core/html";
-import { SheetHeader } from "../../core/layout";
+import { SheetHeader, type LookLogo } from "../../core/layout";
 import { brandPagePath } from "../../core/host-pages";
 import type { Setting } from "../../core/setting";
 import { MAIL_ICON } from "../../icons";
@@ -15,20 +15,26 @@ const SETTING_TITLE = "Book button";
 
 export const LEADS_CSS = `
 #book { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) max(var(--space-md), calc((100% - var(--photos)) / 2)) var(--space-sm); }
-#book > p { min-width: 0; margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
-#book > p strong { display: block; color: var(--fg); font: 600 15px/1.3 var(--font); overflow-wrap: anywhere; }
-#book .website { max-width: 100%; min-height: 44px; color: var(--fg); font: 400 15px/1.3 var(--font); overflow-wrap: anywhere; text-underline-offset: 3px; }
-#book-open { flex: none; min-height: 44px; margin: 0; padding: 0 18px; font: 600 15px/1 var(--font); }
+body.event > #book { padding-top: calc(10px + env(safe-area-inset-top)); border-top: var(--brand-line, 0); }
+body.event > #book ~ #top:not(.compact) { padding-top: 2px; border-top: 0; }
+body.event > #book ~ #top h1 { font: 600 16px/1.25 var(--font); letter-spacing: -0.01em; }
+#book > p { display: flex; flex-wrap: wrap; column-gap: var(--space-sm); min-width: 0; margin: 0; color: var(--muted); font: 400 13px/18px var(--font); }
+#book > p strong { flex: 0 0 100%; color: var(--fg); font: 700 20px/1.15 var(--font-head); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+#book .studio-logo { flex: 0 0 100%; line-height: 0; }
+#book .studio-logo img { width: auto; height: auto; max-width: min(200px, 100%); max-height: 40px; margin-bottom: var(--space-xs); border-radius: 4px; }
+#book .studio-logo + strong { flex: none; max-width: 100%; font: 600 13px/18px var(--font); letter-spacing: 0; }
+#book .website { max-width: 100%; margin-block: -13px; color: var(--fg); overflow-wrap: anywhere; text-underline-offset: 3px; }
+#book-open { flex: none; min-height: 44px; margin: 0; padding: 0 20px; border-color: transparent; background: var(--surface-2); box-shadow: none; font: 600 15px/1 var(--font); }
 #book-form label { display: block; margin: var(--space-md) 0 0; }
 #book-form :is(input, textarea) { display: block; box-sizing: border-box; width: 100%; margin-top: var(--space-sm); }
 #book-form textarea { min-height: 96px; resize: vertical; }
 #book-form [aria-invalid="true"] { border-color: var(--danger-text); }
 #book-form button { margin-top: var(--space-md); }
-#book-form .kept { margin: var(--space-md) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
+#book-form .kept, #leads :is(.note, .unsent) { margin: var(--space-md) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 #book-sent p { margin: 0 0 var(--space-md); overflow-wrap: anywhere; }
 #book-sent:focus { outline: none; }
 #booking-sheet form { margin-bottom: var(--space-md); }
-#leads > .note { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); }
+#leads > .note { margin: 0 0 var(--space-md); }
 #leads ul { margin: 0; padding: 0; list-style: none; }
 #leads li { padding: var(--space-md) 0; border-top: 1px solid var(--hairline); }
 #leads li:last-child { padding-bottom: 0; }
@@ -39,23 +45,25 @@ export const LEADS_CSS = `
 #leads .reach a { display: inline-flex; align-items: center; min-width: 0; min-height: 44px; overflow-wrap: anywhere; }
 #leads .reach button { flex: none; width: auto; min-height: 44px; margin: 0 0 0 auto; padding: 0 18px; font-size: 14px; }
 #leads .message { margin: var(--space-xs) 0 var(--space-sm); white-space: pre-line; overflow-wrap: anywhere; }
-#leads .unsent { margin: var(--space-xs) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
+#leads .unsent { margin-top: var(--space-xs); }
 `;
 
-type PhotographerStripProps = { token: string; name: string; website: Website | null; takesBookings: boolean };
+type PhotographerStripProps = { token: string; name: string; logo: LookLogo | null; website: Website | null; takesBookings: boolean };
 
-export function PhotographerStrip({ token, name, website, takesBookings }: PhotographerStripProps) {
+export function PhotographerStrip({ token, name, logo, website, takesBookings }: PhotographerStripProps) {
   return (
     <div id="book">
       <p>
+        {logo === null ? null : (
+          <span class="studio-logo">
+            <img src={logo.src} width={logo.width} height={logo.height} alt="" />
+          </span>
+        )}
         <strong>{name}</strong> Your photographer
         {website === null ? null : (
-          <>
-            <br />
-            <a class="website" href={website.href} target="_blank" rel="noopener noreferrer nofollow">
-              {website.host}
-            </a>
-          </>
+          <a class="website" href={website.href} target="_blank" rel="noopener noreferrer nofollow">
+            {website.host}
+          </a>
         )}
       </p>
       {takesBookings ? <BookButton token={token} name={name} /> : null}

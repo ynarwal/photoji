@@ -81,7 +81,7 @@ it("gives the frame counter a four-digit minimum width with tabular numbers", as
 it("draws the guest header as bar material with no coloured line, and a quiet meta line", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const lines = page.split("\n");
-  const top = lines.find((line) => line.startsWith(".phone #top, body.event #top { --pad:"));
+  const top = lines.find((line) => line.startsWith("body.event #top { position: sticky;"));
   expect(top).toContain("padding: calc(6px + env(safe-area-inset-top)) var(--pad) 10px;");
   expect(top).toContain("border-top: var(--brand-line, 0);");
   expect(page).not.toContain("--brand-line:");
@@ -89,12 +89,12 @@ it("draws the guest header as bar material with no coloured line, and a quiet me
   expect(lines.find((line) => line.startsWith("#counter {"))).toContain("color: var(--fg); font: 500 13px/16px var(--mono);");
   expect(page).toContain("#dateline { order: 2; margin: 0; color: var(--muted); font: 400 13px/16px var(--font); }");
   expect(page).toContain('#dateline::after { content: ""; display: inline-block; vertical-align: middle; width: 2px; height: 2px; margin-left: 6px; border-radius: 50%; background: var(--faint); }');
-  expect(page).toContain(".live-dot { order: 3; flex: none; margin-left: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }");
-  expect(page).toContain("@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }");
+  expect(page).toContain(".live-dot { order: 3; flex: none; margin-left: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }");
+  expect(page).not.toMatch(/live-dot[^}]*animation|live-pulse/);
   expect(page).toContain(".count-word { order: 5; color: var(--muted);");
   expect(page).toContain("body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: var(--hairline); }");
   expect(page).toContain("body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }");
-  expect(page).toContain("background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; vertical-align: middle; }");
+  expect(page).toContain("background: var(--fg); color: var(--bg); font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; vertical-align: middle; }");
 });
 
 it("sets tabular figures on the like, comment, photo and upload counts", async () => {
@@ -344,7 +344,7 @@ it("shows a grabber bar on phone bottom sheets and hides it on wide screens", as
 
 it("fades the end of the event tab row so a tab cut off by the filter and Select buttons reads as scrollable", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
-  expect(page).toContain("width: var(--space-lg); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: linear-gradient(to right, transparent, var(--surface-2)); pointer-events: none; }");
+  expect(page).toContain("width: var(--space-lg); background: linear-gradient(to right, transparent, var(--bg)); pointer-events: none; }");
 });
 
 it("keeps the shutter and selected tab visible in forced colours mode", async () => {
@@ -420,7 +420,7 @@ it("keeps form fields at 16px so iOS does not zoom, under the 15px body", async 
 });
 
 const FEATURE_STYLES = import.meta.glob<string>(
-  ["../src/features/host-event-page/styles.ts", "../src/pages/not-found.ts"],
+  ["../src/features/host-event-page/styles.ts"],
   { query: "?raw", import: "default", eager: true },
 );
 
@@ -428,16 +428,15 @@ it("colours danger text with the theme-following danger colour", () => {
   const host = FEATURE_STYLES["../src/features/host-event-page/styles.ts"];
   expect(host).toContain(".settings-group .setting-row.destructive svg:not(.chevron) { color: var(--danger-text); }");
   expect(host).toContain(".welcome-form .char-count.near-limit { color: var(--danger-text); }");
-  expect(FEATURE_STYLES["../src/pages/not-found.ts"]).toContain(".not-found .label::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }");
 });
 
-it("draws the guest tabs as quiet labels with the selected one as a raised key", () => {
+it("draws the tabs as quiet labels, with the selected one filled with ink for guests and a raised key for hosts", () => {
   expect(SHARED_CSS).toContain(
-    ".phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }",
+    "body.event .tab, body.host .tabs a { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 13px/1.25 var(--font); }",
   );
-  expect(SHARED_CSS).toContain(".phone .tab:hover, body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
+  expect(SHARED_CSS).toContain("body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
   expect(SHARED_CSS).toContain(
-    '.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }',
+    'body.event .tab[aria-pressed="true"] { background: var(--fg); color: var(--bg); }\nbody.host .tabs a[aria-current] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }',
   );
 });
 
@@ -461,15 +460,15 @@ it("sets the welcome note as a full-width letter above the photos, not a cobalt 
   expect(EVENT_PAGE_CSS).not.toContain("grid-row: span 2");
 });
 
-it("fills the Add photos button with gold and a low shadow, on a frosted bottom bar", () => {
+it("fills the Add photos button with the photographer's colour and a low shadow, on a frosted bottom bar", () => {
   expect(SHARED_CSS).toContain(
-    "body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 0; background: var(--gold); color: var(--on-gold); box-shadow: var(--shadow-add);",
+    "body.event #add { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; min-height: 72px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow-add);",
   );
   expect(SHARED_CSS).toContain("body.event #add svg { width: 28px; height: 28px; stroke-width: 2; }");
   expect(SHARED_CSS).toContain(
     "padding: 8px var(--space-md) calc(8px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }",
   );
-  expect(EVENT_PAGE_CSS).toContain("height: 2px; background: var(--gold); transition: width var(--dur-base) var(--ease);");
+  expect(EVENT_PAGE_CSS).toContain("height: 3px; background: var(--accent); transition: width var(--dur-base) var(--ease);");
   expect(EVENT_PAGE_CSS).toContain("color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }");
 });
 

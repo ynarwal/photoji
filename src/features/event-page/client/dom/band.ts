@@ -3,9 +3,11 @@ import { isBandCompact } from "../_band";
 
 export function setUpBand(band: HTMLElement): void {
   const shortScreen = matchMedia(SHORT_SCREEN);
+  const masthead = document.getElementById("book");
   function sync(): void {
     const isCompact = band.classList.contains("compact");
-    const shouldBeCompact = isBandCompact({ isCompact, scrolledPx: scrollY, isShortScreen: shortScreen.matches });
+    const heightAbove = masthead?.offsetHeight ?? 0;
+    const shouldBeCompact = isBandCompact({ isCompact, scrolledPx: scrollY - heightAbove, isShortScreen: shortScreen.matches });
     if (shouldBeCompact === isCompact) return;
     const heightBefore = band.getBoundingClientRect().height;
     band.classList.toggle("compact", shouldBeCompact);

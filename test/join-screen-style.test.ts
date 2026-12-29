@@ -20,17 +20,17 @@ async function nameScreen(): Promise<string> {
   return html;
 }
 
-it("sets the name screen's lead line in 22px 400 Ink and its host note in 15px Ink 2", async () => {
+it("sets the name screen's lead line in 18px 400 Ink and its host note in 15px Ink 2", async () => {
   const html = await nameScreen();
-  expect(html).toContain("body.join main > p { margin: 0 0 24px; color: var(--fg); font-size: 22px; font-weight: 400; line-height: 1.32; letter-spacing: -0.012em; text-wrap: balance; }");
+  expect(html).toContain("body.join main > p { margin: 0 0 24px; color: var(--fg); font-size: 18px; font-weight: 400; line-height: 1.45; text-wrap: balance; }");
   expect(html).toContain("body.join .join-note { width: min(28rem, 100% - 32px); margin: 16px auto 0; color: var(--muted); font-size: 15px; font-weight: 400; line-height: 1.6;");
-  expect(html).toContain("body.join main { width: min(28rem, 100% - 32px); max-width: none; margin: 32px auto 0; padding: 0; }");
+  expect(html).toContain("body.join main { width: min(28rem, 100% - 32px); max-width: none; margin: 20px auto 0; padding: 0; }");
 });
 
 it("makes the Join button a full-width large primary button 12px under the field", async () => {
   const html = await nameScreen();
   expect(html).toContain("body.join main form { display: flex; flex-direction: column; gap: 12px;");
-  expect(html).toContain("body.join main form button { order: 2; width: 100%; min-height: 52px; margin: 0; border-radius: var(--radius-button); font-size: 17px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }");
+  expect(html).toContain("body.join main form button { order: 2; width: 100%; min-height: 58px; margin: 0; border-radius: var(--radius-button); font-size: 18px; font-weight: 600; }");
 });
 
 it("shows the privacy line in Ink 3 at full opacity, centred under the button", async () => {

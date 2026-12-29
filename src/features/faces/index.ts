@@ -2,7 +2,8 @@ import type { Feature } from "../../core/feature";
 import { asksForName, routes, showsOwnPhotosFirst } from "./routes";
 import { guestFaces, guestFacesStatement } from "./queries";
 import { EventLinks, MissingKeyNote } from "../../core/face-key-parts";
-import { FACES_TAB_CSS, FacesAfterName, FacesSection, FacesTab, ForgetFaces, OpenOwnPhotos } from "./found-section";
+import { FacesAfterName, FacesSection, FacesTab, ForgetFaces, OpenOwnPhotos } from "./found-section";
+import { FACES_TAB_CSS } from "./found-styles";
 import { FACES_CSS, FacesSheet, OptinSwitch, PrepareFaces, facesSetting } from "./views";
 
 export const faces: Feature = {

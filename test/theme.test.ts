@@ -241,6 +241,17 @@ describe("themeCss", () => {
     expect(SHARED_CSS).toMatch(/body\.event #top \{[^}]*border-top: var\(--brand-line, 0\);/);
   });
 
+  it("draws the loop in the company's text colour, and in white over the guest's selfie", () => {
+    const css = themeCss(theme, SITE);
+    expect(css).toMatch(/^html:root \{[^}]*--loop: var\(--fg\);/m);
+    expect(css).toContain("html #selfie-sheet { --loop: #ffffff; }");
+  });
+
+  it("keeps the event's name in the body font, unless the company has a heading font", () => {
+    expect(themeCss(theme, SITE)).toContain("--font-title: var(--font);");
+    expect(SHARED_CSS).toMatch(/body\.event #top h1 \{[^}]*var\(--font-title, var\(--font-head\)\)/);
+  });
+
   it("rounds corners as the theme asks", () => {
     expect(themeCss(theme, SITE)).toContain("--radius-button: 999px; --radius-control: 16px; --radius-sheet: 28px;");
     expect(themeCss({ ...theme, corners: "square" }, SITE)).toContain("--radius-button: 0; --radius-control: 0; --radius-sheet: 0;");

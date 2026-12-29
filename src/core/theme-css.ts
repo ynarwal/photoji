@@ -1,4 +1,4 @@
-import { ALBERT_FONT_STACK, ALUMNI_FONT_STACK } from "../fonts";
+import { ALBERT_FONT_STACK, BRICOLAGE_FONT_STACK } from "../fonts";
 import { hashText } from "../pages/stylesheet";
 import { lineColours, type EventLook } from "./brand";
 import { HEADER_SCRIM, RADII, paletteCss, type Palette, type Theme } from "./theme";
@@ -34,7 +34,7 @@ export function themeFonts({ headingFont, bodyFont }: Theme, siteId: number): { 
   const bodyFace = bodyFont ? `${fontFace(BODY_FAMILY, siteFileUrl("site-fonts", siteId, bodyFont))}\n` : "";
   const headingFace = headingFont ? `${fontFace(HEADING_FAMILY, siteFileUrl("site-fonts", siteId, headingFont))}\n` : "";
   const body = bodyFont ? `"${BODY_FAMILY}", ${ALBERT_FONT_STACK}` : ALBERT_FONT_STACK;
-  const heading = headingFont ? `"${HEADING_FAMILY}", ${ALUMNI_FONT_STACK}` : ALUMNI_FONT_STACK;
+  const heading = headingFont ? `"${HEADING_FAMILY}", ${BRICOLAGE_FONT_STACK}` : BRICOLAGE_FONT_STACK;
   return { faces: `${bodyFace}${headingFace}`, body, heading };
 }
 
@@ -42,7 +42,7 @@ export function themeFonts({ headingFont, bodyFont }: Theme, siteId: number): { 
 function fontCss(theme: Theme, siteId: number): string {
   const fonts = themeFonts(theme, siteId);
   const body = theme.bodyFont ? `html:root { --font: ${fonts.body}; }\n` : "";
-  const heading = theme.headingFont ? `html:root { --font-display: ${fonts.heading}; }\nhtml body.event #top h1 { font-family: var(--font-display); }\n` : "";
+  const heading = theme.headingFont ? `html:root { --font-display: ${fonts.heading}; --font-head: ${fonts.heading}; }\nhtml body.event #top h1 { font-family: var(--font-display); }\n` : "";
   return `${fonts.faces}${body}${heading}`;
 }
 
@@ -53,9 +53,10 @@ export function themeCss(theme: Theme, siteId: number): string {
   const radii = RADII[theme.corners];
   const header = theme.header === "rule" ? "" : FILLED_HEADER_CSS;
   const headerImage = theme.headerImage ? headerImageCss(theme.headerImage, siteId) : "";
-  return `html:root { color-scheme: dark; ${paletteCss(dark)} --radius-button: ${radii.button}; --radius-control: ${radii.control}; --radius-sheet: ${radii.sheet}; --brand-line: 4px solid var(--wrapper-cobalt); }
+  return `html:root { color-scheme: dark; ${paletteCss(dark)} --radius-button: ${radii.button}; --radius-control: ${radii.control}; --radius-sheet: ${radii.sheet}; --loop: var(--fg); --font-title: var(--font); --brand-line: 4px solid var(--wrapper-cobalt); }
 @media (prefers-color-scheme: light) { html:root { color-scheme: light; ${paletteCss(light)} } }
 html #viewer { ${paletteCss(dark)} }
+html #selfie-sheet { --loop: #ffffff; }
 ${header}${headerImage}${fontCss(theme, siteId)}`;
 }
 

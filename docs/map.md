@@ -160,6 +160,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
 - `src/features/faces/views.tsx`: the host's faces row and sheet, and the guest's opt-in switch and its styles.
 - `src/features/faces/found-section.tsx`: the "Photos I'm in" tab with its selfie sheet, and the script that opens the page on it where the guest's own photos come first.
+- `src/features/faces/found-styles.ts`: the styles of the first screen, the photos found and the selfie sheet, whose own part is sent with the sheet.
 - `src/features/faces/sealed-photos.ts`: reads the encrypted face records a photographer's browser sends, and the place in the list a guest's phone asks for next.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
 - `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: a first or second selfie, the check on the phone, picking up where it stopped, looking again when the guest comes back, and turning it off.
@@ -181,6 +182,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for the gallery, another tab or a new upload.
 - `src/features/faces/client/dom/found-view.ts`: what the "Photos I'm in" tab shows: the start, the count of photos found, progress, what a screen reader hears, and what to do when there are none.
 - `src/features/faces/client/dom/selfie-sheet.ts`: the selfie sheet: the camera, a picture instead, and what it says when neither gives one.
+- `src/features/faces/client/dom/looking.ts`: the guest's selfie on screen while the phone looks, from the phone's own memory.
+- `src/features/faces/client/dom/found-moment.ts`: keeps the selfie up until the first photo is ready, then moves the loop from it to the heading.
 - `src/features/faces/client/dom/keep-found.ts`: the buttons that download or share the photos found, fetching each photo on its own and making the zip on the phone.
 - `src/features/faces/client/_keep-found.ts`: which way of keeping photos comes first on this device, which photos go in the next share, what the buttons say, and when a zip is too big to make on the phone.
 - `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.

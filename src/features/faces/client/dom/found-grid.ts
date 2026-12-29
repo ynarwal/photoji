@@ -1,5 +1,5 @@
 import { byId } from "../../../../client/dom/find";
-import { placeBefore } from "../_photos-im-in";
+import { opensWide, placeBefore } from "../_photos-im-in";
 
 export type FoundPhoto = { id: string; saveName: string; takenAt: number };
 
@@ -29,6 +29,7 @@ export function emptyGrid(): void {
 
 export function keepOnly(ids: ReadonlySet<string>): void {
   for (const id of shownIds()) if (!ids.has(id)) tileOf(id)?.remove();
+  openWithFirst();
 }
 
 export function addTiles(tiles: readonly HTMLElement[], order: readonly string[]): void {
@@ -39,6 +40,14 @@ export function addTiles(tiles: readonly HTMLElement[], order: readonly string[]
     image?.addEventListener("load", () => image.classList.add("loaded"), { once: true });
     const before = placeBefore(order, shownIds(), id);
     grid.insertBefore(tile, before === null ? null : tileOf(before));
+  }
+  openWithFirst();
+}
+
+function openWithFirst(): void {
+  for (const tile of grid.children) {
+    const { w, h } = tile.querySelector<HTMLElement>("button.open")?.dataset ?? {};
+    tile.classList.toggle("leads", tile === grid.firstElementChild && opensWide(Number(w), Number(h)));
   }
 }
 

@@ -101,6 +101,7 @@ export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): P
     logo: null,
     tabsAfterMine: [],
     hasTabWithoutPhotos: false,
+    masthead: null,
     strips: [],
     settingsInYourName: [],
     sections: [],
