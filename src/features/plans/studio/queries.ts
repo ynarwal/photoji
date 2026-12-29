@@ -190,7 +190,7 @@ export async function findCheckoutOf(env: Env, studioId: number): Promise<Studio
   return row ? parseCheckout(row) : null;
 }
 
-const MOST_PER_RUN = 50;
+const MOST_PER_RUN = 5;
 
 export async function dueCheckouts(env: Env, now: number): Promise<StudioCheckout[]> {
   const due = await env.DB.prepare("SELECT studio_id, claim, closes_at, session_id, url FROM studio_checkouts WHERE check_at <= ?1 ORDER BY check_at LIMIT ?2").bind(now, MOST_PER_RUN).all();

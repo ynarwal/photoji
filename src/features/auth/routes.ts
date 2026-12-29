@@ -11,7 +11,7 @@ import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, sign
 const INVALID_EMAIL = "Please enter a valid email address.";
 const BROWSER_COOKIE = "sign_in_browser";
 const BROWSER_COOKIE_VALUE = /^[0-9a-f]{64}$/;
-const RETURN_PAGE = /^\/(admin(\/sites\/\d+)?|host\/(new|packs(\?events=\d{1,2})?|events\/\d+(\/upgrade|\/cards)?))$/;
+const RETURN_PAGE = /^\/(admin(\/sites\/\d+)?|host\/(new|studio|packs(\?events=\d{1,2})?|events\/\d+(\/upgrade|\/cards)?))$/;
 
 export const routes = new Hono<AppEnv>();
 

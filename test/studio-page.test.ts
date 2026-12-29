@@ -79,6 +79,24 @@ describe("the Studio page", () => {
     expect(page).toContain('id="studio-offer"');
   });
 
+  it("is where a visitor lands after signing in for it, and no address like it is", async () => {
+    const signIn = async (next: string) => (await visit(`/login?next=${encodeURIComponent(next)}`, null)).text();
+    const page = await signIn(PAGE);
+    expect(page).toContain("Sign in to see your Studio plan.");
+    expect(page).toContain(`name="next" value="${PAGE}"`);
+    for (const next of [`${PAGE}/refund`, `${PAGE}//example.net`, `/${PAGE}`, `${PAGE}?checkout=done`]) expect(await signIn(next), next).not.toContain('name="next"');
+  });
+
+  it("checks a few studios at a time, so one run never asks Stripe for too much", async () => {
+    for (let made = 0; made < 7; made++) await startStudio(stripe, `queue${made}`, `queue${made}@example.com`);
+    moveTime(30 * DAY + 5000);
+    const before = stripe.calls.length;
+    await plans.everyFiveMinutes!(env);
+    expect(stripe.calls.length - before).toBe(5);
+    await plans.everyFiveMinutes!(env);
+    expect(stripe.calls.length - before).toBe(7);
+  });
+
   it("is linked from the host's events while it is on sale", async () => {
     expect(await (await visit("/host", "linked@example.com")).text()).toContain(`href="${PAGE}">Studio plan</a>`);
   });

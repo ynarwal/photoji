@@ -50,6 +50,11 @@ it("keeps the words for an event that hasn't started clear of the buttons in the
   expect(words).toContain("grid-column: 1 / -1; grid-row: 1; place-self: center; max-width: min(17rem, calc(100% - 128px));");
 });
 
+it("sets the words for an event that takes no more photos like the ones for an event that hasn't started", () => {
+  expect(BAR_CSS).toContain("#try-out, #closed { margin-block: ");
+  expect(EVENT_PAGE_CSS).toMatch(/\.event > main > :is\(#toolbar, [^)]*#closed, #try-out\) \{ margin-inline: /);
+});
+
 it("lines the words above the photos up with the tabs before an event starts", () => {
   expect(EVENT_PAGE_CSS).toMatch(/\.event > main > :is\(#toolbar, [^)]*#try-out\) \{ margin-inline: /);
 });

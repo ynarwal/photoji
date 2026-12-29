@@ -35,6 +35,8 @@ async function create(email: string, fields: Record<string, string> = {}): Promi
 
 const hostPage = async (id: number, email: string, page = "") => (await visit(`/host/events/${id}${page}`, email, { flag: null })).text();
 
+const extend = (id: number, email: string) => visit(`/host/events/${id}/extend`, email, { method: "POST", flag: null });
+
 async function addSite(member: string): Promise<number> {
   const id = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Studio Acme', 1) RETURNING id").first<number>("id");
   await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, ?, 1)").bind(id, member).run();
@@ -177,8 +179,6 @@ describe("photos", () => {
 });
 
 describe("keeping an event longer", () => {
-  const extend = (id: number, email: string) => visit(`/host/events/${id}/extend`, email, { method: "POST", flag: null });
-
   it("works as often as the host likes while the plan runs, 30 days at a time", async () => {
     const email = "longer@example.com";
     const { id } = await addEvent(email);
@@ -239,6 +239,10 @@ describe("the host's own page for a studio event", () => {
     expect(settings).toContain('data-sheet="extend-sheet"');
     expect(settings).toContain("as often as you like while you have the Studio plan");
     expect(settings).not.toContain("What you paid for this event");
+    await extend(id, email);
+    const extended = await hostPage(id, email, "/settings");
+    expect(extended).toContain('data-sheet="extend-sheet"');
+    expect(extended).not.toContain("Keep photos longer");
     expect(await (await visit("/host", email, { flag: null })).text()).toContain("Studio");
   });
 
@@ -253,7 +257,9 @@ describe("the host's own page for a studio event", () => {
     expect(page).toContain("Your Studio plan has ended, so this event takes no new photos.");
     expect(page).not.toContain('id="not-started"');
     expect(page).not.toContain('<button type="button" class="extend-soon"');
-    expect(await hostPage(id, email, "/settings")).not.toContain('data-sheet="extend-sheet"');
+    const settings = await hostPage(id, email, "/settings");
+    expect(settings).not.toContain('data-sheet="extend-sheet"');
+    expect(settings).not.toContain("Keep photos longer");
   });
 
   it("warns the host before it is deleted, with what they can still do", async () => {
@@ -312,7 +318,7 @@ describe("when the plan ends", () => {
     await sendWebhook(says.refunded(first.invoice.paymentIntent));
     await startStudio(stripe, "returns2", email);
     expect(await expiryOf(id)).toBeGreaterThan(Date.now() + 88 * DAY);
-    expect((await visit(`/host/events/${id}/extend`, email, { method: "POST", flag: null })).status).toBeLessThan(400);
+    expect((await extend(id, email)).status).toBeLessThan(400);
   });
 
   it("doesn't touch another studio's events", async () => {
