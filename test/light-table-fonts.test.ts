@@ -1,5 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import * as pageParts from "../src/core/html";
 import {
   ALBERT_FONT_FACE,
   ALBERT_FONT_STACK,
@@ -59,6 +60,11 @@ describe("the light table fonts", () => {
       '@font-face { font-family: "Bricolage Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; size-adjust: 91%; ascent-override: 102%; descent-override: 30%; line-gap-override: 0%; }',
     );
     expect(BRICOLAGE_FONT_STACK).toBe('"Bricolage Grotesque", "Bricolage Fallback", "Albert Sans", ui-sans-serif, system-ui, sans-serif');
+  });
+
+  it("has a preload only for the two fonts that paint first", () => {
+    const preloads = Object.keys(pageParts).filter((name) => name.endsWith("_FONT_PRELOAD"));
+    expect(preloads.sort()).toEqual(["ALBERT_FONT_PRELOAD", "BRICOLAGE_FONT_PRELOAD"]);
   });
 
   it("uses the stacks DESIGN.md names", () => {
