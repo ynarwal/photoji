@@ -158,7 +158,7 @@ describe("what the page says", () => {
     expect(savedWords({ ...partway, ending: "offline" })).toBe("The connection was lost. The folder has 120 of 500 photos. Check your signal, then save to the same folder again to carry on.");
     expect(savedWords({ ...partway, ending: "folder-gone" })).toBe("The folder was moved or deleted. Choose a folder and save again.");
     expect(savedWords({ ...partway, ending: "not-allowed" })).toBe("The browser stopped this page from saving to the folder. The folder has 120 of 500 photos. Save to the same folder again and allow it to carry on.");
-    expect(savedWords({ ...partway, ending: "locked" })).toBe("The event is asking for its password or your invitation again. The folder has 120 of 500 photos. Reload the page, then save to the same folder again to carry on.");
+    expect(savedWords({ ...partway, ending: "locked" })).toBe("The event is asking for its password again. The folder has 120 of 500 photos. Reload the page, then save to the same folder again to carry on.");
     expect(savedWords({ ...partway, ending: "failed" })).toBe("Something went wrong while saving. The folder has 120 of 500 photos. Save to the same folder again to carry on, or download the zip.");
   });
 });

@@ -12,7 +12,7 @@ export async function fetchCopy(photoUrl: string, wanted: Wanted, init?: Request
   if (answer === "photo") return { response, isSmaller: false };
   await response.body?.cancel();
   if (answer === "missing") return "missing";
-  if (answer === "locked") throw new LockedError("The event asked who this is.");
+  if (answer === "locked") throw new LockedError("The event asked for its password.");
   const isArriving = answer === "arriving" && wanted !== "display";
   if (isArriving && wanted === "original-only") return "arriving";
   if (!isArriving) throw new Error(`A photo answered ${response.status}.`);

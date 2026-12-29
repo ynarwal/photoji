@@ -2,7 +2,7 @@ const GONE = 404;
 const STILL_ARRIVING = 409;
 const LOCKED = 401;
 
-// The event asked for its password, or for an invited guest, in place of the photo.
+// The event asked for its password in place of the photo.
 export class LockedError extends Error {
   override name = "LockedError";
 }

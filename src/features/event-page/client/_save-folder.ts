@@ -97,7 +97,7 @@ export function savedWords({ ending, total, saved, already, missing, arriving }:
     case "not-allowed":
       return `The browser stopped this page from saving to the folder. ${soFar} Save to the same folder again and allow it to carry on.`;
     case "locked":
-      return `The event is asking for its password or your invitation again. ${soFar} Reload the page, then save to the same folder again to carry on.`;
+      return `The event is asking for its password again. ${soFar} Reload the page, then save to the same folder again to carry on.`;
     case "failed":
       return `Something went wrong while saving. ${soFar} Save to the same folder again to carry on, or download the zip.`;
     case "done": {

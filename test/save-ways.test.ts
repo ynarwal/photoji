@@ -3,13 +3,14 @@ import { pickedDownload, saveWays, turnsHint } from "../src/features/event-page/
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15";
-const ANDROID = "Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0";
+const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
 const iphone = { isSample: false, userAgent: IPHONE, touchPoints: 5, isTouchFirst: true, canShareFiles: true, canWriteFolder: false };
 const iphoneWithoutSharing = { ...iphone, canShareFiles: false };
 const ipad = { ...iphone, userAgent: MAC };
 const chromeComputer = { isSample: false, userAgent: MAC, touchPoints: 0, isTouchFirst: false, canShareFiles: true, canWriteFolder: true };
 const chromeAndroid = { isSample: false, userAgent: ANDROID, touchPoints: 5, isTouchFirst: true, canShareFiles: true, canWriteFolder: true };
-const firefoxAndroid = { ...chromeAndroid, canWriteFolder: false };
+const olderChromeAndroid = { ...chromeAndroid, canWriteFolder: false };
+const firefoxAndroid = { ...olderChromeAndroid, canShareFiles: false };
 const macSafari = { ...chromeComputer, canWriteFolder: false };
 const firefoxComputer = { ...macSafari, canShareFiles: false };
 
@@ -25,10 +26,11 @@ describe("which way of saving comes first", () => {
   });
 
   it("is the zip on other phones, with the share sheet beside it", () => {
-    expect(saveWays(firefoxAndroid)).toEqual({ main: "zip", hasTurns: true });
+    expect(saveWays(olderChromeAndroid)).toEqual({ main: "zip", hasTurns: true });
   });
 
-  it("is the zip alone on a computer that can't write to a folder, even one with a share sheet", () => {
+  it("is the zip alone on a computer that can't write to a folder, even one with a share sheet, and on a phone with neither", () => {
+    expect(saveWays(firefoxAndroid)).toEqual({ main: "zip", hasTurns: false });
     expect(saveWays(macSafari)).toEqual({ main: "zip", hasTurns: false });
     expect(saveWays(firefoxComputer)).toEqual({ main: "zip", hasTurns: false });
     expect(saveWays(iphoneWithoutSharing)).toEqual({ main: "zip", hasTurns: false });
@@ -37,19 +39,19 @@ describe("which way of saving comes first", () => {
 
 describe("Download after picking photos", () => {
   it("saves one photo as itself, except on an iPhone, where only the share sheet reaches Photos", () => {
-    for (const device of [chromeComputer, chromeAndroid, firefoxAndroid, macSafari, firefoxComputer]) expect(pickedDownload(device, 1)).toBe("photo");
+    for (const device of [chromeComputer, chromeAndroid, olderChromeAndroid, macSafari, firefoxComputer]) expect(pickedDownload(device, 1)).toBe("photo");
     expect(pickedDownload(iphone, 1)).toBe("sheet");
     expect(pickedDownload(iphoneWithoutSharing, 1)).toBe("zip");
   });
 
   it("asks how to save several where there is a better way than a zip, and starts the zip where there isn't", () => {
-    for (const device of [chromeComputer, chromeAndroid, iphone, firefoxAndroid]) expect(pickedDownload(device, 2)).toBe("sheet");
+    for (const device of [chromeComputer, chromeAndroid, iphone, olderChromeAndroid]) expect(pickedDownload(device, 2)).toBe("sheet");
     for (const device of [macSafari, firefoxComputer, iphoneWithoutSharing]) expect(pickedDownload(device, 2)).toBe("zip");
   });
 });
 
 it("keeps to the zip in the sample event", () => {
-  for (const device of [chromeComputer, iphone, firefoxAndroid]) {
+  for (const device of [chromeComputer, iphone, olderChromeAndroid]) {
     expect(saveWays({ ...device, isSample: true })).toEqual({ main: "zip", hasTurns: false });
     expect(pickedDownload({ ...device, isSample: true }, 1)).toBe("zip");
     expect(pickedDownload({ ...device, isSample: true }, 3)).toBe("zip");
@@ -67,7 +69,7 @@ describe("what an iPhone is told about saving in turns", () => {
   });
 
   it("only counts the turns on other phones", () => {
-    expect(turnsHint(firefoxAndroid, 7)).toBe("");
-    expect(turnsHint(firefoxAndroid, 48)).toBe("Sharing all 48 takes 5 turns, 10 at a time.");
+    expect(turnsHint(olderChromeAndroid, 7)).toBe("");
+    expect(turnsHint(olderChromeAndroid, 48)).toBe("Sharing all 48 takes 5 turns, 10 at a time.");
   });
 });
