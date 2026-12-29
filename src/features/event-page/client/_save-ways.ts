@@ -23,12 +23,18 @@ export function pickedDownload(device: SavingDevice, count: number): "photo" | "
   return main === "zip" && !hasTurns ? "zip" : "sheet";
 }
 
+const turnsFor = (count: number) => Math.ceil(count / MOST_SHARED);
+
+// Holds in an iPhone's Home Screen app too, where a zip opens in a browser sheet of its own.
+export function areTurnsFirst(device: SavingDevice, count: number): boolean {
+  return saveWays(device).main === "turns" && turnsFor(count) <= MOST_PATIENT_TURNS;
+}
+
 export function turnsHint(device: SavingDevice, count: number): string {
-  const turns = Math.ceil(count / MOST_SHARED);
+  const turns = turnsFor(count);
   const all = count.toLocaleString("en");
   if (!isIphoneOrIpad(device)) return turns > 1 ? `Sharing all ${all} takes ${turns} turns, ${MOST_SHARED} at a time.` : "";
   if (turns <= 1) return SAVE_TO_PHOTOS_HINT;
-  const isTooMany = turns > MOST_PATIENT_TURNS;
-  const zipWords = isTooMany ? ", so the zip is quicker. It goes to the Files app." : ". A zip has them all in one go, in the Files app.";
-  return `${SAVE_TO_PHOTOS_HINT} All ${all} take ${turns.toLocaleString("en")} turns, ${MOST_SHARED} at a time${zipWords}`;
+  if (areTurnsFirst(device, count)) return `${SAVE_TO_PHOTOS_HINT} All ${all} take ${turns} turns, ${MOST_SHARED} at a time. A zip has them all in one go, in the Files app.`;
+  return `A zip has all ${all} in one go, in the Files app. Saving them to Photos takes ${turns.toLocaleString("en")} turns, ${MOST_SHARED} at a time. Choose Save Images in the sheet that opens.`;
 }

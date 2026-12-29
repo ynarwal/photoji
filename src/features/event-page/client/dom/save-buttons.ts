@@ -3,7 +3,7 @@ import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { createShareTurns, type KeptPhoto } from "../../../../client/dom/share-turns";
 import { hideToast, showError, showToast } from "../../../../client/dom/toast";
 import { fileNames, savedWords, saveToFolder, savingLabel } from "../_save-folder";
-import { turnsHint, type SaveWays, type SavingDevice } from "../_save-ways";
+import { areTurnsFirst, turnsHint, type SaveWays, type SavingDevice } from "../_save-ways";
 import { createWakeLock } from "../_wake-lock";
 import { everyPhoto, pickedPhotos } from "./photos-to-save";
 import { folderWork, pickFolderToFill } from "./save-folder";
@@ -34,10 +34,7 @@ function newButton(id: string, words: string): HTMLButtonElement {
 
 export function addSaveButtons(place: Place): SaveButtons {
   const { ways, zipLink } = place;
-  if (ways.main !== "zip") {
-    zipLink.textContent = "Download a zip";
-    zipLink.classList.add("secondary");
-  }
+  if (ways.main !== "zip") zipLink.textContent = "Download a zip";
   if (ways.main === "folder") return addFolderButton(place);
   if (ways.hasTurns) return addTurnsButton(place);
   return { explain() {}, offer() {}, isSaving: () => false };
@@ -75,12 +72,20 @@ function addTurnsButton({ token, device, ways, zipLink, hint }: Place): SaveButt
   const verb = isMain ? "Save or share" : "Share";
   const list = createList(token);
   const button = newButton("save-turns", verb);
-  button.classList.toggle("secondary", !isMain);
-  zipLink[isMain ? "before" : "after"](button);
+  button.classList.add("secondary");
+  zipLink.after(button);
   const turns = createShareTurns({ button, verb, wanted: "original-only", cantShare: CANT_SHARE, photoUrl: ({ id }) => `/e/${token}/photos/${id}`, photos: list.photos });
 
   let isForEvery = false;
   let latestListing = 0;
+
+  function putFirst(isTurnsFirst: boolean): void {
+    const isAlreadyFirst = button.nextElementSibling === zipLink;
+    if (isTurnsFirst === isAlreadyFirst) return;
+    zipLink[isTurnsFirst ? "before" : "after"](button);
+    button.classList.toggle("secondary", !isTurnsFirst);
+    zipLink.classList.toggle("secondary", isTurnsFirst);
+  }
 
   async function prepare(): Promise<void> {
     const listing = ++latestListing;
@@ -101,6 +106,7 @@ function addTurnsButton({ token, device, ways, zipLink, hint }: Place): SaveButt
 
   return {
     explain(count) {
+      putFirst(areTurnsFirst(device, count));
       hint.textContent = turnsHint(device, count);
       hint.hidden = hint.textContent === "";
     },
@@ -123,6 +129,7 @@ function addFolderButton({ sheet, token, zipLink, hint }: Place): SaveButtons {
   stopButton.classList.add("secondary");
   stopButton.hidden = true;
   zipLink.before(saveButton, stopButton);
+  zipLink.classList.add("secondary");
   hint.textContent = FOLDER_HINT;
   hint.hidden = false;
   let stop: AbortController | null = null;
