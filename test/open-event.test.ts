@@ -74,6 +74,7 @@ describe("open event", () => {
       plan: "free",
       face_key_id: null,
       site_theme: null,
+      brand: null,
     };
     // @ts-expect-error A plain object is not an OpenEvent.
     const forgedEvent: OpenEvent = plainEvent;

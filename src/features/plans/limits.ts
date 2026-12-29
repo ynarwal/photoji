@@ -1,7 +1,7 @@
 import { emailBody, emailCompany, type EmailContent } from "../../core/email";
 import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
-import { withSiteTheme } from "../../core/queries";
+import { withSiteTheme } from "../../core/event-look";
 import type { Plan } from "../../core/event";
 import { PAID_KEPT_DAYS } from "../../core/kept-days";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";

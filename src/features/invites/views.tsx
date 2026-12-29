@@ -2,7 +2,7 @@ import type { OwnedEvent } from "../../core/host-session";
 import { HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, escapeHtml, html, wordmark } from "../../core/html";
 import { stylesheetLink } from "../../pages/stylesheet";
 import { guestIcon, themeStyle } from "../../core/layout";
-import type { SiteTheme } from "../../core/theme";
+import type { EventLook } from "../../core/brand";
 
 export const INVITES_CSS = `
 .invite-add textarea { min-height: 52px; margin-top: 8px; padding: 14px 16px; font-weight: 400; resize: vertical; }
@@ -15,14 +15,14 @@ dialog.sheet .invited button { width: auto; min-height: 44px; margin: 0; font-si
 `;
 
 // On a company event the page wears its theme and names its app where ours would be.
-export function emailPage(title: string, lead: string, siteTheme: SiteTheme | null = null, askAgainPath: string | null = null, status = 200): Response {
-  const theme = siteTheme?.theme ?? null;
-  const look = siteTheme ? themeStyle(siteTheme) : "";
+export function emailPage(title: string, lead: string, look: EventLook | null = null, askAgainPath: string | null = null, status = 200): Response {
+  const theme = look?.theme ?? null;
+  const style = look ? themeStyle(look) : "";
   const name = theme ? `<span class="wordmark">${escapeHtml(theme.appName)}</span>` : wordmark();
   const askAgain = askAgainPath === null ? "" : `<form action="${escapeHtml(askAgainPath)}"><button type="submit" class="secondary">Use a different email</button></form>`;
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${iconLinks(guestIcon(siteTheme))}${HOST_PAGE_TRANSITION}${stylesheetLink()}${look}</head>
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${iconLinks(guestIcon(look))}${HOST_PAGE_TRANSITION}${stylesheetLink()}${style}</head>
 <body class="host auth">
 <header class="appbar"><h1>${escapeHtml(title)}</h1>${name}</header>
 <main>

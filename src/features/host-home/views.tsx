@@ -7,6 +7,7 @@ import { canUpgrade, planName } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
+import { BRAND_PATH } from "../../core/host-pages";
 import { NewEventSheet, type Company } from "./new-event";
 
 export type EventCard = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
@@ -96,7 +97,8 @@ body.host .appbar:has(+ main > .who) { margin-bottom: 0; }
 .feedback-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-lg); color: var(--muted); font-size: 15px; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
 @media (hover: hover) { .feedback-link:hover { color: var(--fg); } }
 .who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }
-a.prepaid { display: flex; width: fit-content; align-items: center; min-height: 44px; margin: calc(-1 * var(--space-md)) 0 var(--space-sm); color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.host-links { display: flex; flex-wrap: wrap; column-gap: var(--space-lg); margin: calc(-1 * var(--space-md)) 0 var(--space-sm); }
+.host-links a { display: flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; justify-self: end; }
 #new-sheet .new-sheet-hint { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); }
 .event-group { margin: 0 0 var(--space-xl); }
@@ -176,11 +178,14 @@ function HostHomePage({ email, events, prepaidLeft, sites }: HostHomeProps) {
         <p class="who" title={`Signed in as ${email}`}>
           {email}
         </p>
-        {prepaidLeft ? (
-          <a class="prepaid" href="/host/packs">
-            {prepaidLeft}
-          </a>
-        ) : null}
+        <div class="host-links">
+          <a href={BRAND_PATH}>Your brand</a>
+          {prepaidLeft ? (
+            <a class="prepaid" href="/host/packs">
+              {prepaidLeft}
+            </a>
+          ) : null}
+        </div>
         {events.length ? (
           <>
             <EventGroup title="Upcoming" className="upcoming" coverCopy="display" events={upcoming} />

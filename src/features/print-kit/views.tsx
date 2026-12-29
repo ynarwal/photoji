@@ -3,10 +3,10 @@ import { formatEventDates, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { EventLinks, MissingKeyNote } from "../../core/face-key-parts";
-import { Layout } from "../../core/layout";
+import { Layout, lookLogo } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { AppBar, HostMain } from "../../core/host-layout";
-import { themeFileUrl, type SiteTheme } from "../../core/theme";
+import { lineColours, type EventLook } from "../../core/brand";
 
 export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
 export type CardLayout = keyof typeof CARD_LAYOUTS;
@@ -24,16 +24,19 @@ const SHORT_LINK_TOKEN_CHARS = 6;
 export const LONG_NAME_CHARS = 32;
 export const KIT_LINE_MAX = 60;
 
-// The sheet's colours, stripe and the mark beside the event's name: ours, with no stripe or mark, or a company's theme.
+// The sheet's colours, stripe and the mark beside the event's name: ours, with no stripe or mark, a company's theme or a photographer's brand.
 type SheetLook = { paper: string; ink: string; muted: string; fill: string | null; mark: Child };
 
 // Paper is white, so a company event prints in its theme's light colours, which the theme's parser checked together.
-function sheetLook(event: OwnedEvent, siteTheme: SiteTheme | null): SheetLook {
-  if (!siteTheme) return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: null, mark: null };
-  const { theme } = siteTheme;
-  const { background, text, mutedText, brand } = theme.colours.light;
-  const mark = theme.logo ? <img class="logo" src={themeFileUrl(event.share_token, theme.logo)} alt={theme.appName} /> : <span class="logo app-name">{theme.appName}</span>;
-  return { paper: background, ink: text, muted: mutedText, fill: brand, mark };
+function sheetLook(event: OwnedEvent, look: EventLook | null): SheetLook {
+  if (!look) return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: null, mark: null };
+  const { theme } = look;
+  const { background, text, mutedText } = theme.colours.light;
+  const logo = lookLogo(look, event.share_token);
+  const nameClass = look.siteId === null ? "logo app-name brand-name" : "logo app-name";
+  const mark = logo ? <img class="logo" {...logo} alt={theme.appName} /> : <span class={nameClass}>{theme.appName}</span>;
+  const paper = look.siteId === null ? "#fff" : background;
+  return { paper, ink: text, muted: mutedText, fill: lineColours(look)?.light ?? null, mark };
 }
 
 // The name is centred, and browsers can draw the ellipsis of a centred line past its box, so its side padding leaves room for that.
@@ -94,6 +97,10 @@ ${faceStripe}.sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw
 .sheet.a4 .band.has-logo { display: flex; align-items: center; justify-content: center; gap: 3cqw; padding-block: 3cqw 0; }
 .sheet.a4 .logo { max-width: 24cqw; max-height: 7cqw; }
 .sheet .logo.app-name { max-width: none; max-height: none; font: 700 3.6cqw/1.2 var(--font); letter-spacing: -0.01em; }
+.sheet .logo.brand-name { max-width: 100%; font-size: 3.2cqw; overflow-wrap: anywhere; text-wrap: balance; }
+.sheet.tent .face .title:has(.brand-name) { flex-direction: column; align-items: stretch; gap: 0.6cqw; }
+.sheet.tent .logo.brand-name { font-size: 2.4cqw; }
+.sheet.a4 .band:has(.brand-name) { flex-direction: column; gap: 1cqw; }
 .sheet.a4 .face { justify-content: space-evenly; padding: 4cqw 8cqw 6cqw; }
 .sheet.a4 .face h2 { font: 300 12cqw/1.04 var(--font-display); letter-spacing: 0; }
 .sheet.a4 .face h2.long { font-size: 9cqw; }
@@ -161,10 +168,10 @@ function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
   );
 }
 
-export function CardsPage({ event, siteTheme, layout, paper }: { event: OwnedEvent; siteTheme: SiteTheme | null; layout: CardLayout; paper: Paper }) {
+export function CardsPage({ event, look: worn, layout, paper }: { event: OwnedEvent; look: EventLook | null; layout: CardLayout; paper: Paper }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
   const kitUrl = (l: CardLayout, p: Paper) => `/host/events/${event.id}/cards?layout=${l}${p === "letter" ? "&paper=letter" : ""}`;
-  const look = sheetLook(event, siteTheme);
+  const look = sheetLook(event, worn);
   const logo = look.mark;
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
   return (

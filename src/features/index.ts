@@ -3,6 +3,7 @@ import { admin } from "./admin";
 import { aiCheck } from "./ai-check";
 import { albums } from "./albums";
 import { auth } from "./auth";
+import { brand } from "./brand";
 import { demo } from "./demo";
 import { eventPage } from "./event-page";
 import { expiry } from "./expiry";
@@ -28,6 +29,7 @@ export const FEATURES: Feature[] = [
   aiCheck,
   albums,
   auth,
+  brand,
   demo,
   eventPage,
   expiry,

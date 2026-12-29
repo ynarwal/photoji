@@ -10,6 +10,7 @@ export type HostEventPageParts = {
   cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) => Child;
   cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) => Child;
   guestPageNote?: (event: OwnedEvent) => Child;
+  guestPageLink?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Setting | null;
   sheetAfterJoin?: (event: OwnedEvent) => Child;
   settingBeforeJustMe?: (event: OwnedEvent) => Setting | null;

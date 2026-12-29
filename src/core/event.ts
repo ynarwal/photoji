@@ -33,8 +33,12 @@ const LAST_DAY_SQL = `(CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', COAL
 // Events made before pricing were never paid for, so a new date keeps them as long as a free event.
 const UNPAID_PLANS: readonly Plan[] = ["free", "before_pricing"];
 
+export function isPaidFor(plan: Plan): boolean {
+  return !UNPAID_PLANS.includes(plan);
+}
+
 export function keptDays(plan: Plan): number {
-  return UNPAID_PLANS.includes(plan) ? FREE_KEPT_DAYS : PAID_KEPT_DAYS;
+  return isPaidFor(plan) ? PAID_KEPT_DAYS : FREE_KEPT_DAYS;
 }
 
 function keptMsSql(plan: string): string {
@@ -80,6 +84,13 @@ export function eventSiteTheme(events: string): string {
 }
 
 export const EVENT_SITE_THEME = eventSiteTheme("events");
+
+// The saved brand of a personal event's photographer as JSON, else NULL. A company event never has one.
+export function eventBrand(events: string): string {
+  return `CASE WHEN ${events}.site_id IS NULL THEN (SELECT json_object('name', name, 'colour', colour, 'website', website, 'logo', logo, 'card', card) FROM photographer_brands WHERE photographer_brands.email = ${events}.host_email) END AS brand`;
+}
+
+export const EVENT_BRAND = eventBrand("events");
 
 export const EVENT_COLUMNS = `id, host_email, name, event_date, end_date, share_token, ${EXPIRES_AT_SQL} AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
 

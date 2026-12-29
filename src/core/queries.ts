@@ -1,20 +1,21 @@
 import { MOVABLE_PHOTOS, photosUpToSql, TRY_OUT_PHOTOS } from "./event-start";
-import { EVENT_COLUMNS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME, INVITE_COOKIE, getCookie, guestId, type EventRow, type Plan } from "./event";
+import { EVENT_BRAND, EVENT_COLUMNS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME, INVITE_COOKIE, getCookie, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
 import { dropEarlyFile, startEarlyFile } from "./early-files/queries";
 import { rememberGuestIdSecret } from "./guest-id";
 import { rememberEvent, seenEvent, type EarlyStart } from "./early-reads";
 import { IS_PHOTO_SQL } from "./photos";
-import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
+import { siteTheme, withLook, type Look, type LookJson } from "./event-look";
+import type { Theme } from "./theme";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
 declare const OPEN: unique symbol;
 
 // Only this file builds an OpenEvent, so a handler holding one got it through the event link.
-export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; likes_enabled: number; comments_enabled: number; photos_so_far: number | null; plan: Plan; face_key_id: string | null; site_theme: SiteTheme | null };
+export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; likes_enabled: number; comments_enabled: number; photos_so_far: number | null; plan: Plan; face_key_id: string | null } & Look;
 
-type OpenEventRow = Omit<OpenEvent, "site_theme"> & { site_theme: string | null };
+type OpenEventRow = Omit<OpenEvent, keyof Look> & LookJson;
 
 // URL already lowercases the hostname. A fully qualified name ends in a dot, which names the same host.
 export function requestHostname(request: Request): string {
@@ -23,19 +24,6 @@ export function requestHostname(request: Request): string {
 const VISITED_PATH = /^\/e\/([0-9a-f]{32})(?:\/photos\/([0-9a-f-]{36})(?:\/(thumb|display)$)?)?(?:\/|$)/;
 
 export type PreloadedPhoto = { approved: number; guest_id: string | null; content_type: string; awaiting_original: number; is_co_uploader: number };
-
-// The setup script refuses a theme that doesn't parse, so one that fails here was saved before a stricter parser.
-export function siteTheme(siteId: number | null, json: string | null): SiteTheme | null {
-  if (siteId === null || json === null) return null;
-  const parsed = parseThemeJson(json);
-  if (parsed.ok) return { siteId, theme: parsed.theme };
-  console.error(`Site ${siteId}'s live theme does not parse, so its events show the app's own look: ${parsed.errors.join(" ")}`);
-  return null;
-}
-
-export function withSiteTheme<T extends { site_id: number | null; site_theme: string | null }>(row: T): Omit<T, "site_theme"> & { site_theme: SiteTheme | null } {
-  return { ...row, site_theme: siteTheme(row.site_id, row.site_theme) };
-}
 
 type Visitor = { hostname: string; gid: string | null; inviteToken: string | null; photoId: string | null };
 
@@ -61,7 +49,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
   // Without a guest id there is no co-uploader to look for.
   const isCoUploader = gid ? "EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?4)" : "0";
   const row = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan, face_key_id, ${EVENT_SITE_THEME}, CASE WHEN event_date > ?6 THEN ${photosUpToSql(TRY_OUT_PHOTOS)} END AS photos_so_far,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan, face_key_id, ${EVENT_SITE_THEME}, ${EVENT_BRAND}, CASE WHEN event_date > ?6 THEN ${photosUpToSql(TRY_OUT_PHOTOS)} END AS photos_so_far,
        (SELECT site_id FROM site_hostnames WHERE hostname = ?2) AS request_site_id, invite_only AS is_invite_only, password_hash, password_salt, password_version,
        invite_only = 1 AND EXISTS (SELECT 1 FROM invites WHERE event_id = events.id AND token = ?3) AS is_invited,
        (SELECT json_object('approved', approved, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
@@ -74,7 +62,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
   if (!row) return { token, placement: null, live: null, locked: null, inviteOnly: null, photo: null, photoId, wasTaken: false };
   const { request_site_id, is_invite_only, is_invited, password_hash, password_salt, password_version, photo, guest_id_secret, ...columns } = row;
   if (guest_id_secret) rememberGuestIdSecret(guest_id_secret);
-  const event = withSiteTheme(columns);
+  const event = withLook(columns);
   const isLive = event.expires_at > Date.now();
   return {
     token,
@@ -177,7 +165,7 @@ export async function findEvent(token: string, env: Env): Promise<OpenEvent | nu
   return visit.live;
 }
 
-export type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number; site_theme: SiteTheme | null };
+export type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number } & Look;
 
 export async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
   return (await visitOf(env, token)).locked;
@@ -208,28 +196,27 @@ export type OwnedEvent = EventRow & Pick<EventsRow, "faces_enabled" | "face_key_
   booking_shown: number;
   plan: Plan;
   signed_in_email: string;
-  site_theme: SiteTheme | null;
-};
+} & Look;
 
 export type HostSession = Pick<SessionsRow, "email" | "expires_at">;
 
 export type SignedInHost = { session: HostSession; event: OwnedEvent | null };
 
-type SignedInHostRow = Omit<OwnedEvent, "site_theme" | "id"> & { site_theme: string | null; id: number | null; session_expires_at: number };
+type SignedInHostRow = Omit<OwnedEvent, keyof Look | "id"> & LookJson & { id: number | null; session_expires_at: number };
 
 // The session and the event in one round trip. Null when nobody is signed in, and a null event when it isn't theirs.
 // A personal event belongs to its creator. A company event belongs to the company, so only its current members match.
 export async function findSignedInHost(env: Env, tokenHash: string, eventId: string): Promise<SignedInHost | null> {
   const row = await env.DB.prepare(
     `WITH session AS (SELECT email AS signed_in_email, expires_at AS session_expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?)
-     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, face_key_id, password_hash IS NOT NULL AS protected, (SELECT id FROM photos WHERE id = events.cover_photo_id AND ${IS_PHOTO_SQL}) AS cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, booking_name, booking_shown, ${photosUpToSql(MOVABLE_PHOTOS)} AS photos_so_far, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
+     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, face_key_id, password_hash IS NOT NULL AS protected, (SELECT id FROM photos WHERE id = events.cover_photo_id AND ${IS_PHOTO_SQL}) AS cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, booking_name, booking_shown, ${photosUpToSql(MOVABLE_PHOTOS)} AS photos_so_far, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}, ${EVENT_BRAND}
      FROM session LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN (SELECT site_id FROM site_members WHERE email = signed_in_email))`,
   )
     .bind(tokenHash, Date.now(), eventId)
     .first<SignedInHostRow>();
   if (!row) return null;
   const { id, session_expires_at, ...rest } = row;
-  return { session: { email: row.signed_in_email, expires_at: session_expires_at }, event: id === null ? null : withSiteTheme({ ...rest, id }) };
+  return { session: { email: row.signed_in_email, expires_at: session_expires_at }, event: id === null ? null : withLook({ ...rest, id }) };
 }
 
 export async function isSiteMember(env: Env, siteId: number, email: string): Promise<boolean> {
@@ -268,7 +255,7 @@ export async function extendSession(env: Env, tokenHash: string, now: number, du
 }
 
 // What the invite gate and its screen need, and whether the visitor's cookie holds an invite.
-export type InviteGateEvent = Pick<EventRow, "id" | "host_email" | "site_id" | "site_origin"> & { site_theme: SiteTheme | null; is_invited: boolean };
+export type InviteGateEvent = Pick<EventRow, "id" | "host_email" | "site_id" | "site_origin"> & Look & { is_invited: boolean };
 
 export async function findInviteOnlyEvent(env: Env, token: string): Promise<InviteGateEvent | null> {
   return (await visitOf(env, token)).inviteOnly;

@@ -29,7 +29,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `sessionRenewal`, which gives a session in use another 30 days at most once a day, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages, and the footer of help, pricing, privacy and terms links that ends them, with its styles.
-- `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
+- `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses and that of the brand page, and sending a save back to the page it came from.
 - `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
 - `src/core/kept-days.ts`: how many days a free and a paid event are kept, and how many extending adds.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the head tags of guest pages.
@@ -38,6 +38,10 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.
 - `src/core/site-setup.ts`: the checks a company's name, web addresses, members' emails and theme files must pass, shared by the admin pages, their live preview and `scripts/site.ts`.
 - `src/core/theme-css.ts`: the stylesheet a company's theme becomes: its colours, corners, filled or image header and fonts, and the file name it is kept under.
+- `src/core/brand.ts`: a photographer's brand: the parsing of its name, colour, website and logo files, the readable shades of its colour in each mode, and `eventLook`, which picks a company's theme, a brand or our own look for an event.
+- `src/core/event-look.ts`: turns the theme and brand columns of an event's row into their types.
+- `src/core/image-header.ts`: an image's kind and size, read from its own first bytes: PNG, JPEG or WebP.
+- `src/core/single-line.ts`: typed text as one line, without control or direction characters.
 - `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
@@ -47,7 +51,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/show-password.ts`: the Show button beside event password fields, for guests and hosts.
-- `src/core/email.ts`: the shared HTML and plain-text layout of every email, which on a paid company event uses the company's colours and logo and its app name as the From name, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
+- `src/core/email.ts`: the shared HTML and plain-text layout of every email, which on a paid company event uses the company's colours and logo and its app name as the From name, and in one to a branded photographer's guests uses the brand (`guestEmailLook`), and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
 - `src/core/email-cover/queries.ts`: the cover photo an email about an event may show, or none when it needs a sign-in, a password or a reveal.
 - `src/core/host-email.ts`: sending an event's own emails to its creator, or to the company's current members once the creator has left.
 - `src/core/host-email/queries.ts`: who those emails go to.
@@ -102,6 +106,17 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/auth/client/sign-in-wall.ts`: develops the photos on the sign-in page while the email or the code is typed.
 - `src/features/auth/client/_sign-in-wall.ts`: how much of an email or a code is typed, and how many photos that develops.
 - `src/features/auth/views.tsx`: the sign-in page and its message pages.
+- `src/features/brand/index.ts`: the photographer's brand feature: its routes and its link on a personal event's Look page.
+- `src/features/brand/routes.ts`: the "Your brand" page, saving and removing the brand of whoever is signed in, and serving its logo and link picture at `/brand-logos/`.
+- `src/features/brand/form.ts`: the page's form, parsed into a brand and what to do with the logo, or what to fix.
+- `src/features/brand/logo.ts`: the limits a redrawn logo and link picture must meet, checked from their bytes.
+- `src/features/brand/queries.ts`: the brand in D1 and its two files in R2 under `brand-logos/`, deleting the old files when they are replaced or removed.
+- `src/features/brand/views.tsx`: the "Your brand" page with its light and dark previews, and the link to it.
+- `src/features/brand/styles.ts`: the page's styles.
+- `src/features/brand/preview.ts`: the variables of the preview in each mode, shared by the server and the live preview.
+- `src/features/brand/client/brand.ts`: the live preview, the messages beside each field and putting the redrawn logo in the form.
+- `src/features/brand/client/_logo-plan.ts`: how a picked logo is redrawn: what is refused, its size, its trimmed edges and the white or black behind it.
+- `src/features/brand/client/dom/redraw-logo.ts`: redraws a picked logo and its link picture on a canvas, small enough to send.
 - `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
 - `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
 - `src/features/demo/client/_big-screen.ts`: which photo is on the big screen, the photo count after each one sent, and what screen readers are told.
@@ -257,10 +272,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/leads/index.ts`: the Book button feature, which sends a photographer the guests who want to book them: its routes, its strip on the guest event page, its row, sheet and list on the host event page, the retry of emails that failed, and the nightly clean-up of its limit.
 - `src/features/leads/routes.ts`: a guest asking to book the photographer, and the host showing or hiding the button and deleting a request.
 - `src/features/leads/lead.ts`: a guest's request: the parsing of its name, its contact (an email address or a phone number) and its message, and the link that answers it.
-- `src/features/leads/booking.ts`: whether an event shows the button, under which business name, and the parsing of the host's choice.
+- `src/features/leads/booking.ts`: whether an event shows the button, under which business name, and the parsing of the host's choice. A brand's name is used without asking.
 - `src/features/leads/queries.ts`: the requests in D1, the limits on sending them for each address and event, the button's setting, and which requests still have to be emailed.
 - `src/features/leads/lead-email.ts`: the email to the host about one request, with web addresses broken up and replies going to the guest.
-- `src/features/leads/views.tsx`: the strip and form guests see, the host's row, sheet and list of requests, and their styles.
+- `src/features/leads/views.tsx`: the "Your photographer" row and the form guests see, the host's row, sheet and list of requests, and their styles.
 - `src/features/leads/client/book.ts`: the guest's form in the browser: opening it, sending it, and showing an error or that it was sent.
 - `src/features/leads/client/_book.ts`: what the server's answer to a request means for the guest.
 - `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.
@@ -308,7 +323,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
-- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, in our own look or a paid company event's theme, and the line's length limit.
+- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, in our own look, a paid company event's theme or the photographer's brand, and the line's length limit.
 - `src/features/print-kit/client/print.ts`: the print button on the print kit.
 - `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, its row, sheet and styles on the host event page, its band on the guest event page, and the waiting page the slideshow shows.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.

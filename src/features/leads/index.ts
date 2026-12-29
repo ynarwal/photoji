@@ -1,11 +1,16 @@
 import type { Feature } from "../../core/feature";
-import { bookingOf } from "./booking";
+import type { OwnedEvent } from "../../core/host-session";
+import { bookingOf, type Booking } from "./booking";
 import { emailWaitingLeads } from "./lead-email";
 import { bookingName, bookingNameStatement, deleteOldAttempts, LEADS_LISTED, leadsFrom, leadsStatement } from "./queries";
 import { routes } from "./routes";
-import { BookingSheet, bookingSetting, BookStrip, DeleteLeadSheet, LEADS_CSS, LeadsCard } from "./views";
+import { BookingSheet, bookingSetting, DeleteLeadSheet, LEADS_CSS, LeadsCard, PhotographerStrip } from "./views";
 
 export { type Booking, bookingOf } from "./booking";
+
+function bookingOn(event: OwnedEvent): Booking {
+  return bookingOf({ ...event, booking_name: event.brand?.name ?? event.booking_name });
+}
 
 export const leads: Feature = {
   name: "leads",
@@ -13,8 +18,8 @@ export const leads: Feature = {
   routes,
   css: LEADS_CSS,
   hostEventPage: {
-    settingBeforeJustMe: (event) => bookingSetting(bookingOf(event)),
-    sheetBeforeJustMe: (event) => BookingSheet({ event, booking: bookingOf(event) }),
+    settingBeforeJustMe: (event) => bookingSetting(bookingOn(event)),
+    sheetBeforeJustMe: (event) => BookingSheet({ event, booking: bookingOn(event) }),
     load: (env, event) => ({
       statement: leadsStatement(env, event.id),
       render: (result) => {
@@ -33,8 +38,10 @@ export const leads: Feature = {
       return {
         statement: bookingNameStatement(env, event.id),
         render: (result) => {
-          const name = bookingName(result);
-          return name === null ? {} : { strip: BookStrip({ token: event.share_token, name }) };
+          const typedName = bookingName(result);
+          const name = event.brand?.name ?? typedName;
+          if (name === null) return {};
+          return { strip: PhotographerStrip({ token: event.share_token, name, website: event.brand?.website ?? null, takesBookings: typedName !== null }) };
         },
       };
     },

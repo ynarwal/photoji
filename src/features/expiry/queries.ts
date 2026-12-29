@@ -1,10 +1,11 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, type EventRow, type Plan } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventBrand, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, type EventRow, type Plan } from "../../core/event";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { originFor } from "../../core/site";
 import { IS_PHOTO_SQL, PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
-import { withSiteTheme } from "../../core/queries";
+import { withLook, withSiteTheme } from "../../core/event-look";
+import type { Brand } from "../../core/brand";
 import type { SiteTheme } from "../../core/theme";
 
 // The column names date from when every event lived 90 days: 30 days before expiry was day 60.
@@ -35,9 +36,10 @@ const RECAP_THUMBS = 8;
 
 type SiteThemeJson = { site_id: number | null; site_theme: string | null };
 type Themed = { site_id: number | null; site_theme: SiteTheme | null };
+type Branded = Themed & { brand: Brand | null };
 
-export type Subscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
-export type RecapSubscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
+export type Subscriber = Branded & { site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
+export type RecapSubscriber = Branded & { site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
 export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & { plan: Plan } & Themed;
 export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
@@ -104,15 +106,15 @@ export async function swapSentAt(env: Env, { table, column }: SentColumn, id: nu
 // Due by dueBy; an event that has expired by now gets none, as the nightly run deletes it first.
 export async function dueDigests(env: Env, now: number, dueBy = now): Promise<Subscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, ${eventBrand("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}
       AND COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) > ?
       AND EXISTS (SELECT 1 FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL} AND p.created_at > s.last_sent_at AND (p.guest_id IS NULL OR p.guest_id IS NOT s.guest_id))
     ORDER BY s.last_sent_at, s.id LIMIT ?`,
   )
     .bind(dueBy - DIGEST_MIN_GAP_MS, now, now, EMAILS_PER_RUN)
-    .all<Omit<Subscriber, "site_theme"> & SiteThemeJson>();
-  return subs.results.map(withSiteTheme);
+    .all<Omit<Subscriber, "site_theme" | "brand"> & SiteThemeJson & { brand: string | null }>();
+  return subs.results.map(withLook);
 }
 
 // Newest first, leaving out the subscriber's own photos.
@@ -130,7 +132,7 @@ export async function photosSinceDigest(env: Env, sub: Subscriber): Promise<Pick
 // Only subscribers with a starred photo to show, so those with none never take a run's room.
 export async function dueRecaps(env: Env, now: number, dueBy = now): Promise<RecapSubscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
+    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, ${eventBrand("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ? <= ?
       AND COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) > ? AND ${REVEALED_SQL}
@@ -138,8 +140,8 @@ export async function dueRecaps(env: Env, now: number, dueBy = now): Promise<Rec
     ORDER BY s.id LIMIT ?`,
   )
     .bind(RECAP_DELAY_DAYS * DAY_MS, dueBy, now, now, EMAILS_PER_RUN)
-    .all<Omit<RecapSubscriber, "site_theme"> & SiteThemeJson>();
-  return subs.results.map(withSiteTheme);
+    .all<Omit<RecapSubscriber, "site_theme" | "brand"> & SiteThemeJson & { brand: string | null }>();
+  return subs.results.map(withLook);
 }
 
 export async function starredPhotos(env: Env, eventId: number): Promise<Pick<PhotosRow, "id">[]> {

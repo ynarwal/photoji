@@ -2,8 +2,9 @@ import type { Child } from "hono/jsx";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type CompanyPreview, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import type { CompanySite } from "./queries";
-import { themeFileUrl, themeIconUrl, type SiteTheme } from "./theme";
-import { themeBarColours, themeCss, themeCssFile } from "./theme-css";
+import { brandFileUrl, type EventLook } from "./brand";
+import { themeFileUrl, themeIconUrl } from "./theme";
+import { lookCss, themeBarColours, themeCssFile } from "./theme-css";
 import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
 import { MARKETING_STYLESHEET_URL, stylesheet, stylesheetUrl } from "../pages/stylesheet";
@@ -17,43 +18,58 @@ export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofoll
 // carries every style inline, since on a slow connection a linked file arrives with the photos, seconds after the page.
 export type StyleDelivery = "linked" | "inline";
 
-export function themeStyle({ siteId, theme }: SiteTheme): SafeHtml {
-  return safeHtml`<style>${styleText(themeCss(theme, siteId))}</style>`;
+export function themeStyle(look: EventLook): SafeHtml {
+  const css = lookCss(look);
+  return css === "" ? safeHtml`` : safeHtml`<style>${styleText(css)}</style>`;
 }
 
-function themeLook(event: EventRow, siteTheme: SiteTheme, delivery: StyleDelivery): SafeHtml {
-  if (delivery === "inline") return themeStyle(siteTheme);
-  const { siteId, theme } = siteTheme;
+function themeLook(event: EventRow, look: EventLook, delivery: StyleDelivery): SafeHtml {
+  if (delivery === "inline" || look.siteId === null) return themeStyle(look);
+  const { siteId, theme } = look;
   return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme, siteId)))}">`;
 }
 
-// Everything a guest-facing page needs in <head> for this event: install links, and a company's theme, which never shows our name.
-export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, delivery: StyleDelivery = "linked"): SafeHtml {
+// Everything a guest-facing page needs in <head> for this event: install links, and its company's theme or photographer's brand, which never shows our name.
+export function guestHead(event: EventRow, look: EventLook | null = null, delivery: StyleDelivery = "linked"): SafeHtml {
   const manifest = `/e/${event.share_token}/manifest.webmanifest`;
   const description = `Add your photos to ${event.name}`;
-  if (siteTheme) {
-    const { theme } = siteTheme;
-    const preview = previewTags(event.name, description, companyPreview(event, siteTheme));
-    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, siteTheme, delivery)}`;
+  if (look) {
+    const preview = lookPreviewTags(event, look, event.name, description);
+    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(look.theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, look, delivery)}`;
   }
   return safeHtml`${NOINDEX_TAG}${installHead(manifest)}${previewTags(event.name, description)}${ALBERT_FONT_PRELOAD}`;
 }
 
-export function guestTitle(event: EventRow, siteTheme: SiteTheme | null): string {
-  return siteTheme ? `${event.name} · ${siteTheme.theme.appName}` : event.name;
+export function guestTitle(event: EventRow, look: EventLook | null): string {
+  return look ? `${event.name} · ${look.theme.appName}` : event.name;
 }
 
-// A paid company event's link preview: its app's name and its own image on its own address. The image sits outside
-// the event link, since a chat app fetching a link's preview has no password or invite.
-export function companyPreview(event: Pick<EventRow, "site_origin">, siteTheme: SiteTheme): CompanyPreview {
-  const { siteId, theme } = siteTheme;
-  const image = theme.preview ? `/site-previews/${siteId}/${theme.preview}` : null;
-  return { appName: theme.appName, origin: originFor(event), image };
+function lookPreview(event: Pick<EventRow, "site_origin">, look: EventLook): CompanyPreview {
+  const origin = originFor(event);
+  const { appName, preview } = look.theme;
+  if (look.siteId === null) return { appName, origin, image: look.brand.logo ? brandFileUrl(look.brand.logo.card) : null };
+  return { appName, origin, image: preview ? `/site-previews/${look.siteId}/${preview}` : null };
+}
+
+// A link preview names the company's app or the photographer, with their own image. The image sits outside the event
+// link, since a chat app fetching a link's preview has no password or invite.
+export function lookPreviewTags(event: Pick<EventRow, "site_origin">, look: EventLook, title: string, description: string): SafeHtml {
+  const words = look.siteId === null ? `Photos by ${look.brand.name}` : description;
+  return previewTags(title, words, lookPreview(event, look));
+}
+
+export type LookLogo = { src: string; width?: number; height?: number };
+
+export function lookLogo(look: EventLook | null, shareToken: string): LookLogo | null {
+  if (look === null) return null;
+  if (look.siteId !== null) return look.theme.logo ? { src: themeFileUrl(shareToken, look.theme.logo) } : null;
+  const logo = look.brand.logo;
+  return logo ? { src: brandFileUrl(logo.file), width: logo.width, height: logo.height } : null;
 }
 
 // The company's icon on a page that wears its theme, or null for ours.
-export function guestIcon(siteTheme: SiteTheme | null): string | null {
-  return siteTheme ? themeIconUrl(siteTheme.siteId, siteTheme.theme) : null;
+export function guestIcon(look: EventLook | null): string | null {
+  return look && look.siteId !== null ? themeIconUrl(look.siteId, look.theme) : null;
 }
 
 // `icon` is a company's icon in place of ours.

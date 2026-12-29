@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { inviteLinkGate } from "../../core/access";
-import { emailBody, emailCompany, sendEmail, sendEmails, type EmailMessage } from "../../core/email";
+import { emailBody, guestEmailLook, sendEmail, sendEmails, type EmailMessage } from "../../core/email";
+import { eventLook, type Brand } from "../../core/brand";
 import type { SiteTheme } from "../../core/theme";
 import { badRequest, notFound } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -53,7 +54,7 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   return backToHostPage(request, event.id);
 }
 
-type InvitingEvent = { name: string; site_origin: string | null; site_theme: SiteTheme | null };
+type InvitingEvent = { name: string; site_origin: string | null; site_theme: SiteTheme | null; brand: Brand | null };
 
 function sendInviteEmail(env: Env, event: InvitingEvent, guestEmail: string, inviteToken: string): Promise<boolean> {
   return sendEmail(env, "invite", inviteEmail(event, guestEmail, inviteToken));
@@ -69,7 +70,7 @@ function inviteEmail(event: InvitingEvent, guestEmail: string, inviteToken: stri
     ...emailBody({
       preheader: `Open the link to add your photos to ${eventName}`,
       eventName,
-      company: emailCompany(event),
+      company: guestEmailLook(event),
       paragraphs: [intro, `You got this because the host of “${eventName}” added your email to the guest list.`, "This link is only for you. Please don’t share it."],
       button: { label: "Open the event", url: link },
     }),
@@ -153,11 +154,12 @@ async function requestInviteLink(request: Request, env: Env, shareToken: string)
   if (!event) return notFound();
   const guestEmail = await emailField(request);
   const inviteToken = await findInviteToken(env, event.id, guestEmail);
-  const siteTheme = gateEvent?.site_theme ?? null;
+  const worn = { site_theme: gateEvent?.site_theme ?? null, brand: gateEvent?.brand ?? null };
+  const look = eventLook(worn);
   const now = Date.now();
   const mayAsk = await claimLinkRequest(env, request.headers.get("cf-connecting-ip") ?? "unknown", now);
-  if (!mayAsk) return emailPage("Too many tries", "Wait an hour, then ask for your link again.", siteTheme, `/e/${shareToken}`, 429);
+  if (!mayAsk) return emailPage("Too many tries", "Wait an hour, then ask for your link again.", look, `/e/${shareToken}`, 429);
   const mayEmail = inviteToken !== null && (await claimInviteEmail(env, null, guestEmail, now));
-  if (mayEmail) await sendInviteEmail(env, { ...event, site_theme: siteTheme }, guestEmail, inviteToken).catch(() => false);
-  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.", siteTheme, `/e/${shareToken}`);
+  if (mayEmail) await sendInviteEmail(env, { ...event, ...worn }, guestEmail, inviteToken).catch(() => false);
+  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.", look, `/e/${shareToken}`);
 }

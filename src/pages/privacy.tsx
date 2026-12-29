@@ -17,6 +17,10 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
         <h2>What we store</h2>
         <ul>
           <li>For each event: its name and date, and the photographer’s business name if they add one.</li>
+          <li>
+            A photographer’s brand, if they set one up: their business name, logo, colour and website. Anyone with one of their event links can see it, and the logo is in the emails their guests get.
+            They can remove it at any time, and we then delete it, with the logo’s files. We keep it until they do.
+          </li>
           <li>For each host: their email address.</li>
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
           <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>

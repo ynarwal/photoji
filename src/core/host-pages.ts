@@ -43,3 +43,9 @@ export function backToHostPageSaying(request: Request, eventId: number, words: s
   response.headers.set("location", location);
   return response;
 }
+
+export const BRAND_PATH = "/host/brand";
+
+export function brandPagePath(eventId: number | null): string {
+  return eventId === null ? BRAND_PATH : `${BRAND_PATH}?event=${eventId}`;
+}

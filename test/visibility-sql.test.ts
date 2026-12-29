@@ -83,6 +83,7 @@ describe("the photo visibility rule", () => {
       site_origin: null,
       site_id: null,
       site_theme: null,
+      brand: null,
       id: sub!.id,
       email: "d@example.com",
       token: "d8".repeat(16),

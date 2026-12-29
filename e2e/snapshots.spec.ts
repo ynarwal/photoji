@@ -3,6 +3,7 @@ import { expect, test, type Page } from "./test";
 import { standInFaceWorker } from "./face-stand-in";
 import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
+import { saveBrand } from "./save-brand";
 import { BASE_URL, distinct, runSql, TODAY, TODAY_IN_WORDS } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -123,7 +124,7 @@ for (const scheme of ["light", "dark"] as const) {
 
   test(`a photographer's guest page matches its snapshots in ${scheme} mode`, async ({ browser }) => {
     const settings = "just_me = 1, faces_enabled = 1, booking_name = 'Vera Lind Photography', booking_shown = 1";
-    const { path } = await hostEvent(browser, { name: "Lina and Omar", photos: 7, settings });
+    const { host, path } = await hostEvent(browser, { name: "Lina and Omar", photos: 7, settings });
     const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
     const guest = await context.newPage();
     await guest.goto(path);
@@ -139,5 +140,12 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(guest.locator("#found-title")).toHaveText("You’re in 5 photos");
     await expect(guest.locator("#selfie-sheet")).toBeHidden();
     await shot(guest, "photos-found", scheme);
+
+    await saveBrand(host, { name: "Vera Lind Photography", colour: "#0b6e4f", website: "veralind.example", hasLogo: true });
+    const nextGuest = await (await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme })).newPage();
+    await nextGuest.goto(path);
+    await expect(nextGuest.getByRole("heading", { name: "Find your photos" })).toBeVisible();
+    await showPicturedDate(nextGuest);
+    await shot(nextGuest, "photos-first-branded", scheme, DYNAMIC.filter((selector) => selector !== "img"));
   });
 }

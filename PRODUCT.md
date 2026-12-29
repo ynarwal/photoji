@@ -30,7 +30,9 @@ One price for each event, by how many photos it holds. Guests are never counted 
 
 Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency.
 
-The slideshow, approval of guest uploads, the AI check, passwords, invite-only events and the reveal time come with a paid event. Everything else, including finding your photos with a selfie and the button to book the photographer, is on every event.
+The slideshow, approval of guest uploads, the AI check, passwords, invite-only events and the reveal time come with a paid event. Everything else, including finding your photos with a selfie, the photographer's own brand and the button to book them, is on every event.
+
+A free event's page also invites its guests to create an event of their own with us. A paid event's page doesn't.
 
 An event takes photos until it is full, whoever adds them. The photographer is told before an upload that won't fit. The photos that don't fit wait, and carry on by themselves once the photographer pays. Photos an event already has stay until it expires.
 

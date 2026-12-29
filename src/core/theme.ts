@@ -80,7 +80,7 @@ export const RADII: Record<Corners, { button: string; control: string; sheet: st
   round: { button: "999px", control: "16px", sheet: "28px" },
 };
 
-function rgbOf(hex: string): Rgb {
+export function rgbOf(hex: string): Rgb {
   return { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) };
 }
 
@@ -124,12 +124,12 @@ export function contrastRatio(a: string, b: string): number {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-function isReadable(foreground: string, background: string): boolean {
+export function isReadable(foreground: string, background: string): boolean {
   return contrastRatio(foreground, background) >= MIN_TEXT_CONTRAST;
 }
 
 // The smallest move toward black or white that makes the text readable. Pure black or white always reaches 4.58:1.
-function readableColourNear(foreground: string, background: string): string {
+export function readableColourNear(foreground: string, background: string): string {
   const shares = Array.from({ length: SUGGESTION_STEPS }, (_, index) => (index + 1) / SUGGESTION_STEPS);
   const candidates = shares.flatMap((share) => ["#000000", "#ffffff"].map((end) => mixColours(foreground, end, share)));
   return candidates.find((colour) => isReadable(colour, background)) ?? "#000000";
@@ -176,7 +176,7 @@ function contrastErrors(mode: string, palette: Palette): string[] {
   return errors;
 }
 
-function fieldsOf(value: unknown): Map<string, unknown> | null {
+export function fieldsOf(value: unknown): Map<string, unknown> | null {
   const isObject = typeof value === "object" && value !== null && !Array.isArray(value);
   return isObject ? new Map(Object.entries(value)) : null;
 }

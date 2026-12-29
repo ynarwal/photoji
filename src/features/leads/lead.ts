@@ -1,4 +1,5 @@
 import { GUEST_NAME_MAX } from "../../core/event";
+import { singleLine } from "../../core/single-line";
 
 export const CONTACT_MAX = 254;
 export const MESSAGE_MAX = 1000;
@@ -7,7 +8,6 @@ const PHONE_DIGITS_MAX = 15;
 
 const ADDRESS_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 const PHONE_PATTERN = /^\+?[\d\s()./-]+$/;
-const HIDDEN_CHARACTERS = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
 
 export type Contact = { kind: "email"; address: string } | { kind: "phone"; number: string };
 export type NewLead = { name: string; contact: Contact; message: string | null };
@@ -16,10 +16,6 @@ export type Lead = NewLead & { id: number; createdAt: number; isEmailed: boolean
 export type LeadField = "name" | "contact" | "message";
 export type LeadRefusal = { field: LeadField | null; error: string };
 export type ParsedLead = { kind: "lead"; lead: NewLead } | { kind: "refused"; refusal: LeadRefusal };
-
-export function singleLine(value: unknown): string {
-  return typeof value === "string" ? value.replace(HIDDEN_CHARACTERS, " ").replace(/\s+/g, " ").trim() : "";
-}
 
 function manyLines(value: unknown): string {
   if (typeof value !== "string") return "";

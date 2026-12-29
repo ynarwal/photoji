@@ -1,4 +1,5 @@
 // The checks a company's name, hostnames, members and theme files pass, shared by the admin pages and `scripts/site.ts`.
+import { jpegSize, pngSize, startsWith } from "./image-header";
 import type { Theme } from "./theme";
 
 export type SiteUpload = { readonly bytes: Uint8Array; readonly sha256: string };
@@ -24,8 +25,6 @@ const LOGO_TYPES: Record<string, { contentType: string; starts: (bytes: Uint8Arr
   gif: { contentType: "image/gif", starts: (bytes) => startsWith(bytes, 0, [0x47, 0x49, 0x46, 0x38]) },
   webp: { contentType: "image/webp", starts: (bytes) => startsWith(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, 8, [0x57, 0x45, 0x42, 0x50]) },
 };
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const PNG_HEADER_CHUNK = [0x49, 0x48, 0x44, 0x52];
 // The manifest lists the icon at this size, and phones scale it down for the home screen.
 export const ICON_SIZE = 512;
 const ICON_MAX_BYTES = 1024 * 1024;
@@ -40,10 +39,6 @@ const PREVIEW_TYPES: Record<string, { contentType: string; size: (bytes: Uint8Ar
   jpg: { contentType: "image/jpeg", size: (bytes) => jpegSize(bytes) },
   jpeg: { contentType: "image/jpeg", size: (bytes) => jpegSize(bytes) },
 };
-
-function startsWith(bytes: Uint8Array, offset: number, expected: number[]): boolean {
-  return expected.every((byte, index) => bytes[offset + index] === byte);
-}
 
 export function parseSiteName(value: unknown, errors: string[]): string | null {
   const name = typeof value === "string" ? value.trim() : "";
@@ -86,13 +81,6 @@ function parseLogo(upload: SiteUpload, source: string, errors: string[]): SiteFi
   return { file: `logo-${upload.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
 }
 
-function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
-  const isPng = startsWith(bytes, 0, PNG_SIGNATURE) && startsWith(bytes, 12, PNG_HEADER_CHUNK) && bytes.length >= 24;
-  if (!isPng) return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  return { width: view.getUint32(16), height: view.getUint32(20) };
-}
-
 // The icon is named by its contents like the logo. It must be a square PNG, which every phone and browser takes.
 function parseIcon(upload: SiteUpload, source: string, errors: string[]): SiteFile | null {
   if (!source.toLowerCase().endsWith(".png")) {
@@ -105,20 +93,6 @@ function parseIcon(upload: SiteUpload, source: string, errors: string[]): SiteFi
   else if (!isRightSize) errors.push(`icon: ${source} is ${size.width} by ${size.height} pixels. Make it ${ICON_SIZE} by ${ICON_SIZE}.`);
   if (upload.bytes.length > ICON_MAX_BYTES) errors.push(`icon: ${source} must be under ${ICON_MAX_BYTES / 1024 / 1024} MB.`);
   return { file: `icon-${upload.sha256.slice(0, 8)}.png`, contentType: "image/png" };
-}
-
-// Reads the size from the first frame header, walking the segments before it.
-function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
-  if (!startsWith(bytes, 0, [0xff, 0xd8])) return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let offset = 2;
-  while (offset + 9 <= bytes.length && bytes[offset] === 0xff) {
-    const marker = view.getUint8(offset + 1);
-    const isFrameHeader = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
-    if (isFrameHeader) return { width: view.getUint16(offset + 7), height: view.getUint16(offset + 5) };
-    offset += 2 + view.getUint16(offset + 2);
-  }
-  return null;
 }
 
 // The preview is named by its contents like the logo. Chat apps show it at this size, and skip a big file.

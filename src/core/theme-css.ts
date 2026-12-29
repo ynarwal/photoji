@@ -1,6 +1,7 @@
 import { ALBERT_FONT_STACK, ALUMNI_FONT_STACK } from "../fonts";
 import { hashText } from "../pages/stylesheet";
-import { HEADER_SCRIM, RADII, paletteCss, type Theme } from "./theme";
+import { lineColours, type EventLook } from "./brand";
+import { HEADER_SCRIM, RADII, paletteCss, type Palette, type Theme } from "./theme";
 
 // The header takes the brand colour, and its text the on-brand colour. The bottom bar sits inside the header in the
 // markup but over the page, so it keeps the page's text colours.
@@ -56,6 +57,19 @@ export function themeCss(theme: Theme, siteId: number): string {
 @media (prefers-color-scheme: light) { html:root { color-scheme: light; ${paletteCss(light)} } }
 html #viewer { ${paletteCss(dark)} }
 ${header}${headerImage}${fontCss(theme, siteId)}`;
+}
+
+function accentCss({ brand, onBrand }: Palette): string {
+  return `--accent: ${brand}; --accent-fg: ${onBrand}; --wrapper-cobalt: ${brand};`;
+}
+
+export function lookCss(look: EventLook): string {
+  if (look.siteId !== null) return themeCss(look.theme, look.siteId);
+  if (lineColours(look) === null) return "";
+  const { light, dark } = look.theme.colours;
+  return `html:root { ${accentCss(dark)} --brand-line: 4px solid var(--wrapper-cobalt); }
+@media (prefers-color-scheme: light) { html:root { ${accentCss(light)} } }
+html #viewer { ${accentCss(dark)} }`;
 }
 
 // The browser's bar colour in each mode: the header's colour, so the bar and the header meet without a seam.
