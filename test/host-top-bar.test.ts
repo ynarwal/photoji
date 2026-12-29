@@ -56,7 +56,7 @@ it("draws the host top bar as a 56px frosted material bar with a hairline under 
 });
 
 it("sets the host page title in sentence-case Page title type on its own row", () => {
-  expect(SHARED_CSS).toContain("body.host .appbar h1 { grid-row: 2; grid-column: 1 / -1; margin: var(--space-lg) 0 var(--space-sm); color: var(--fg); font: 700 clamp(32px, 4vw, 44px)/1.02 var(--font-head); letter-spacing: -0.036em; text-wrap: balance; }");
+  expect(SHARED_CSS).toContain("body.host .appbar h1 { grid-row: 2; grid-column: 1 / -1; margin: var(--space-lg) 0 var(--space-sm); color: var(--fg); font: 700 clamp(32px, 4vw, 44px)/1.02 var(--font-head); letter-spacing: -0.036em; text-wrap: balance; -webkit-line-clamp: 3; }");
 });
 
 it("sets the event page's count and meta lines in Small muted type under the title", () => {

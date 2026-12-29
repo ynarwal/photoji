@@ -196,11 +196,11 @@ The gallery belongs to whoever the photos are from. Their name or logo is the fi
 
 ## A photographer's pages
 
-These are working screens, used on a phone at an event, so clear and fast beats decorative. The ground is neutral and follows the device. There is no crowd and no loop, except in the preview on the brand page, which shows a guest's first screen as it really is.
+These are working screens, used on a phone at an event, so clear and fast beats decorative. The ground is neutral and follows the device. There is no crowd, except in the preview on the brand page, which shows a guest's first screen as it really is.
 
-**Yellow is one small tag**: a setting that is part of a paid plan, or an event whose photos will be deleted soon. Nothing else is yellow, so a tag is found at a glance. The main button is ink. Teal means something is live or switched on, and red means something went wrong or can't be undone.
+**Yellow is one small tag**: a setting that is part of a paid plan, or an event whose photos will be deleted soon. Beyond that and the loop in the wordmark, how much yellow these pages get is not settled: the owner is still collecting examples they like. The main button is ink. Teal means something is live or switched on, and red means something went wrong or can't be undone.
 
-**Nothing about an upload is quiet.** Progress, a photo that failed and a photo still waiting to be sent keep their own line, their own words and a button to try again. A restyle never makes them smaller or paler.
+**Nothing about an upload is hidden.** A photo that isn't up yet stays in the grid in grey under a cloud, and the cloud turns red and is struck through when it failed. A line by the Add photos button says how many: "Uploading 1 of 3", "3 photos waiting for signal" or "3 didn’t upload, tap to retry". A restyle never makes these smaller or paler.
 
 ## Paper
 
@@ -220,7 +220,7 @@ A restyle changes how things look and nothing they do. When a test pins an old c
 - The Add photos button stays a 72px circle with its words under it, centred on phones within 2px, with the name and Download all buttons level with it and the camera button between it and Download all at 320px and 360px wide without sideways scrolling. From 900px it floats bottom right and the camera button is hidden. On a phone on its side it floats there with the camera button beside it, and the tabs and the welcome note keep the space above them clear.
 - Press feedback: `#add` scales to 0.94 and darkens to 85%, without scaling under reduced motion; grid tiles darken to 80%; buttons scale to 0.97 only when motion is allowed.
 - Grid: 3, 4, 5 and 6 columns at the widths above, square tiles, 2px gaps, edge to edge.
-- The event's name clamps to two lines, one when the header is compact, with an ellipsis when it is longer. A word breaks only when it is too long for a line of its own.
+- The event's name clamps to two lines on a guest's page, one when the header is compact, and to three on the photographer's, with an ellipsis when it is longer. A word breaks only when it is too long for a line of its own.
 - `vh` before `dvh` on full-height screens; inputs at 16px; tap targets at least 44px.
 - Sheets from 600px are centred, at most 28rem wide, with 28px corners; phone sheets reach the bottom and show the grabber.
 - The tab row's end fades out; forced-colours mode keeps the Add photos button and the selected tab visible with system colours.

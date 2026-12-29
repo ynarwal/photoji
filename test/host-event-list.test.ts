@@ -66,7 +66,7 @@ describe("host event list", () => {
     const css = await stylesheetFor(html);
     expect(css).toMatch(/\.row-wrap \{[^}]*background: var\(--raised\); border-radius: var\(--radius-control\); box-shadow: var\(--shadow-1\); \}/);
     expect(css).toMatch(/a\.row \.cover \{[^}]*width: 100%; aspect-ratio: 16 \/ 9;/);
-    expect(css).toMatch(/a\.row strong \{ color: var\(--fg\); font: 700 21px\/1\.15 var\(--font-head\); letter-spacing: -0\.025em;/);
+    expect(css).toMatch(/a\.row strong \{ color: var\(--fg\); font: 700 21px\/1\.15 var\(--font-head\); letter-spacing: -0\.025em;[^}]*text-decoration: underline;/);
     expect(css).toMatch(/a\.row small \{[^}]*color: var\(--faint\); font: 400 13px\/1\.45 var\(--font\); font-variant-numeric: tabular-nums; \}/);
     expect(css).toContain(".row-wrap:has(.stamp) strong { color: var(--faint); }");
     expect(css).toMatch(/\.row-wrap \.tags small \{[^}]*height: 22px;[^}]*background: var\(--surface-2\); color: var\(--muted\); font: 600 12px\/1 var\(--font\);/);

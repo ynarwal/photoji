@@ -100,8 +100,8 @@ ${faceStripe}.sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw
 .sheet.a4 .logo { max-width: 24cqw; max-height: 7cqw; }
 .sheet .logo.app-name { max-width: none; max-height: none; font: 700 3.6cqw/1.2 var(--font); letter-spacing: -0.01em; }
 .sheet .logo.brand-name { max-width: 100%; font-size: 3.2cqw; overflow-wrap: anywhere; text-wrap: balance; }
-.sheet.tent .face .title:has(.brand-name) { flex-direction: column; align-items: stretch; gap: 0.6cqw; }
-.sheet.tent .logo.brand-name { font-size: 2.4cqw; }
+.sheet.tent .face .title:has(.app-name) { flex-direction: column; align-items: stretch; gap: 0.6cqw; }
+.sheet.tent .logo.app-name { font-size: 2.4cqw; }
 .sheet.a4 .band:has(.brand-name) { flex-direction: column; gap: 1cqw; }
 .sheet.a4 .face { justify-content: space-evenly; padding: 4cqw 8cqw 6cqw; }
 .sheet.a4 .face h2 { font-size: 10.4cqw; line-height: 1; }
@@ -135,7 +135,7 @@ function howLine(event: OwnedEvent): string {
 
 type CardFaceProps = { event: OwnedEvent; link: string; layout: CardLayout; logo: Child; flip?: boolean };
 
-// The cards stack the logo above the name and the tent sets it beside the name; the welcome sign has it in its band instead.
+// The cards stack the logo above the name and the tent sets a picture beside the name and a written name above it; the welcome sign has it in its band instead.
 function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
   const { host } = new URL(link);
   const isFullLink = layout !== "a6";

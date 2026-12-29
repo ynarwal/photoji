@@ -71,14 +71,14 @@ a.row { flex: 1; display: flex; flex-direction: column; align-items: stretch; co
 a.row::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-control); }
 a.row .cover { flex: none; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font: 700 84px/1 var(--font-head); color: var(--faint); }
 a.row .text { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; }
-a.row strong { color: var(--fg); font: 700 21px/1.15 var(--font-head); letter-spacing: -0.025em; text-wrap: pretty; overflow-wrap: anywhere; }
+a.row strong { color: var(--fg); font: 700 21px/1.15 var(--font-head); letter-spacing: -0.025em; text-wrap: pretty; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a.row small { order: -1; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; }
 .row-wrap:has(.stamp) strong { color: var(--faint); }
 .row-wrap .foot { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 16px; border-top: 1px solid color-mix(in srgb, var(--hairline) 50%, transparent); }
 .row-wrap .tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; }
 .row-wrap .tags small { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); font: 600 12px/1 var(--font); white-space: nowrap; }
 .row-wrap .tags .soon { background: var(--yellow); color: var(--on-yellow); }
-@media (hover: hover) { a.row:hover::after { background: color-mix(in srgb, var(--fg) 3%, transparent); } }
+@media (hover: hover) { a.row:hover::after { background: color-mix(in srgb, var(--fg) 3%, transparent); } a.row:hover strong { text-decoration-color: currentColor; } }
 a.row:active::after { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 `;
 

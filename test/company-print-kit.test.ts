@@ -104,6 +104,7 @@ describe("a paid company event's print kit", () => {
       expect(sheet).toContain('<span class="logo app-name">Plain Pictures</span>');
       expect(sheet).not.toContain("<img");
       expect(html).not.toContain(`/logo/${HOST_LOGO}`);
+      expect(html).toContain(".sheet.tent .face .title:has(.app-name) { flex-direction: column; align-items: stretch; gap: 0.6cqw; }\n.sheet.tent .logo.app-name { font-size: 2.4cqw; }");
     }
   });
 

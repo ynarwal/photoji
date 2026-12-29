@@ -74,7 +74,7 @@ html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 #stats ol.top { margin: 0 0 20px; padding-left: 20px; color: var(--fg); font: 400 15px/1.6 var(--font); }
 #stats ol.top .count { color: var(--muted); font: 500 13px/1.6 var(--mono); font-variant-numeric: tabular-nums; }
 #stats svg.hours { color: var(--dim); }
-.hours .fill.now { fill: var(--fg); }
+.hours .fill.now { fill: var(--live); }
 .chart { position: relative; }
 .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
