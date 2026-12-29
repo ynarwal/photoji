@@ -140,10 +140,10 @@ describe("print kit tabs", () => {
 });
 
 describe("print kit in Studio", () => {
-  it("sets the name in near-black Albert Sans with the band colour only as stripes", async () => {
+  it("sets the name in near-black Bricolage with the band colour only as stripes", async () => {
     const { text } = await cards("a6");
     expect(text).toContain(
-      ".face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: #1b1b1b;",
+      ".face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 700 7cqw/1.04 var(--font-head); letter-spacing: -0.036em; color: #1b1b1b;",
     );
     expect(text).not.toContain(".sheet.a6 .face h2, .sheet.tent .face h2 { color:");
     expect(text).toContain(".face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }");
