@@ -4,9 +4,10 @@ import { joinAs } from "./join";
 import { fingerprints, savedFile } from "./photo-journey";
 import { catchShares, lastShared, shareCount } from "./share-sheet";
 import { type Browser, devices, expect, type Page, test } from "./test";
-import { runSql } from "./worker";
+import { distinct, runSql } from "./worker";
 
 const PHOTO = { name: "mine.jpg", mimeType: "image/jpeg", buffer: photoFile("plain.jpg") };
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const PHONE_WIDTHS = [320, 360, 390];
 const HOST_PHONE_BAR = ["comments-btn", "like-full", "star-full", "download", "share-photo", "more-btn"];
 const GUEST_PHONE_BAR = ["comments-btn", "like-full", "report", "copy-link", "download", "share-photo"];
@@ -50,6 +51,26 @@ test("a photo whose full size is still arriving is shared as the smaller copy, a
   await page.locator("#share-photo").click();
   await expect.poll(() => shareCount(page)).toBe(1);
   await expect(page.locator("#toast-message")).toHaveText("This is a smaller copy, because the full size hasn’t arrived yet.");
+});
+
+test("a kind of file that can't be shared goes out as a smaller copy, and only a phone with a Download button is sent to it", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Not shareable" });
+  await host.goto(path);
+  await host.locator("#pick").setInputFiles({ name: "mine.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(host.locator("button.open")).toHaveCount(1);
+  const words = "This is a smaller copy, because this kind of file can’t be shared.";
+  for (const [device, said] of [["iPhone 15", words], ["Pixel 7", `${words} Download keeps the original.`]] as const) {
+    const context = await browser.newContext({ userAgent: devices[device].userAgent, viewport: devices[device].viewport, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await catchShares(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", { value: (data: ShareData) => data.files?.[0]?.type !== "image/png" });
+    });
+    await openPhoto(page, path);
+    await page.locator("#share-photo").click();
+    await expect.poll(() => shareCount(page)).toBe(1);
+    await expect(page.locator("#toast-message")).toHaveText(said);
+  }
 });
 
 for (const device of ["Desktop Chrome", "Desktop Firefox"] as const) {

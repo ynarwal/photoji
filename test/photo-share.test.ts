@@ -61,6 +61,13 @@ describe("when the share sheet doesn't open", () => {
 });
 
 it("says why a photo went out as a smaller copy", () => {
-  expect(smallerCopyWords("still-arriving")).toBe("This is a smaller copy, because the full size hasn’t arrived yet.");
-  expect(smallerCopyWords("not-shareable")).toBe("This is a smaller copy, because this kind of file can’t be shared. Download keeps the original.");
+  for (const hasDownload of [true, false]) {
+    expect(smallerCopyWords("still-arriving", { hasDownload })).toBe("This is a smaller copy, because the full size hasn’t arrived yet.");
+  }
+  expect(smallerCopyWords("not-shareable", { hasDownload: true })).toBe("This is a smaller copy, because this kind of file can’t be shared. Download keeps the original.");
+});
+
+it("doesn't send an iPhone to a Download button it doesn't have", () => {
+  const { hasDownload } = photoButtons({ isIphone: true, canShareFiles: true, canCopyPhotos: true });
+  expect(smallerCopyWords("not-shareable", { hasDownload })).toBe("This is a smaller copy, because this kind of file can’t be shared.");
 });
