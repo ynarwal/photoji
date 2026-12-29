@@ -1,12 +1,11 @@
 import { clientScriptUrl } from "../../core/client-scripts";
 import type { EventRow } from "../../core/event";
-import { raw, styleText, trusted } from "../../core/html";
+import { raw, trusted } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
 import { slug } from "../../core/photos";
 import { CROWD } from "../../drawn/crowd";
 import { drawingUrl } from "../../drawn/files";
 import { loopMark } from "../../drawn/loop";
-import { LOOKING_CSS } from "./found-styles";
 
 const AROUND_YOU = loopMark({ on: { width: 216, height: 136 }, around: { x: 108, y: 68, width: 204, height: 124 }, thickness: 11, shape: 1 });
 const AROUND_SELFIE = loopMark({ on: { width: 300, height: 326 }, around: { x: 150, y: 163, width: 290, height: 316 }, thickness: 8, shape: 2 });
@@ -122,7 +121,6 @@ function SelfieSheet({ isFirst }: { isFirst: boolean }) {
       </SheetHeader>
       <p>Take a selfie to find your photos. Your phone does the matching. Your selfie isn’t uploaded or shared.</p>
       <p class="note">The first time downloads about 15 MB, so wifi is best.</p>
-      <style dangerouslySetInnerHTML={{ __html: styleText(LOOKING_CSS) }} />
       <div id="looking">
         <div class="frame">
           <img id="looking-selfie" alt="" decoding="async" />

@@ -160,7 +160,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
 - `src/features/faces/views.tsx`: the host's faces row and sheet, and the guest's opt-in switch and its styles.
 - `src/features/faces/found-section.tsx`: the "Photos I'm in" tab with its selfie sheet, and the script that opens the page on it where the guest's own photos come first.
-- `src/features/faces/found-styles.ts`: the styles of the first screen, the photos found and the selfie sheet, whose own part is sent with the sheet.
+- `src/features/faces/found-styles.ts`: the styles of the first screen, the photos found and the selfie sheet.
+- `src/features/faces/looking-styles.ts`: the styles of the selfie on screen while the phone looks. They come with the tab's script, after the first paint.
 - `src/features/faces/sealed-photos.ts`: reads the encrypted face records a photographer's browser sends, and the place in the list a guest's phone asks for next.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
 - `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: a first or second selfie, the check on the phone, picking up where it stopped, looking again when the guest comes back, and turning it off.

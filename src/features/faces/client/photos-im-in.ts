@@ -34,7 +34,6 @@ type GetReady = () => Promise<unknown>;
 let current = 0;
 let running = -1;
 let checkers: FaceChecker[] = [];
-let optinSaved: Promise<boolean> | null = null;
 // What this phone has for this event, or null before a selfie.
 let kept: SavedCheck | null = null;
 // Whether the open sheet adds a second selfie rather than starting again.
@@ -46,11 +45,10 @@ function openSheet(toAdd: boolean): void {
   adding = toAdd;
   letSelfieGo();
   openSelfieSheet();
-  if (opensFirst) getReady();
+  if (opensFirst) startChecker();
 }
 
-function getReady(): void {
-  lister.startEarly();
+function startChecker(): void {
   warmChecker ??= createFaceChecker(worker);
   warmChecker.useFaces([]).catch(() => {});
 }
@@ -192,12 +190,12 @@ async function restore(): Promise<void> {
 }
 
 async function useSelfie(file: File): Promise<void> {
-  const isSaved = await (optinSaved ?? saveOptin(token, true));
-  optinSaved = null;
+  const isSaved = await saveOptin(token, true);
   if (!isSaved) {
     refuseSelfie(CANT_SAVE);
     return;
   }
+  lister.startEarly();
   saySelfie("Getting ready. The first time downloads about 15 MB.");
   const first = warmChecker ?? createFaceChecker(worker);
   warmChecker = first;
@@ -263,11 +261,8 @@ document.getElementById("optin-switch")?.addEventListener("change", (e) => {
 });
 
 setUpSelfieSheet({
-  // Tapping is the opt-in. It is saved while the camera opens, since the camera needs the tap itself.
-  onAsk() {
-    optinSaved = saveOptin(token, true);
-    getReady();
-  },
+  // Choosing a selfie is the opt-in, not this tap, so nothing is saved or asked about the event's faces yet.
+  onAsk: startChecker,
   async onPicture(file) {
     try {
       await useSelfie(file);

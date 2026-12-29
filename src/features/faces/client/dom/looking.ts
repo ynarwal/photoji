@@ -1,7 +1,13 @@
 import { byId } from "../../../../client/dom/find";
+import { LOOKING_CSS } from "../../looking-styles";
 
 const sheet = byId("selfie-sheet", HTMLDialogElement);
 const selfie = byId("looking-selfie", HTMLImageElement);
+
+// Only this script shows the selfie, so its styles come with it and the page's first paint doesn't wait for them.
+const styles = document.createElement("style");
+styles.textContent = LOOKING_CSS;
+sheet.append(styles);
 
 export function clearSelfie(): void {
   selfie.removeAttribute("src");

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { addSelfie, canAddSelfie, downloadLabel, isFound, opensWide, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, slowReason, storeName, uncheckedText } from "../src/features/faces/client/_photos-im-in";
+import { addSelfie, asksToSaveData, canAddSelfie, downloadLabel, isFound, opensWide, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, slowReason, storeName, uncheckedText } from "../src/features/faces/client/_photos-im-in";
 import { selfieScore, toUnitLength } from "../src/features/faces/client/_matcher";
 
 const ORIGIN = "https://example.com";
@@ -59,6 +59,13 @@ describe("what the Photos I'm in tab decides", () => {
     expect(opensWide(3000, 3000)).toBe(false);
     expect(opensWide(3000, 4000)).toBe(false);
     expect(opensWide(9000, 3000)).toBe(false);
+  });
+
+  it("knows when the phone asks to save data, and takes a browser that doesn't say as a no", () => {
+    expect(asksToSaveData({ connection: { saveData: true } })).toBe(true);
+    expect(asksToSaveData({ connection: { saveData: false } })).toBe(false);
+    expect(asksToSaveData({ connection: null })).toBe(false);
+    expect(asksToSaveData({})).toBe(false);
   });
 });
 
