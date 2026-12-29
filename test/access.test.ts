@@ -38,6 +38,10 @@ const COVERED_ROUTES = [
   "GET /host/packs",
   "POST /host/packs",
   "POST /host/packs/refund",
+  "GET /host/studio",
+  "POST /host/studio",
+  "GET /host/studio/manage",
+  "POST /host/studio/refund",
   "POST /stripe/webhook",
   "GET /host/brand",
   "POST /host/brand",
@@ -750,6 +754,16 @@ describe("the feedback page", () => {
     const own = await call("GET", "/feedback?sent=access-note");
     expect(own.text).toContain("Secret wish");
     expect(own.text).not.toContain("access-a@example.com");
+  });
+});
+
+describe("the studio plan's pages", () => {
+  it("answer 404 to everyone until it goes on sale", async () => {
+    for (const cookie of [undefined, hostA, hostB]) {
+      for (const [method, path] of [["GET", "/host/studio"], ["POST", "/host/studio"], ["GET", "/host/studio/manage"], ["POST", "/host/studio/refund"]] as const) {
+        expect((await call(method, path, cookie)).status, `${method} ${path}`).toBe(404);
+      }
+    }
   });
 });
 

@@ -10,7 +10,9 @@ export function isOurMark(mark: unknown, hostnames = MAIN_HOSTNAMES): boolean {
 }
 
 type Order = { email: string; cents: number; currency: Currency; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
-type CheckoutSession = { url?: string; error?: { type?: string; code?: string } };
+type StripeError = { error?: { type?: string; code?: string } };
+type CheckoutSession = StripeError & { id?: unknown; url?: unknown };
+export type OpenedCheckout = { sessionId: string; url: string };
 
 // A minute over Stripe's shortest, so a slow request never asks for less than it allows. A stale tab's page is gone before the host can pay twice.
 const CHECKOUT_OPEN_S = 31 * 60;
@@ -18,11 +20,34 @@ const CHECKOUT_OPEN_S = 31 * 60;
 // Opens Stripe's hosted payment page, the only place that sees card details, and returns its address.
 // Logs Stripe's error type and code but not its message, which can repeat what we sent, such as the host's email.
 export async function openCheckout(env: Env, order: Order): Promise<string | null> {
+  const params = checkoutParams(order, "payment", closesAt(Date.now()));
+  if (order.reference) params.set("client_reference_id", order.reference);
+  params.set("payment_intent_data[metadata][site]", SITE_MARK);
+  const opened = await createCheckout(env, params);
+  return opened?.url ?? null;
+}
+
+export function closesAt(now: number): number {
+  return now + CHECKOUT_OPEN_S * 1000;
+}
+
+export async function openMonthlyCheckout(env: Env, order: Order, closes: number): Promise<OpenedCheckout | null> {
+  const params = checkoutParams(order, "subscription", closes);
+  params.set("line_items[0][price_data][recurring][interval]", "month");
+  for (const [key, value] of Object.entries(marked(order.metadata))) params.set(`subscription_data[metadata][${key}]`, value);
+  return createCheckout(env, params);
+}
+
+function marked(metadata: Record<string, string>): Record<string, string> {
+  return { ...metadata, site: SITE_MARK };
+}
+
+function checkoutParams(order: Order, mode: "payment" | "subscription", closes: number): URLSearchParams {
   const params = new URLSearchParams({
-    mode: "payment",
+    mode,
     // New Stripe accounts have this on, which makes Stripe the seller and refuses an item with no tax code.
     "managed_payments[enabled]": "false",
-    expires_at: String(Math.floor(Date.now() / 1000) + CHECKOUT_OPEN_S),
+    expires_at: String(Math.floor(closes / 1000)),
     customer_email: order.email,
     success_url: order.successUrl,
     cancel_url: order.cancelUrl,
@@ -31,9 +56,11 @@ export async function openCheckout(env: Env, order: Order): Promise<string | nul
     "line_items[0][price_data][unit_amount]": String(order.cents),
     "line_items[0][price_data][product_data][name]": order.name,
   });
-  if (order.reference) params.set("client_reference_id", order.reference);
-  for (const [key, value] of Object.entries({ ...order.metadata, site: SITE_MARK })) params.set(`metadata[${key}]`, value);
-  params.set("payment_intent_data[metadata][site]", SITE_MARK);
+  for (const [key, value] of Object.entries(marked(order.metadata))) params.set(`metadata[${key}]`, value);
+  return params;
+}
+
+async function createCheckout(env: Env, params: URLSearchParams): Promise<OpenedCheckout | null> {
   try {
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
@@ -41,7 +68,7 @@ export async function openCheckout(env: Env, order: Order): Promise<string | nul
       body: params,
     });
     const session = await res.json<CheckoutSession>().catch((): CheckoutSession => ({}));
-    if (res.ok && session.url) return session.url;
+    if (res.ok && typeof session.id === "string" && typeof session.url === "string") return { sessionId: session.id, url: session.url };
     console.error(`checkout failed: status ${res.status}, type ${session.error?.type ?? "none"}, code ${session.error?.code ?? "none"}`);
   } catch (error) {
     console.error(`checkout failed: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -92,9 +119,9 @@ export type Purchase = Payment | PackPurchase | UnreadPurchase;
 
 type Metadata = { site?: unknown; kind?: unknown; host_email?: unknown; events?: unknown; event_id?: unknown };
 type StripeObject = { id?: unknown; amount_total?: unknown; currency?: unknown; payment_status?: unknown; payment_intent?: unknown; refunded?: unknown; status?: unknown; metadata?: Metadata };
-type StripeEvent = { type?: unknown; data?: { object?: StripeObject } };
+export type StripeEvent = { id?: unknown; type?: unknown; data?: { object?: StripeObject } };
 
-function parseEvent(body: string): StripeEvent | null {
+export function parseEvent(body: string): StripeEvent | null {
   try {
     return JSON.parse(body);
   } catch {
@@ -108,7 +135,7 @@ function paymentIntentOf(object: StripeObject): string | null {
 
 // Stripe sends charge.refunded for each refund, and sets refunded once the whole charge has been given back.
 // A dispute the host's bank decides for them takes the whole payment back too, so it counts as a full refund.
-export type FullRefund = { paymentIntent: string; mayBeOurs: boolean };
+export type FullRefund = { paymentIntent: string; mayBeOurs: boolean; by: "refund" | "dispute" };
 
 export function parseFullRefund(body: string): FullRefund | null {
   const parsed = parseEvent(body);
@@ -116,7 +143,7 @@ export function parseFullRefund(body: string): FullRefund | null {
   const isFullRefund = parsed?.type === "charge.refunded" && object?.refunded === true;
   const isLostDispute = parsed?.type === "charge.dispute.closed" && object?.status === "lost";
   const paymentIntent = object && (isFullRefund || isLostDispute) ? paymentIntentOf(object) : null;
-  return paymentIntent ? { paymentIntent, mayBeOurs: isLostDispute || isOurMark(object?.metadata?.site) } : null;
+  return paymentIntent ? { paymentIntent, mayBeOurs: isLostDispute || isOurMark(object?.metadata?.site), by: isLostDispute ? "dispute" : "refund" } : null;
 }
 
 type SessionList = { data?: { id?: unknown; metadata?: Metadata }[] };
@@ -156,19 +183,28 @@ export async function refundCheckout(env: Env, sessionId: string, paymentIntent:
   try {
     const intent = paymentIntent ?? (await checkoutPaymentIntent(env, sessionId));
     if (!intent) return null;
-    const res = await fetch("https://api.stripe.com/v1/refunds", {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ payment_intent: intent, reason: "requested_by_customer" }),
-    });
-    if (res.ok) return intent;
-    const body = await res.json<CheckoutSession>().catch((): CheckoutSession => ({}));
-    if (body.error?.code === "charge_already_refunded") return intent;
-    console.error(`refund failed: status ${res.status}, type ${body.error?.type ?? "none"}, code ${body.error?.code ?? "none"}`);
+    return (await refundPayment(env, intent)) ? intent : null;
   } catch (error) {
     console.error(`refund failed: ${error instanceof Error ? error.message : "unknown error"}`);
   }
   return null;
+}
+
+export async function refundPayment(env: Env, paymentIntent: string): Promise<boolean> {
+  try {
+    const res = await fetch("https://api.stripe.com/v1/refunds", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ payment_intent: paymentIntent, reason: "requested_by_customer" }),
+    });
+    if (res.ok) return true;
+    const body = await res.json<StripeError>().catch((): StripeError => ({}));
+    if (body.error?.code === "charge_already_refunded") return true;
+    console.error(`refund failed: status ${res.status}, type ${body.error?.type ?? "none"}, code ${body.error?.code ?? "none"}`);
+  } catch (error) {
+    console.error(`refund failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  return false;
 }
 
 // A bank debit completes checkout unpaid, and the second event follows days later when the money arrives.

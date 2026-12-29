@@ -1,4 +1,5 @@
 import { clientScriptUrl } from "../../core/client-scripts";
+import { isStudioOver } from "../../core/event";
 import { formatCount, formatEventDate } from "../../core/html";
 import type { PlanUse } from "../../core/feature";
 import { SheetHeader } from "../../core/layout";
@@ -52,8 +53,17 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
 
 const FREE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept for ${FREE_KEPT_DAYS} days after its last day. Upgrade for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days.`;
 
-function PlanNote({ plan, photos, limit }: { plan: OwnedEvent["plan"]; photos: number; limit: number }) {
-  const isFree = canUpgrade(plan);
+const STUDIO_NOTE = "Your Studio plan covers this event, with every paid feature.";
+const PAID_NOTE = "Every paid feature is included, and there’s nothing more to pay.";
+
+function includedNote(plan: OwnedEvent["plan"]): string {
+  if (plan === "studio") return STUDIO_NOTE;
+  return canUpgrade(plan) ? FREE_NOTE : PAID_NOTE;
+}
+
+function PlanNote({ event, photos, limit }: { event: OwnedEvent; photos: number; limit: number }) {
+  const isFree = canUpgrade(event.plan);
+  if (isStudioOver(event)) return <p class="plan-note full">Your Studio plan has ended, so this event takes no new photos.</p>;
   if (photos > limit) {
     return (
       <p class="plan-note" id="photos-full">
@@ -71,7 +81,7 @@ function PlanNote({ plan, photos, limit }: { plan: OwnedEvent["plan"]; photos: n
       </>
     );
   }
-  return <p class="plan-note">{isFree ? FREE_NOTE : "Every paid feature is included, and there’s nothing more to pay."}</p>;
+  return <p class="plan-note">{includedNote(event.plan)}</p>;
 }
 
 function PhotoTicks({ photos, limit }: { photos: number; limit: number }) {
@@ -98,7 +108,7 @@ export function PlanCard({ event, currency, checkout, use }: PlanCardProps) {
       </p>
       <PhotoTicks photos={use.photos} limit={limit} />
       {checkout ? <CheckoutNote checkout={checkout} /> : null}
-      {checkout && use.photos <= limit ? null : <PlanNote plan={event.plan} photos={use.photos} limit={limit} />}
+      {checkout && use.photos <= limit ? null : <PlanNote event={event} photos={use.photos} limit={limit} />}
       <p class="plan-note kept">Photos are kept until {formatEventDate(expiryDate(event))}.</p>
       {packsLeft ? <p class="plan-note prepaid-left">You have {packsLeft}.</p> : null}
       {canUpgrade(event.plan) ? (

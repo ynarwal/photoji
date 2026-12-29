@@ -66,8 +66,9 @@ const PAID_CONTROLS: Setting = {
 };
 
 function keptSetting(event: OwnedEvent): Setting | null {
-  if (event.extended) return null;
-  return canExtend(event) ? EXTEND : KEEP_LONGER;
+  if (canExtend(event)) return event.plan === "studio" ? { ...EXTEND, value: "" } : EXTEND;
+  const canUpgradeToKeep = event.plan !== "studio" && !event.extended;
+  return canUpgradeToKeep ? KEEP_LONGER : null;
 }
 
 function detailsSetting(event: OwnedEvent): Setting {

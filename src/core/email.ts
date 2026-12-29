@@ -199,6 +199,9 @@ export type EmailKind =
   | "host-summary"
   | "photo-limit"
   | "event-refunded"
+  | "studio-started"
+  | "studio-payment-failed"
+  | "studio-ended"
   | "flagged-photo"
   | "lead"
   | "feedback";

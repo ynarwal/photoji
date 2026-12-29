@@ -10,6 +10,7 @@ declare namespace Cloudflare {
     // Who may open /admin: emails with commas between them. With none, there is no /admin.
     ADMIN_EMAILS?: string;
     FEATURE_FLAG_PRESIGNED_URLS?: string;
+    FEATURE_FLAG_STUDIO?: string;
     R2_BUCKET_URL?: string;
     R2_ACCESS_KEY_ID?: string;
     R2_SECRET_ACCESS_KEY?: string;

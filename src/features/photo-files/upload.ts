@@ -1,4 +1,4 @@
-import { guestId } from "../../core/event";
+import { guestId, isStudioOver } from "../../core/event";
 import { hasStarted, triedOutMessage, TRY_OUT_PHOTOS } from "../../core/event-start";
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
@@ -6,7 +6,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, requestCountry } from "../../core/html";
 import { downloadName, IMAGE_TYPES, UPLOAD_LIMIT_WINDOW_MS } from "../../core/photos";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
-import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit } from "../plans";
+import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit, studioOverMessage } from "../plans";
 import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
 import { addUploader, countGuest, findCopy, freeRoom, roomTaken, storeNewPhoto, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
@@ -64,6 +64,7 @@ export function refuseOverLimit(checks: UploadChecks): Response | null {
 }
 
 function refuseForRoom(event: OpenEvent, { isHost }: Sender): Response {
+  if (isStudioOver(event)) return badRequest(studioOverMessage(isHost), 403);
   return badRequest(hasStarted(event) ? fullEventMessage(event.plan, isHost) : triedOutMessage(event, isHost), 403);
 }
 
@@ -81,8 +82,12 @@ export function refuseLateArrival(event: OpenEvent, sender: Sender): Response {
 
 // The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early. It is worked out from the event's date, so they take nothing once that has changed.
 export function roomFor(event: OpenEvent): Room {
-  const limit = hasStarted(event) ? photoLimit(event.plan) : TRY_OUT_PHOTOS;
-  return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date };
+  return { limit: mostPhotos(event), since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date };
+}
+
+function mostPhotos(event: OpenEvent): number | null {
+  if (isStudioOver(event)) return 0;
+  return hasStarted(event) ? photoLimit(event.plan) : TRY_OUT_PHOTOS;
 }
 
 export async function tellRoom(request: Request, env: Env, event: OpenEvent): Promise<Response> {
@@ -90,7 +95,8 @@ export async function tellRoom(request: Request, env: Env, event: OpenEvent): Pr
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const { limit, since } = roomFor(event);
   const headers = { "cache-control": "private, no-store" };
-  if (limit === null) return Response.json({ left: null, upgrade: null }, { headers });
+  const isRoomTheQuestion = limit !== null && !isStudioOver(event);
+  if (!isRoomTheQuestion) return Response.json({ left: null, upgrade: null }, { headers });
   const taken = await roomTaken(env, event.id, since);
   const left = Math.max(0, limit - taken);
   if (!hasStarted(event)) return Response.json({ left, upgrade: null, notStarted: triedOutMessage(event, isHost) }, { headers });

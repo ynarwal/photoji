@@ -89,6 +89,7 @@ export type EventsRow = {
   booking_shown: number;
   face_key_id: string | null;
   counted_last_day: number | null;
+  studio_id: number | null;
 };
 
 export type FaceOptinsRow = {
@@ -370,6 +371,39 @@ export type SitesRow = {
   id: number;
   name: string;
   created_at: number;
+};
+
+export type StudioCheckoutsRow = {
+  studio_id: number;
+  claim: string;
+  closes_at: number;
+  check_at: number;
+  session_id: string | null;
+  url: string | null;
+};
+
+export type StudioPaymentsRow = {
+  payment_intent: string;
+  studio_id: number;
+  subscription_id: string;
+  is_first: number;
+  paid_at: number;
+  taken_back_at: number | null;
+};
+
+export type StudiosRow = {
+  id: number;
+  email: string;
+  version: number;
+  state: string;
+  customer_id: string | null;
+  subscription_id: string | null;
+  paid_until: number | null;
+  works_until: number;
+  why_ended: string | null;
+  end_applied: number;
+  check_at: number | null;
+  email_until: number | null;
 };
 
 export type UploadFailuresRow = {

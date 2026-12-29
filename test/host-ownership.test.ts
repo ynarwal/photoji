@@ -58,6 +58,11 @@ const ALLOWED_QUERIES: AllowedQuery[] = [
       "(SELECT COUNT(*) FROM events AS held WHERE held.host_email = new_event.host AND held.site_id IS NULL AND held.plan = 'free'\n            AND COALESCE(held.expires_at, held.created_at + ?12) > new_event.created_at) < ?13 END",
     decides: "whether a host has room for one more free event, and no access",
   },
+  {
+    file: "../src/features/plans/studio/queries.ts",
+    query: "FROM studios WHERE studios.email = events.host_email AND events.site_id IS NULL AND events.plan = 'free' AND studios.works_until > ?1",
+    decides: "which of a host's free personal events move to their studio plan, and no access",
+  },
 ];
 
 function hostComparisons(files: Record<string, string>): string[] {
@@ -165,6 +170,7 @@ describe("host ownership", () => {
       welcome_signature: null,
       checklist_done: "",
       plan: "free",
+      studio_until: null,
       approval_required: 0,
   flag_photos: 0,
       just_me: 0,

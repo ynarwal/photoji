@@ -12,6 +12,9 @@ import { packCost, parsePackCount, START_COUNT } from "./packs";
 import { canUpgrade, PAID_PHOTOS } from "./plan";
 import { currencyFor, EVENT_PRICES, price, REFUND_DAYS } from "./prices";
 import { packsPage } from "./packs-page";
+import { routes as studioRoutes } from "./studio/routes";
+import { applyStudioMessage, applyStudioRefund, type SyncOutcome } from "./studio/sync";
+import { parseStudioMessage } from "./studio/stripe";
 
 const PACKS_PATH = "/host/packs";
 const BACK_TO_PACKS = { path: PACKS_PATH, label: "Back to event packs" };
@@ -25,6 +28,7 @@ routes.get(PACKS_PATH, (c) => showPacks(c.req.raw, c.env));
 routes.post(PACKS_PATH, (c) => buyPack(c.req.raw, c.env));
 routes.post(`${PACKS_PATH}/refund`, (c) => refundPack(c.req.raw, c.env));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
+routes.route("/", studioRoutes);
 
 function seeOther(location: string): Response {
   return new Response(null, { status: 303, headers: { location } });
@@ -128,6 +132,8 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   if (!isSigned) return new Response("Bad signature", { status: 400, headers: { "content-type": "text/plain" } });
   const refund = parseFullRefund(body);
   if (refund) return applyRefund(env, refund);
+  const studioMessage = parseStudioMessage(body);
+  if (studioMessage) return studioAnswer(await applyStudioMessage(env, studioMessage));
   const purchase = parsePurchase(body);
   if (purchase?.kind === "unread") return refuseUnread(purchase.sessionId);
   if (purchase?.kind === "event") return applyPayment(env, purchase);
@@ -137,6 +143,10 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
 
 function askToRetry(reason: string): Response {
   return new Response(reason, { status: 500, headers: { "content-type": "text/plain" } });
+}
+
+function studioAnswer(outcome: SyncOutcome): Response {
+  return outcome === "try-again" ? askToRetry("Subscription not read") : new Response(null, { status: 204 });
 }
 
 function logEventRefund(refunded: RefundedPayment | null): void {
@@ -153,8 +163,10 @@ async function reportEventRefund(env: Env, refunded: RefundedPayment | null): Pr
 }
 
 // A refunded pack loses its unused credits, and a refunded event payment moves its event back to free.
-async function applyRefund(env: Env, { paymentIntent, mayBeOurs }: FullRefund): Promise<Response> {
+async function applyRefund(env: Env, { paymentIntent, mayBeOurs, by }: FullRefund): Promise<Response> {
   const done = new Response(null, { status: 204 });
+  const studioRefund = await applyStudioRefund(env, paymentIntent, by);
+  if (studioRefund !== "not-a-studio-payment") return studioAnswer(studioRefund);
   const creditSession = await findCreditSession(env, paymentIntent);
   if (creditSession) return removeCredits(env, creditSession, paymentIntent);
   const eventPayment = await refundEventPayment(env, paymentIntent);

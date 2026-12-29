@@ -281,11 +281,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-review/queries.ts`: the statement for the photos waiting for review and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
 - `src/features/photo-review/views.tsx`: the cards for photos waiting for review and reported photos with their styles, and the sheets to review or delete one.
 - `src/features/plans/index.ts`: the plans feature: Checkout, refunds and the Stripe webhook, the emails about running out of room that failed and are tried again every five minutes, the plan card and sheets it adds to the host event page, and the limits and prices that other features and the public pages show.
-- `src/features/plans/routes.ts`: paying for an event or refunding it within 14 days, the page where a host buys a pack of events and refunds an unused one, and the Stripe webhook. Once its signature checks out, the webhook marks an event paid or adds a pack's credits, undoes either when its payment is refunded in full, refunds a payment that bought nothing, and ignores payments made on another site.
+- `src/features/plans/routes.ts`: paying for an event or refunding it within 14 days, the page where a host buys a pack of events and refunds an unused one, and the Stripe webhook. Once its signature checks out, the webhook marks an event paid or adds a pack's credits, undoes either when its payment is refunded in full, refunds a payment that bought nothing, hands a message about a Studio subscription to `studio/sync.ts`, and ignores payments made on another site.
 - `src/features/plans/stripe.ts`: opening a Stripe Checkout page that closes after half an hour and is marked with this site's hostname, telling our payments from those of other sites on the same Stripe account, refunding a payment, checking a webhook's signature, and reading it as an event, a pack or a full refund.
 - `src/features/plans/packs.ts`: the counts and discounts of event packs, reading a pack's count from a form or from Checkout metadata, and what each pack costs.
 - `src/features/plans/plan.ts`: what each stored plan means, with the old paid sizes all read as the one paid plan; the photo limits; and the plan card's words, marks and place on the page.
-- `src/features/plans/prices.ts`: the price of an event in each currency, which country sees which, and how long an event can be refunded.
+- `src/features/plans/prices.ts`: the price of an event and of a month of the Studio plan in each currency, which country sees which, and how long an event can be refunded.
 - `src/features/plans/packs-page.tsx`: the event packs page: how many events the host has left, the refund buttons, and the picker.
 - `src/features/plans/pack-picker.tsx`: the form that picks how many events, with every price already in it, on the packs page and the organisers page.
 - `src/features/plans/pack-picker-styles.ts`: the picker's styles, including the rules that show the price of the checked count without a script.
@@ -300,6 +300,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos.
 - `src/features/plans/limits.ts`: what a full event tells a guest and its host, and the email to the host when the event is running out of room, tried again when it fails.
 - `src/features/plans/views.tsx`: the plan card, upgrade sheet and refund sheet on the host event page.
+- `src/features/plans/studio/flag.ts`: whether the monthly Studio plan is on sale, and its page's address.
+- `src/features/plans/studio/state.ts`: the states a Studio plan can be in, and which one follows from what Stripe says about its subscription now, with when to look again and whether to email the host.
+- `src/features/plans/studio/stripe.ts`: finding the subscription a Stripe message is about, reading that subscription, its payment and its Checkout page from Stripe, cancelling it, and opening Checkout and Stripe's customer portal.
+- `src/features/plans/studio/sync.ts`: bringing a studio in line with Stripe after a message, a refund or on the five-minute job, giving back a second subscription, and opening one payment page for each host at a time.
+- `src/features/plans/studio/queries.ts`: the D1 rows for studios, their open payment pages and their payments, moving a host's free events to the plan, and claiming the plan's emails.
+- `src/features/plans/studio/routes.ts`: the Studio plan's page, and starting, managing and refunding the plan, all 404 until it is on sale.
+- `src/features/plans/studio/page.tsx`: the Studio plan's page: the offer, the plan as it stands, or when each event is deleted once it has ended.
+- `src/features/plans/studio/styles.ts`: that page's styles.
+- `src/features/plans/studio/emails.ts`: the emails to a host whose Studio plan has started, has a failed payment or has ended.
 - `src/features/plans/client/pack-picker.ts`: moves the picker's count with a slider, plus and minus buttons and the discounts, and reads the new price aloud.
 - `src/features/plans/client/_pack-picker.ts`: where a step lands, which discount a count reaches and how the slider reads aloud.
 - `src/features/plans/client/payment-confirming.ts`: after Checkout, checks every few seconds whether Stripe has confirmed the payment, reloads the host event page or the packs page when it has, and asks the host to reload after two minutes.

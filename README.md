@@ -67,6 +67,7 @@ Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A fl
 
 - `VAPID_PRIVATE_KEY` signs photo notifications. Without it they are off. `docs/notifications.md` explains the setup.
 - `FEATURE_FLAG_PRESIGNED_URLS` lets browsers send and fetch photo files straight from R2. Without it they go through the Worker. `docs/presigned-urls.md` explains the setup.
+- `FEATURE_FLAG_STUDIO` puts the monthly Studio plan on sale. Without it the plan's pages answer 404. `docs/studio-plan.md` lists the Stripe events, permissions and settings it needs first.
 - `R2_BUCKET_URL`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are what presigned links need. Set all three before turning the flag on.
 
 To switch a flag, pipe in the new value, then update this list:

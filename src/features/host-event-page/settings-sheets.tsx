@@ -2,7 +2,7 @@ import type { Child } from "hono/jsx";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
-import { canExtend } from "../../core/event";
+import { canExtend, isPaidFor } from "../../core/event";
 import { photoCount } from "../../core/html";
 import { CONFIRM_NAME_FIELD } from "../../core/host-pages";
 
@@ -22,7 +22,7 @@ function SettingSheet({ id, title, describedBy, children }: { id: string; title:
 
 // The count is of everything deleting the event takes with it, held and unapproved photos too.
 export function DeleteEventSheet({ event, storedPhotos }: { event: OwnedEvent; storedPhotos: number }) {
-  const hasPaid = event.plan !== "free" && event.plan !== "before_pricing";
+  const hasPaid = isPaidFor(event.plan) && event.plan !== "studio";
   const described = ["delete-event-count", "delete-event-hint", hasPaid ? "delete-event-refund" : ""].filter((id) => id !== "").join(" ");
   return (
     <dialog id="delete-event-sheet" class="sheet" aria-labelledby="delete-event-title" aria-describedby={described}>

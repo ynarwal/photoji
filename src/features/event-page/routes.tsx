@@ -7,7 +7,7 @@ import { findEvent, type OpenEvent } from "../../core/queries";
 import { eventLook } from "../../core/brand";
 import { guestHead, guestIcon, guestTitle, lookLogo, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
 import { stylesheet } from "../../pages/stylesheet";
-import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, isPaidFor, keepGuestName, reactionsOf } from "../../core/event";
+import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, isPaidFor, isStudioOver, keepGuestName, reactionsOf } from "../../core/event";
 import { startStage, startWords } from "../../core/event-start";
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
@@ -121,6 +121,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
   const firstTab = spots.find((spot) => spot.firstTab)?.firstTab;
   const welcome = data.welcome;
   const stage = startStage(event);
+  const isClosed = isStudioOver(event);
   const props: PageProps = {
     event,
     name: viewer.name,
@@ -140,7 +141,8 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
     reactions: reactionsOf(event),
     viewOnly: welcome?.just_me === 1 && !isHost,
-    beforeStart: isHost || welcome?.just_me === 1 || stage === "started" ? null : { stage, words: startWords(event) },
+    isClosed,
+    beforeStart: isHost || isClosed || welcome?.just_me === 1 || stage === "started" ? null : { stage, words: startWords(event) },
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     offersNewEvent: !isHost && !isPreview && event.site_id === null && !isPaidFor(event.plan),
     offersDigest: true,

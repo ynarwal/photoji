@@ -9,6 +9,11 @@ import { releasePhotoLimitEmail, takeFailedLimitEmails } from "./limit-retry/que
 import { claimPhotoLimitEmail, type PhotoLimitEvent } from "./photo-limit/queries";
 import { canUpgrade, nearPhotoLimit, PAID_PHOTOS, photoLimit } from "./plan";
 
+export function studioOverMessage(isHost: boolean): string {
+  if (!isHost) return "This event has stopped taking new photos.";
+  return "Your Studio plan has ended, so this event takes no new photos. The photos already here stay until the event expires.";
+}
+
 // What to tell someone adding a photo to an event with no room for it. Only a host hears how to make room.
 export function fullEventMessage(plan: Plan, isHost: boolean): string {
   if (!isHost) return "This event is full. The host can make room for more photos.";

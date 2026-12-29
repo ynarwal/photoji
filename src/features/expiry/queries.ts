@@ -1,5 +1,5 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventBrand, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, LAST_DAY_SQL, type EventRow, type Plan } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, EVENT_STUDIO_UNTIL, eventBrand, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, LAST_DAY_SQL, studioExpirySql, type EventRow, type StudioColumns } from "../../core/event";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { originFor } from "../../core/site";
 import { TRY_OUT_PHOTOS } from "../../core/event-start";
@@ -41,7 +41,7 @@ type Branded = Themed & { brand: Brand | null };
 
 export type Subscriber = Branded & { site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
 export type RecapSubscriber = Branded & { site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
-export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & { plan: Plan } & Themed;
+export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & StudioColumns & Themed;
 export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
@@ -49,11 +49,28 @@ export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_opt
 
 export async function extendLifetime(env: Env, id: number): Promise<void> {
   await env.DB.prepare(
-    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) + ${EXTENSION_DAYS * DAY_MS}, extended = 1, warned_60_at = NULL, warned_80_at = NULL
-      WHERE id = ? AND extended = 0 AND plan <> 'free'`,
+    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) + ${EXTENSION_DAYS * DAY_MS}, extended = extended + 1, warned_60_at = NULL, warned_80_at = NULL
+      WHERE id = ?1 AND CASE WHEN plan = 'studio' THEN EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?2) ELSE extended = 0 AND plan <> 'free' END`,
   )
-    .bind(id)
+    .bind(id, Date.now())
     .run();
+}
+
+export function settleStudioEvents(env: Env, now: number): D1PreparedStatement[] {
+  return [
+    env.DB.prepare(
+      `UPDATE events SET expires_at = moved.expires_at, extended = CASE WHEN moved.is_over THEN 0 ELSE extended END, warned_60_at = NULL, warned_80_at = NULL
+        FROM (SELECT events.id AS event_id, works_until <= ?1 AS is_over, ${studioExpirySql("?1")} AS expires_at
+          FROM studios JOIN events ON events.studio_id = studios.id
+          WHERE end_applied <> (works_until <= ?1) AND plan = 'studio' AND expires_at > MIN(?1, works_until)) AS moved
+        WHERE events.id = moved.event_id AND (events.expires_at <> moved.expires_at OR moved.is_over AND extended > 0)`,
+    ).bind(now),
+    env.DB.prepare("UPDATE studios SET end_applied = (works_until <= ?1) WHERE end_applied <> (works_until <= ?1)").bind(now),
+  ];
+}
+
+export async function settleStudios(env: Env, now: number): Promise<void> {
+  await env.DB.batch(settleStudioEvents(env, now));
 }
 
 // Each night, moves the expiry out for events made before their date counted, never in. The warnings go out again before the new expiry.
@@ -231,7 +248,7 @@ export type WarningRun = "nightly" | "catch-up";
 // failures from before the last nightly run (dueBy) don't count, so each night starts a fresh set of tries.
 export async function dueWarnings(env: Env, { daysBefore, daysBeforeFree, column }: Warning, run: WarningRun, now: number, dueBy = now): Promise<ExpiringEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, plan, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) - (CASE WHEN plan = 'free' THEN ?6 ELSE ?1 END) <= ?2 AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) > ?3
+    `SELECT ${EVENT_COLUMNS}, extended, plan, ${EVENT_STUDIO_UNTIL}, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) - (CASE WHEN plan = 'free' THEN ?6 ELSE ?1 END) <= ?2 AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) > ?3
       AND (?5 = 'nightly' OR warning_failed_at IS NULL OR warning_failed_at < ?2 OR ${WARNING_RETRY_AT_SQL} <= ?3)
       ORDER BY id LIMIT ?4`,
   )
