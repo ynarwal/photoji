@@ -1,8 +1,8 @@
-// The event's photos as this person's grid shows them, so the face check only ever sees photos they may already open.
+// The event's photos as this person's grid shows them, so they only ever get photos they may already open.
 
 const PHOTOS_PER_PAGE = 600;
 
-export type EventTiles = { everyId(): Promise<string[]>; take(ids: readonly string[], show: (tiles: HTMLElement[]) => void): Promise<void> };
+export type EventTiles = { every(): Promise<HTMLElement[]>; everyId(): Promise<string[]>; take(ids: readonly string[], show: (tiles: HTMLElement[]) => void): Promise<void> };
 
 function parse(html: string): Document {
   return new DOMParser().parseFromString(html, "text/html");
@@ -35,9 +35,17 @@ export function createEventTiles(token: string): EventTiles {
     return lastPage;
   }
 
+  async function loadEvery(): Promise<void> {
+    while (cursor !== null) await nextPage();
+  }
+
   return {
+    async every() {
+      await loadEvery();
+      return [...tiles.values()];
+    },
     async everyId() {
-      while (cursor !== null) await nextPage();
+      await loadEvery();
       return [...tiles.keys()];
     },
     async take(ids, show) {

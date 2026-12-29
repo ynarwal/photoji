@@ -125,6 +125,7 @@ test("guests select two photos and download them as a zip",async ({ browser, pag
 
   const download = page.waitForEvent("download");
   await page.locator("#selected-download").click();
+  await page.getByRole("link", { name: "Download a zip" }).click();
   const zip = await download;
   expect(zip.suggestedFilename()).toMatch(/\.zip$/);
   const buf = readFileSync(await zip.path());

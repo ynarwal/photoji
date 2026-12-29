@@ -32,7 +32,11 @@ export async function downloadSelected(page: Page, server: TestServer): Promise<
     chosen.push(await (await page.request.get(`${path}/photos/${id}/original`)).body());
   }
 
-  const zipped = await saveZip(page, () => page.getByRole("button", { name: "Download 2" }).click());
+  const asksHow = await page.evaluate(() => "showDirectoryPicker" in window);
+  const zipped = await saveZip(page, async () => {
+    await page.getByRole("button", { name: "Download 2" }).click();
+    if (asksHow) await page.getByRole("link", { name: "Download a zip" }).click();
+  });
   expect(fingerprints(zipped)).toEqual(fingerprints(chosen));
 }
 

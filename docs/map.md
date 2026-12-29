@@ -186,10 +186,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/dom/selfie-sheet.ts`: the selfie sheet: the camera, a picture instead, and what it says when neither gives one.
 - `src/features/faces/client/dom/looking.ts`: the guest's selfie on screen while the phone looks, from the phone's own memory.
 - `src/features/faces/client/dom/found-moment.ts`: keeps the selfie up until the first photo is ready or the phone starts looking through photos itself, then moves the loop from it to the heading.
-- `src/features/faces/client/dom/keep-found.ts`: the buttons that download or share the photos found, fetching each photo on its own and making the zip on the phone.
-- `src/features/faces/client/_keep-found.ts`: which way of keeping photos comes first on this device, which photos go in the next share, what the buttons say, and when a zip is too big to make on the phone.
+- `src/features/faces/client/dom/keep-found.ts`: the buttons that download or share the photos found, making the zip on the phone.
+- `src/features/faces/client/_keep-found.ts`: which way of keeping the photos found comes first on this device, and when a zip is too big to make on the phone.
 - `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.
-- `src/features/faces/client/dom/event-photos.ts`: reads the guest's own grid page by page, for the photo ids in it and the tiles of the ones found. It never asks for found photos by id.
 - `src/features/feedback/index.ts`: the feedback feature: its routes, the job that emails new notes and the nightly clean-up of its limit.
 - `src/features/feedback/routes.ts`: the feedback page, sending a note and answering its follow-up question.
 - `src/features/feedback/note.ts`: the three kinds of note with their words, and the parsing of a note and an answer.
@@ -385,12 +384,16 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-comment-delete.ts`: asking the host before a comment is deleted, then deleting it.
 - `src/features/event-page/client/_photo-words.ts`: what the viewer says about the open photo, and about one that was deleted.
 - `src/features/event-page/client/_pull-down.ts`: when a pull closes the viewer, and how far it shrinks and fades the picture.
-- `src/features/event-page/client/_zip-hint.ts`: what an iPhone is told about the zip it downloads.
 - `src/features/event-page/client/dom/viewer-flight.ts`: the open photo flying between its tile and the screen, and following a pull.
 - `src/features/event-page/client/dom/viewer-pull.ts`: pulling the open photo down to close it.
 - `src/features/event-page/client/dom/viewer-report.ts`: reporting the open photo, once the guest has confirmed.
 - `src/features/event-page/client/dom/page-announce.ts`: words for a screen reader about the page behind the viewer, such as a deleted photo.
-- `src/features/event-page/client/dom/download-sheet.ts`: the Download all sheet, which asks the server again how many photos there are and how big they are.
+- `src/features/event-page/client/dom/download-sheet.ts`: the Download sheet, for all photos or the picked ones. It asks the server again how many photos there are and how big they are.
+- `src/features/event-page/client/_save-ways.ts`: whether a device saves photos to a folder, through its share sheet or as a zip, and what it is told about it.
+- `src/features/event-page/client/_save-folder.ts`: saves photos to a folder a few at a time, skipping the ones already there, and says how it ended.
+- `src/features/event-page/client/dom/save-buttons.ts`: the sheet's buttons for a folder and for the share sheet, with the zip beside them.
+- `src/features/event-page/client/dom/save-folder.ts`: picking a folder and writing originals into it straight from the network.
+- `src/features/event-page/client/dom/photos-to-save.ts`: the photos a save takes, the same ones the zip has.
 - `src/features/event-page/client/dom/viewer-delete.ts`: deleting the open photo, and taking its tiles off the page.
 - `src/features/event-page/client/dom/viewer-gone.ts`: leaving a photo that someone else deleted while it was open.
 - `src/features/event-page/client/dom/viewer-cover.ts`: the host making the open photo the cover.
@@ -576,6 +579,11 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_share-selection.ts`: keeps the files fetched for sharing several photos, ten at most, when the browser wants a new tap, and what the Share button says then.
 - `src/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
 - `src/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
+- `src/client/dom/fetch-copy.ts`: reading one photo to save or share, or why it can't be had.
+- `src/client/_photo-answer.ts`: what the server's answer says about a photo: here, gone, still arriving or behind the event's door.
+- `src/client/dom/event-photos.ts`: reads this person's own grid page by page, for its tiles and their photo ids. It never asks for found photos by id.
+- `src/client/_share-turns.ts`: which ten photos the share sheet takes next, what the button says, and the words for photos left out.
+- `src/client/dom/share-turns.ts`: a button that hands photos to the share sheet, ten each tap.
 - `src/client/_zip-blob.ts`: makes a zip in the browser.
 - `src/client/dom/save-file.ts`: saves a file made in the browser as a download.
 - `src/client/dom/can-share-files.ts`: whether this browser's share sheet takes photos.

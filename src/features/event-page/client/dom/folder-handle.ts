@@ -5,7 +5,7 @@ type PickedFolder = { handle: FileSystemDirectoryHandle; album: string };
 
 declare global {
   interface Window {
-    showDirectoryPicker?(options: ReadOnly & { id: string }): Promise<FileSystemDirectoryHandle>;
+    showDirectoryPicker?(options: { mode: "read" | "readwrite"; id: string; startIn?: "pictures" }): Promise<FileSystemDirectoryHandle>;
   }
   interface DataTransferItem {
     getAsFileSystemHandle?(): Promise<FileSystemHandle | null>;

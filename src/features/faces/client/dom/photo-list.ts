@@ -1,7 +1,7 @@
+import { createEventTiles, type EventTiles } from "../../../../client/dom/event-photos";
 import { byId } from "../../../../client/dom/find";
 import { linkKeyStore } from "../../../../client/dom/link-key-store";
 import type { ListedPhoto } from "../_face-records";
-import { createEventTiles, type EventTiles } from "./event-photos";
 import { eventFaces } from "./face-records-api";
 
 export type PhotoList = { photos: ListedPhoto[]; cipher: CryptoKey | null; hasKeyId: boolean };

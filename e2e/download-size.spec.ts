@@ -57,10 +57,11 @@ test("a zip arrives with its size, so the browser can show how much is left", as
   expect(zip.headers()["content-length"]).toBe(String((await zip.body()).length));
 });
 
-test("Download all tells only an iPhone that the zip goes to Files and how to save to Photos", async ({ page }) => {
+test("Download all tells only an iPhone how to save to Photos, and a computer that each photo is its own file", async ({ page }) => {
   await page.addInitScript(() => {
     const isIphone = new URL(location.href).searchParams.has("iphone");
     Object.defineProperty(navigator, "canShare", { value: () => true });
+    Object.defineProperty(navigator, "share", { value: async () => {} });
     if (isIphone) Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) Safari/604.1" });
   });
   await page.context().addCookies([{ name: "guest_name", value: "Cleo", url: BASE_URL }]);
@@ -69,11 +70,11 @@ test("Download all tells only an iPhone that the zip goes to Files and how to sa
 
   await page.goto(`${path}?iphone`);
   await page.locator("#download-all").click();
-  await expect(hint).toHaveText("You get one zip file, in the Files app. To save to Photos instead, tap Select, pick up to 10 photos and tap Share.");
+  await expect(hint).toHaveText("In the sheet that opens, choose Save Images to put them in Photos.");
   await expect(page.locator("#download-start")).toBeInViewport({ ratio: 1 });
 
   await page.goto(path);
   await page.locator("#download-all").click();
   await expect(page.locator("#download-start")).toBeVisible();
-  await expect(hint).toBeHidden();
+  await expect(hint).toHaveText("Choose or make a folder, and each photo is saved in it as its own file, at full size.");
 });

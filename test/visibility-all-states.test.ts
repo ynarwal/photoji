@@ -23,7 +23,7 @@ const REVEALS = [
 
 type Visitor = (typeof VISITORS)[number];
 type Photo = { number: number; approved: boolean; held: boolean; owner: (typeof OWNERS)[number] };
-type Seen = { grid: number[]; faceRecords: number[]; arrived: number[]; slideshow: number[]; zip: number[]; chosenZip: number[]; files: number[]; likers: number[]; comments: number[]; canLike: number[]; canComment: number[]; canReport: number[] };
+type Seen = { grid: number[]; faceRecords: number[]; arrived: number[]; slideshow: number[]; zip: number[]; chosenZip: number[]; savedSingly: number[]; chosenSingly: number[]; files: number[]; likers: number[]; comments: number[]; canLike: number[]; canComment: number[]; canReport: number[] };
 
 const PHOTOS: Photo[] = [true, false]
   .flatMap((approved) => [true, false].flatMap((held) => OWNERS.map((owner) => ({ approved, held, owner }))))
@@ -42,7 +42,7 @@ function expected(visitor: Visitor, revealed: boolean): Seen {
   const screen = pick((photo) => photo.approved && (isOwn(photo) || seesEveryone));
   // The host reviews waiting photos, so their files open for the host even though the grid leaves them out.
   const files = isHost ? pick(() => true) : grid;
-  return { grid, faceRecords: grid, arrived: grid, slideshow: screen, zip: screen, chosenZip: screen, files, likers: files, comments: files, canLike: files, canComment: files, canReport: files };
+  return { grid, faceRecords: grid, arrived: grid, slideshow: screen, zip: screen, chosenZip: screen, savedSingly: screen, chosenSingly: screen, files, likers: files, comments: files, canLike: files, canComment: files, canReport: files };
 }
 
 async function seen(reveal: number, visitor: Visitor): Promise<Seen> {
@@ -54,6 +54,11 @@ async function seen(reveal: number, visitor: Visitor): Promise<Seen> {
     const response = await get(path);
     expect(response.status, path).toBe(200);
     return numbersIn(new TextDecoder("latin1").decode(await response.arrayBuffer()));
+  };
+  // Saving to a folder or in turns takes the grid's tiles that aren't waiting for approval, and has to match the zip.
+  const saved = async (path: string) => {
+    const tiles = (await (await get(path)).text()).split("<figure ").slice(1);
+    return numbersIn(tiles.filter((tile) => !tile.slice(0, tile.indexOf(">")).includes('data-pending="1"')).join(""));
   };
   // Photos the visitor can't see answer 404, so nothing tells them apart from photos that don't exist.
   const found = async (path: string, init: RequestInit = {}) => {
@@ -75,6 +80,8 @@ async function seen(reveal: number, visitor: Visitor): Promise<Seen> {
     slideshow: await listed("/slideshow/photos"),
     zip: await listed("/photos.zip"),
     chosenZip: await listed(`/photos.zip?ids=${ids}`),
+    savedSingly: await saved("?fragment=1&limit=600"),
+    chosenSingly: await saved(`?fragment=1&ids=${ids}`),
     files: await found("thumb"),
     likers: await found("like"),
     comments: await found("comments"),

@@ -58,3 +58,7 @@ it("sets the words for an event that takes no more photos like the ones for an e
 it("lines the words above the photos up with the tabs before an event starts", () => {
   expect(EVENT_PAGE_CSS).toMatch(/\.event > main > :is\(#toolbar, [^)]*#try-out\) \{ margin-inline: /);
 });
+
+it("shows the zip as the second choice once the page has a better way to save", () => {
+  expect(EVENT_PAGE_CSS).toContain("#download-sheet a.button.secondary { border: 1px solid var(--hairline); background: var(--raised); color: var(--fg); }");
+});

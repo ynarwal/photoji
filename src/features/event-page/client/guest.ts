@@ -97,7 +97,7 @@ if (expirySheet) {
   find(expirySheet, "#expiry-download").addEventListener("click", () => expirySheet.close());
 }
 
-setUpDownloadSheet();
+const { downloadPicked } = setUpDownloadSheet(TOKEN);
 setUpCoverView();
 openZipsOutsideApp(TOKEN);
 
@@ -684,6 +684,7 @@ const syncSelection = setUpSelectMode({
   SELECTION_MAX,
   unloaded: () => unloaded,
   loadRest,
+  downloadPicked,
   photosDeleted: (removed, count) => {
     for (const f of removed) {
       readyCount--;

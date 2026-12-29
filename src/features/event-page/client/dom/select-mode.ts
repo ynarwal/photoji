@@ -1,5 +1,5 @@
 import { byId, find } from "../../../../client/dom/find";
-import { whileBusy } from "../../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { announceOnPage } from "./page-announce";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../../../../client/_few-at-a-time";
@@ -20,6 +20,7 @@ type SelectModeHost = {
   SELECTION_MAX: number;
   unloaded(): number;
   loadRest(): Promise<void>;
+  downloadPicked(ids: string[]): Promise<void>;
   photosDeleted(removed: HTMLElement[], count: number): void;
 };
 
@@ -27,7 +28,7 @@ function targetOf(e: Event): Element {
   return e.target as Element;
 }
 
-export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded, loadRest, photosDeleted }: SelectModeHost): () => void {
+export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded, loadRest, downloadPicked, photosDeleted }: SelectModeHost): () => void {
   const SHARE_FETCHES_AT_ONCE = 3;
   const selectBar = byId("selectbar");
   const selectToggle = byId("select-toggle");
@@ -103,13 +104,11 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     }
     syncSelection();
   });
-  byId("selected-download").addEventListener("click", () => {
-    const a = document.createElement("a");
-    a.href = `/e/${TOKEN}/photos.zip?ids=${selectedIds().join(",")}`;
-    a.download = "";
-    document.body.append(a);
-    a.click();
-    a.remove();
+  byId("selected-download").addEventListener("click", async () => {
+    const downloadButton = byId("selected-download", HTMLButtonElement);
+    await whileBusy(downloadButton, () => downloadPicked(selectedIds()));
+    syncSelection();
+    refocusAfterBusy(downloadButton);
   });
   deleteButton.addEventListener("click", () => {
     byId("bulk-delete-title").textContent = `Delete ${countedPhotos(selectedIds().length)}? This can’t be undone.`;

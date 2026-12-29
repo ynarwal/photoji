@@ -63,17 +63,17 @@ ${VIEWER_STAGE_CSS}
 #status button { display: flex; align-items: center; width: auto; min-height: 44px; margin: -14px -10px; padding: 14px 10px; border-radius: inherit; background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; }
 figure.revealing { animation: reveal-in 400ms ease-out backwards; animation-delay: var(--reveal-delay, 0ms); }
 @keyframes reveal-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { figure.revealing { animation: none; } }
 dialog.sheet.springing { transition: transform 200ms ease-out; }
-@media (prefers-reduced-motion: reduce) { dialog.sheet.springing { transition: none; } }
+@media (prefers-reduced-motion: reduce) { figure.revealing { animation: none; } dialog.sheet.springing { transition: none; } }
 #skip-link { position: absolute; left: -9999px; top: 0; }
 #skip-link:focus-visible { left: var(--space-sm); top: var(--space-sm); z-index: 100; padding: 0 var(--space-md); background: var(--bg); color: var(--fg); border-radius: var(--radius-button); outline: 2px solid var(--fg); outline-offset: 2px; }
 #days-left.soon { position: relative; display: inline-flex; align-items: center; width: auto; height: 22px; min-height: 0; margin: -3px 0; padding: 0 7px; border: 0; border-radius: var(--radius-button); background: var(--fg); color: var(--bg); font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; vertical-align: middle; }
 #days-left.soon::after { content: ""; position: absolute; inset: -11px 0; }
 @media (max-width: 359px) { #top:has(#days-left.soon) .count-word { display: none; } }
 @media (max-width: 389px) { #top.has-cover:has(#days-left) .count-word { display: none; } }
-#download-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: var(--space-md); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); }
+#download-sheet a.button { display: grid; place-items: center; min-height: 52px; margin-top: var(--space-md); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); }
 #download-sheet a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
+#download-sheet a.button.secondary { border: 1px solid var(--hairline); background: var(--raised); color: var(--fg); }
 body.event #top.has-cover { padding-left: calc(var(--pad) + 52px); }
 body.event #top #cover-open { position: absolute; left: var(--pad); top: calc(6px + env(safe-area-inset-top)); bottom: 10px; width: 40px; height: 40px; min-height: 0; margin: auto 0; padding: 0; border: 0; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 1px var(--hairline); }
 body.event #top #cover-open::after { content: ""; position: absolute; inset: -4px; }
