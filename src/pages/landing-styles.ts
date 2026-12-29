@@ -95,8 +95,12 @@ const END_CSS = `
   .price { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
   .price > div:first-child { grid-area: auto / 1 / auto / -1; margin-bottom: 48px; }
 }
+@media (max-width: 860px) {
+  .price.three-plans { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .three-plans .plan + .plan { margin-top: 48px; }
+}
 @media (max-width: 760px) {
-  .price, .price.three-plans { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .price { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .plan + .plan { margin-top: 48px; }
 }
 `;

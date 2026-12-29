@@ -41,7 +41,7 @@ function StudioRefunds() {
   );
 }
 
-export function termsPage(company: CompanySite | null = null, isHost = false, hasStudioPlan = false): Promise<Response> {
+export function termsPage(company: CompanySite | null = null, isHost = false, hasStudioPlan = false, arePacksSold = true): Promise<Response> {
   return infoPage({
     company,
     isHost,
@@ -60,7 +60,7 @@ export function termsPage(company: CompanySite | null = null, isHost = false, ha
         <p>
           Until the day before it starts, an event holds up to {TRY_OUT_PHOTOS} photos, on either plan. Once it holds more, changing its date no longer changes the day it is deleted.
         </p>
-        {hasStudioPlan ? <p>Packs of events are no longer sold. The ones already bought work as before and never expire.</p> : null}
+        {arePacksSold ? null : <p>Packs of events are no longer sold. The ones already bought work as before and never expire.</p>}
         {hasStudioPlan ? <StudioTerms /> : null}
 
         <h2>Refunds</h2>

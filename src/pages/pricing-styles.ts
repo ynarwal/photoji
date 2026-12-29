@@ -13,8 +13,11 @@ export const PRICING_CSS = `
 .answers p { max-width: 36rem; margin-top: 12px; color: var(--muted); }
 .price-packs .more { margin-top: 16px; }
 .price-questions .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px clamp(28px, 5vw, 88px); margin-top: clamp(40px, 5vw, 80px); }
+@media (max-width: 860px) {
+  .price-plans.three-plans { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 760px) {
-  :is(.price-plans, .price-plans.three-plans, .price-includes .lists, .price-questions .answers) { grid-template-columns: minmax(0, 1fr); }
+  :is(.price-plans, .price-includes .lists, .price-questions .answers) { grid-template-columns: minmax(0, 1fr); }
   .paid-events li { grid-template-columns: minmax(0, 1fr); }
 }
 `;

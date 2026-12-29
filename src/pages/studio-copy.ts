@@ -38,4 +38,4 @@ export function studioQuestions(currency: Currency): { question: string; answer:
   ];
 }
 
-export const STUDIO_REFUND = `Your first Studio payment comes back in full if you ask within ${REFUND_DAYS} days, once. The plan then ends, and its events are deleted ${FREE_KEPT_DAYS} days after their last day or the refund, whichever is later. Later months aren’t refunded.`;
+export const REFUND_ANSWER = `Yes, in full, for ${REFUND_DAYS} days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there, kept until ${FREE_KEPT_DAYS} days after its last day or the refund, whichever is later. Your first Studio payment comes back in full if you ask within ${REFUND_DAYS} days, once. The plan then ends, and its events are deleted ${FREE_KEPT_DAYS} days after their last day or the refund, whichever is later. Later months aren’t refunded.`;

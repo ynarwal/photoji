@@ -226,7 +226,7 @@ app.get("/privacy", async (c) => {
 });
 app.get("/terms", async (c) => {
   const { company, isHost, hasStudioPlan } = await readerOf(c.req.raw, c.env);
-  return termsPage(company, isHost, hasStudioPlan);
+  return termsPage(company, isHost, hasStudioPlan, !isStudioOn(c.env));
 });
 app.all("/", async (c) => {
   const isHost = await isSignedIn(c.req.raw, c.env);

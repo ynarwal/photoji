@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatEventDate } from "../src/core/html";
 import { STUDIO_BYTES } from "../src/core/studio-room";
+import { runExpiry } from "../src/features/expiry";
 import { plans } from "../src/features/plans";
 import { imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
@@ -53,13 +54,15 @@ const refund = (name: string) => sendWebhook(chargeRefunded(name));
 const extend = ({ id, email }: Event) => visit(`/host/events/${id}/extend`, email, { method: "POST", flag: null });
 const hostPage = async ({ id, email }: Event, page = "") => (await visit(`/host/events/${id}${page}`, email, { flag: null })).text();
 
-async function addPhoto({ token }: Event): Promise<number> {
+async function sendPhoto({ token }: Event): Promise<Response> {
   const form = new FormData();
   form.append("original", new File([imageOfSize("image/jpeg", ++size)], "a.jpg", { type: "image/jpeg" }));
   form.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   const cookie = `guest_name=Zoe; ${await signedGuestCookie(token, crypto.randomUUID())}`;
-  return (await visit(`/e/${token}/photos`, null, { method: "POST", form, cookie, flag: null })).status;
+  return visit(`/e/${token}/photos`, null, { method: "POST", form, cookie, flag: null });
 }
+
+const addPhoto = async (event: Event) => (await sendPhoto(event)).status;
 
 async function restart(name: string, { email }: Event): Promise<FakeSubscription> {
   return startStudio(stripe, name, email);
@@ -211,6 +214,8 @@ describe("refunding that payment", () => {
     expect(sheet).toContain(`deleted on ${formatEventDate(new Date(expires_at).toISOString().slice(0, 10))}, not`);
     const mail = stripe.mailsTo(event.email).at(-1)!;
     expect(mail.subject).toContain("Refunded");
+    expect(mail.text).toContain(`deleted for good on ${formatEventDate(new Date(expires_at).toISOString().slice(0, 10))}. Download them before then.`);
+    expect(mail.text).toMatch(/Download every photo:\nhttp\S+\/download\//);
     expect(mail.text).not.toContain("free event");
     expect(await hostPage(event, "?refunded")).toContain("Your refund is on its way");
   });
@@ -232,6 +237,69 @@ describe("refunding that payment", () => {
 });
 
 describe("paying, refunding and starting again can't buy cheap hosting", () => {
+  const JUST_BEFORE = 60_000;
+  const waitUntilNearly = async ({ id }: Event) => moveTime((await eventRow(id)).expires_at - JUST_BEFORE - Date.now());
+
+  it.each([
+    ["at once", 0, false],
+    ["on the last day of the 14", 13, false],
+    ["on the last day of the 14, with new photos each time", 13, true],
+    ["just before it expires", null, false],
+  ])("never outlives the first purchase, bought and refunded ten times: refunded %s", async (_, daysKept, addsPhotos) => {
+    const name = `ten${daysKept}${addsPhotos}`;
+    const event = await endedEvent(name);
+    await waitUntilNearly(event);
+    await pay(`${name}0`, event);
+    const latest = (await eventRow(event.id)).expires_at + 30 * DAY;
+    for (let time = 0; time < 10; time++) {
+      if (time > 0) await pay(`${name}${time}`, event);
+      expect((await extend(event)).status).toBe(time === 0 ? 303 : 409);
+      if (addsPhotos) expect(await addPhoto(event)).toBe(201);
+      const whilePaid = (await eventRow(event.id)).expires_at;
+      const left = whilePaid - JUST_BEFORE - Date.now();
+      moveTime(daysKept === null ? left : Math.min(daysKept * DAY, left));
+      await refund(`${name}${time}`);
+      const { plan, expires_at } = await eventRow(event.id);
+      expect(plan).toBe("studio");
+      expect(expires_at).toBeLessThanOrEqual(whilePaid);
+      expect(expires_at).toBeLessThanOrEqual(latest);
+      await waitUntilNearly(event);
+      await runExpiry(env);
+      expect(await eventRow(event.id)).toMatchObject({ plan: "studio", expires_at });
+    }
+    moveTime(latest - Date.now());
+    await runExpiry(env);
+    expect(await eventRow(event.id)).toBeNull();
+  });
+
+  it("takes no photos during the week left to download them, and says the plan has ended", async () => {
+    const event = await endedEvent("weekleft");
+    await waitUntilNearly(event);
+    await pay("weekleft", event);
+    await extend(event);
+    await refund("weekleft");
+    expect((await eventRow(event.id)).expires_at).toBeGreaterThan(Date.now() + 6 * DAY);
+    const refused = await sendPhoto(event);
+    expect(refused.status).toBe(403);
+    expect(await hostPage(event)).toContain("Your Studio plan has ended");
+  });
+
+  it("offers to sell an event about to expire only while buying it can still keep it longer", async () => {
+    const event = await endedEvent("offered");
+    await waitUntilNearly(event);
+    await runExpiry(env);
+    const offer = stripe.mailsTo(event.email).at(-1)!;
+    expect(offer.text).toContain("Or buy this event on its own, then extend it once by another 30 days:");
+    await pay("offered", event);
+    await extend(event);
+    await refund("offered");
+    await waitUntilNearly(event);
+    await runExpiry(env);
+    const last = stripe.mailsTo(event.email).at(-1)!;
+    expect(last.text).toContain("Your Studio plan has ended, so download every photo you want to keep before then.");
+    expect(last.text).not.toContain("buy this event");
+  });
+
   it("drops the plan's extensions before a payment that lands just after the plan ends", async () => {
     const event = await eventOnPlan("window");
     for (let times = 0; times < 5; times++) await extend(event);

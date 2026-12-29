@@ -14,19 +14,19 @@ function howOften(event: ExpiringEvent): string {
   return `You can extend it once by another ${EXTENSION_DAYS} days.`;
 }
 
-function buyIt({ id, extended }: ExpiringEvent) {
-  const intro = extended === 0 ? `Or buy this event on its own, then extend it once by another ${EXTENSION_DAYS} days:` : "Or buy this event on its own to add photos again:";
-  return { intro, label: "Buy this event", url: `${SHARE_ORIGIN}/host/events/${id}/upgrade` };
+function buyIt({ id }: ExpiringEvent) {
+  return { intro: `Or buy this event on its own, then extend it once by another ${EXTENSION_DAYS} days:`, label: "Buy this event", url: `${SHARE_ORIGIN}/host/events/${id}/upgrade` };
 }
 
 export function warningWords(event: ExpiringEvent, expires: string, expiryDay: string, zip: string, now: number) {
   const whyNot = whyItCannotBeKept(event, now);
   if (whyNot !== null) {
+    const canKeepByBuying = isStudioOver(event, now) && event.extended === 0;
     return {
       preheader: `Download the photos from ${event.name} before ${expiryDay}`,
       paragraphs: [expires, whyNot],
       button: { label: "Download a zip", url: zip },
-      secondary: isStudioOver(event, now) ? buyIt(event) : null,
+      secondary: canKeepByBuying ? buyIt(event) : null,
     };
   }
   const secondary = { intro: "Or download every photo first:", label: "Download a zip", url: zip };

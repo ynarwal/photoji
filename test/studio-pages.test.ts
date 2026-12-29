@@ -38,6 +38,7 @@ describe("while the plan is off", () => {
       expect(wordsOf(await read(path, null, email))).toContain("Studio plan");
       expect(wordsOf(await read(path, null, "other@example.com"))).not.toContain("Studio plan");
     }
+    expect(wordsOf(await read("/terms", null, email))).not.toContain("no longer sold");
   });
 });
 
