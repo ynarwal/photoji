@@ -225,13 +225,13 @@ export async function isSiteMember(env: Env, siteId: number, email: string): Pro
   return row !== null;
 }
 
-export type HostEventListing = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number; booking_name: string | null; booking_shown: number };
+export type HostEventListing = EventRow & { plan: Plan; studio_until: number | null; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number; booking_name: string | null; booking_shown: number };
 
 const SIGNED_IN = "SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?2";
 
 export async function findHostEvents(env: Env, tokenHash: string): Promise<HostEventListing[]> {
   const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, plan, created_at, booking_name, booking_shown,
+    `SELECT ${EVENT_COLUMNS}, plan, ${EVENT_STUDIO_UNTIL}, created_at, booking_name, booking_shown,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1 AND ${IS_PHOTO_SQL}) AS photo_count,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 0 AND ${IS_PHOTO_SQL}) AS waiting_count,
       COALESCE(

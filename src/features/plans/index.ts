@@ -1,4 +1,5 @@
 import type { Feature, HostEventPageSpots, PlanUse } from "../../core/feature";
+import { isStudioOver } from "../../core/event";
 import type { OwnedEvent } from "../../core/host-session";
 import { retryFailedLimitEmails } from "./limits";
 import { routes } from "./routes";
@@ -11,7 +12,7 @@ import { PlanCard, RefundSheet, UPGRADE_CSS, UpgradeSheet } from "./views";
 
 export { findPackCredits, spendCreditOnEventJustInserted } from "./queries";
 export { emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, studioFullMessage, studioOverMessage } from "./limits";
-export { canUpgrade, FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS, parsePlan, photoLimit, planName, prepaidLine } from "./plan";
+export { canBuy, canUpgrade, FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS, parsePlan, photoLimit, planName, prepaidLine } from "./plan";
 export { currencyFor, eventPrice, REFUND_DAYS, type Currency } from "./prices";
 export { PackPicker } from "./pack-picker";
 export { PACK_PICKER_CSS } from "./pack-picker-styles";
@@ -27,8 +28,9 @@ function planUseIn(spots: HostEventPageSpots[]): PlanUse | undefined {
 function planCard(place: "first" | "later", event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) {
   const use = planUseIn(spots);
   if (!use) return null;
-  const checkout = checkoutReturn(event.plan, url.searchParams);
-  const belongsFirst = planComesFirst(event.plan, use.photos, checkout);
+  const isOver = isStudioOver(event);
+  const checkout = checkoutReturn(event.plan, url.searchParams, event.plan === "studio" && !isOver);
+  const belongsFirst = isOver || planComesFirst(event.plan, use.photos, checkout);
   return belongsFirst === (place === "first") ? PlanCard({ event, currency: currencyFor(country), checkout, use }) : null;
 }
 
@@ -46,7 +48,7 @@ export const plans: Feature = {
       statement: planUseStatement(env, event.id, event.signed_in_email),
       render: (result) => {
         const plan = planUse(result);
-        return { plan, ...(plan.refund === null ? {} : { sheetAtEnd: RefundSheet({ event, expiresAt: plan.refund.expiresAt }) }) };
+        return { plan, ...(plan.refund === null ? {} : { sheetAtEnd: RefundSheet({ event, terms: plan.refund }) }) };
       },
     }),
   },

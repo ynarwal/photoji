@@ -266,7 +266,7 @@ describe("a direct upload", () => {
       height: null,
       takenAt: null,
     };
-    await expect(recordPendingUpload(env, photo, { limit: null, since: 0, eventDate: "2026-01-01", studioId: null })).rejects.toThrow("this upload was already finished");
+    await expect(recordPendingUpload(env, photo, { limit: null, since: 0, eventDate: "2026-01-01", studioId: null, countsBytes: false })).rejects.toThrow("this upload was already finished");
     expect(await storedFiles()).toEqual(["display", "original", "thumb"]);
   });
 });

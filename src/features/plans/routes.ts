@@ -9,7 +9,7 @@ import { findRefundablePayment } from "./event-refunds/queries";
 import { emailHostAboutRefund } from "./refund-email";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
 import { packCost, parsePackCount, START_COUNT } from "./packs";
-import { canUpgrade, PAID_PHOTOS } from "./plan";
+import { canBuy, PAID_PHOTOS } from "./plan";
 import { currencyFor, EVENT_PRICES, price, REFUND_DAYS } from "./prices";
 import { packsPage } from "./packs-page";
 import { routes as studioRoutes } from "./studio/routes";
@@ -36,7 +36,7 @@ function seeOther(location: string): Response {
 
 // The plan changes later, when Stripe's signed webhook confirms payment.
 async function startCheckout(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  if (!canUpgrade(event.plan)) return badRequest("This event is already paid for.");
+  if (!canBuy(event)) return badRequest("This event is already paid for.");
   const currency = checkoutCurrency(await readForm(request), request);
   if (!currency) return unknownCurrency();
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
@@ -54,7 +54,7 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
 }
 
 async function usePrepaidEvent(env: Env, event: OwnedEvent): Promise<Response> {
-  if (!canUpgrade(event.plan)) return badRequest("This event is already paid for.");
+  if (!canBuy(event)) return badRequest("This event is already paid for.");
   const outcome = await spendPackCredit(env, event.id, event.signed_in_email);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
   return seeOther(`/host/events/${event.id}?checkout=prepaid`);
@@ -151,6 +151,7 @@ function studioAnswer(outcome: SyncOutcome): Response {
 
 function logEventRefund(refunded: RefundedPayment | null): void {
   if (refunded?.outcome === "free-again") console.log(`refund of ${refunded.sessionId} moved event ${refunded.eventId} back from ${refunded.from} to free, expiring ${new Date(refunded.event.expires_at).toISOString()}`);
+  if (refunded?.outcome === "studio-again") console.log(`refund of ${refunded.sessionId} moved event ${refunded.eventId} back from ${refunded.from} to studio, expiring ${new Date(refunded.event.expires_at).toISOString()}`);
   if (refunded?.outcome === "moved-back") console.log(`refund of ${refunded.sessionId} moved event ${refunded.eventId} back from ${refunded.from} to ${refunded.to}`);
   if (refunded?.outcome === "plan-kept") {
     console.warn(`refund of ${refunded.sessionId} left event ${refunded.eventId} on ${refunded.eventPlan}, because it has moved on from the ${refunded.bought} this payment bought`);
@@ -159,10 +160,11 @@ function logEventRefund(refunded: RefundedPayment | null): void {
 
 async function reportEventRefund(env: Env, refunded: RefundedPayment | null): Promise<void> {
   logEventRefund(refunded);
-  if (refunded?.outcome === "free-again") await emailHostAboutRefund(env, refunded.event);
+  if (refunded?.outcome === "free-again") await emailHostAboutRefund(env, refunded.event, "free");
+  if (refunded?.outcome === "studio-again") await emailHostAboutRefund(env, refunded.event, "studio");
 }
 
-// A refunded pack loses its unused credits, and a refunded event payment moves its event back to free.
+// A refunded pack loses its unused credits, and a refunded event payment moves its event back to the plan it had.
 async function applyRefund(env: Env, { paymentIntent, mayBeOurs, by }: FullRefund): Promise<Response> {
   const done = new Response(null, { status: 204 });
   const studioRefund = await applyStudioRefund(env, paymentIntent, by);

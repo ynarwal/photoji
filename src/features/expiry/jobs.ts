@@ -83,10 +83,13 @@ function howOften(event: ExpiringEvent): string {
 function warningWords(event: ExpiringEvent, expires: string, expiryDay: string, zip: string, now: number) {
   const whyNot = whyItCannotBeKept(event, now);
   if (whyNot !== null) {
+    const buyIt = { intro: `Or buy this event on its own, then extend it once by another ${EXTENSION_DAYS} days:`, label: "Buy this event", url: `${SHARE_ORIGIN}/host/events/${event.id}/upgrade` };
+    const canKeepByBuying = isStudioOver(event, now) && event.extended === 0;
     return {
       preheader: `Download the photos from ${event.name} before ${expiryDay}`,
       paragraphs: [expires, whyNot],
       button: { label: "Download a zip", url: zip },
+      secondary: canKeepByBuying ? buyIt : null,
     };
   }
   const secondary = { intro: "Or download every photo first:", label: "Download a zip", url: zip };

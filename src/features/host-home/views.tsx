@@ -1,9 +1,9 @@
 import { HOST_MANIFEST_PATH, formatEventDates, installHead, photoCount, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage } from "../../core/layout";
-import type { EventRow, Plan } from "../../core/event";
+import { isStudioOver, type EventRow, type Plan } from "../../core/event";
 import { daysLeft } from "../expiry";
-import { canUpgrade, planName, STUDIO_PATH } from "../plans";
+import { canBuy, planName, STUDIO_PATH } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
@@ -11,7 +11,7 @@ import { BRAND_PATH } from "../../core/host-pages";
 import { isAtFreeLimit } from "./free-limit";
 import { NewEventSheet, type Company } from "./new-event";
 
-export type EventCard = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
+export type EventCard = EventRow & { plan: Plan; studio_until: number | null; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
 
 type CoverCopy = "display" | "thumb";
 
@@ -19,7 +19,8 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
   const isExpired = event.expires_at <= Date.now();
   const left = daysLeft(event.expires_at);
   const plan = isExpired ? null : planName(event.plan);
-  const offersUpgrade = !isExpired && canUpgrade(event.plan);
+  const isForSale = !isExpired && canBuy(event);
+  const buying = isStudioOver(event) ? "Buy" : "Upgrade";
   const hostPath = `/host/events/${event.id}`;
   const cardPath = isExpired ? hostPath : `/e/${event.share_token}`;
   return (
@@ -46,9 +47,9 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
           {isExpired ? <small class="stamp">Expired</small> : null}
           {left.soon && !isExpired ? <small class="soon">{left.text}</small> : null}
         </div>
-        {offersUpgrade ? (
-          <a class="upgrade" href={`${hostPath}/upgrade`} aria-label={`Upgrade ${event.name}`}>
-            Upgrade
+        {isForSale ? (
+          <a class="upgrade" href={`${hostPath}/upgrade`} aria-label={`${buying} ${event.name}`}>
+            {buying}
           </a>
         ) : null}
         <a class="manage" href={hostPath} aria-label={`Manage ${event.name}`}>

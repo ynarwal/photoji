@@ -30,7 +30,7 @@ export type NewPhoto = {
   takenAt: number | null;
 };
 // How many photos the event holds, or null for no limit. Direct uploads started after `since` take up room too.
-export type Room = { limit: number | null; since: number; eventDate: string; studioId: number | null };
+export type Room = { limit: number | null; since: number; eventDate: string; studioId: number | null; countsBytes: boolean };
 export type PhotoFiles = { original: File; thumb: File; display: File | null };
 
 // Nothing writes `clip` now, but deleting a video from when events took them still has to clear it.
@@ -193,8 +193,9 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
   try {
     const flag = await photo.flag;
     const isApproved = !photo.pending && flag === null;
-    const countBytes = countBytesStatement(env, photo, source);
-    const [inserted, , , taken] = await env.DB.batch([
+    const countBytes = room.countsBytes ? [countBytesStatement(env, photo, source)] : [];
+    const closePending = source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : [];
+    const results = await env.DB.batch([
       env.DB.prepare(
         `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, flag, copy_bytes)
           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?21 WHERE (?17 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
@@ -202,11 +203,11 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
             AND (SELECT event_date FROM events WHERE id = ?2) = ?18`,
       ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0, room.eventDate, room.studioId, STUDIO_BYTES, photo.copyBytes),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
-      countBytes,
-      ...(source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : []),
+      ...countBytes,
+      ...closePending,
     ]);
-    if (inserted!.meta.changes > 0) return null;
-    const pending = taken?.results[0];
+    if (results[0]!.meta.changes > 0) return null;
+    const pending = source === "pending upload" ? results.at(-1)?.results[0] : undefined;
     const wasFinished = source === "pending upload" && pending === undefined;
     if (wasFinished) throw new AlreadyFinished("this upload was already finished");
     // Our uploader row matched nothing, so a winner needs one.

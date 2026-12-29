@@ -27,7 +27,7 @@ export type HostEventPageSpots = {
   plan?: PlanUse;
 };
 
-export type RefundTerms = { daysLeft: number; expiresAt: number };
+export type RefundTerms = { daysLeft: number; expiresAt: number; goesBackTo: "free" | "studio" };
 export type PlanUse = { photos: number; prepaidLeft: number; refund: RefundTerms | null };
 
 export type EventPageViewer = { event: SeenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };

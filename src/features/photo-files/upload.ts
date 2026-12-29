@@ -98,7 +98,7 @@ async function isStudioFull(env: Env, event: OpenEvent): Promise<boolean> {
 
 // The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early. It is worked out from the event's date, so they take nothing once that has changed.
 export function roomFor(event: OpenEvent): Room {
-  return { limit: mostPhotos(event), since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date, studioId: studioOf(event) };
+  return { limit: mostPhotos(event), since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date, studioId: studioOf(event), countsBytes: event.studio_id !== null };
 }
 
 function mostPhotos(event: OpenEvent): number | null {

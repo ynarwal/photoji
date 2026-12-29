@@ -12,7 +12,7 @@ import { canUpgrade, nearPhotoLimit, PAID_PHOTOS, photoLimit } from "./plan";
 
 export function studioOverMessage(isHost: boolean): string {
   if (!isHost) return "This event has stopped taking new photos.";
-  return "Your Studio plan has ended, so this event takes no new photos. The photos already here stay until the event expires.";
+  return "Your Studio plan has ended, so this event takes no new photos. The photos already here stay until the event expires. To add more, buy this event on its own from its page.";
 }
 
 const GUEST_FULL = "This event is full. The host can make room for more photos.";
