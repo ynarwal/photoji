@@ -1,4 +1,5 @@
-import { VIEWPORT_META, escapeHtml, homeLink, iconLinks } from "../core/safe-html";
+import { VIEWPORT_META, escapeHtml, iconLinks } from "../core/safe-html";
+import { homeLink } from "../core/wordmark";
 import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";

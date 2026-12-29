@@ -39,25 +39,32 @@ function shot(page: Page, name: string, scheme: string, masked = DYNAMIC) {
   });
 }
 
-// The landing page is long, so each section is its own shot: a copy change moves only its own image.
-const LANDING_SECTIONS = { hero: ".landing .hero", how: "section.how", pricing: "section.pricing", footer: "body > footer" };
-// A shot of a section taller than the screen briefly shrinks the page's layout, which moves the
-// scroll and lands the masks off their photos. A screen this tall fits every section whole.
-const LANDING_VIEWPORT = { width: VIEWPORT.width, height: 2200 };
+// The home page is long, so each section is its own shot: a copy change moves only its own image.
+const HOME_SECTIONS = { sheet: "section.sheet", gallery: "section.gallery", promise: "section.promise", price: "section.price", closing: "section.closing", footer: "body > footer" };
+const HOME_SCREENS = { phone: VIEWPORT, laptop: { width: 1440, height: 900 } };
+const TALLEST_SECTION = 1400;
 
-async function shotLandingSections(page: Page, scheme: string) {
-  // The sticky bar appears once the hero scrolls away and would cover the lower sections.
-  await page.addStyleTag({ content: ".sticky-bar { display: none !important; }" });
-  for (const [name, selector] of Object.entries(LANDING_SECTIONS)) {
-    const section = page.locator(selector);
-    const height = (await section.boundingBox())?.height ?? 0;
-    expect(height, `${name} must fit the screen to be shot steadily`).toBeLessThanOrEqual(LANDING_VIEWPORT.height);
-    await expect(section).toHaveScreenshot(`landing-${name}-${scheme}.png`, {
-      animations: "disabled",
-      mask: DYNAMIC.map((masked) => page.locator(masked)),
-      maxDiffPixelRatio: 0.002,
-    });
-  }
+async function shotHomeSection(page: Page, name: string, selector: string) {
+  const section = page.locator(selector);
+  await section.scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
+  await expect.poll(() => section.locator("img").evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete))).toBe(true);
+  await expect(section).toHaveScreenshot(`home-${name}.png`, { animations: "disabled", maxDiffPixelRatio: 0.002 });
+}
+
+for (const [size, screen] of Object.entries(HOME_SCREENS)) {
+  test(`the home page matches its snapshots on a ${size}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize(screen);
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await shotHomeSection(page, `hero-${size}`, "section.hero");
+    await page.setViewportSize({ width: screen.width, height: TALLEST_SECTION });
+    for (const [name, selector] of Object.entries(HOME_SECTIONS)) {
+      expect((await page.locator(selector).boundingBox())!.height, name).toBeLessThanOrEqual(TALLEST_SECTION);
+      await shotHomeSection(page, `${name}-${size}`, selector);
+    }
+  });
 }
 
 for (const scheme of ["light", "dark"] as const) {
@@ -69,13 +76,6 @@ for (const scheme of ["light", "dark"] as const) {
     const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
 
     const anon = await context.newPage();
-    // Sections fade in on scroll; with reduced motion they are shown at once and never mid-fade.
-    await anon.emulateMedia({ reducedMotion: "reduce" });
-    await anon.setViewportSize(LANDING_VIEWPORT);
-    await anon.goto("/");
-    await shotLandingSections(anon, scheme);
-    await anon.setViewportSize(VIEWPORT);
-    await anon.emulateMedia({ reducedMotion: null });
     await anon.goto("/login");
     await shot(anon, "login", scheme);
 

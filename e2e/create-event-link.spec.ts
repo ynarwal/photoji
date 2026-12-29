@@ -54,7 +54,7 @@ test("a guest who has added a photo can go on to create their own event", async 
   }
   const home = guestContext.waitForEvent("page");
   await invitation.getByRole("link", { name: "See how it works" }).click();
-  await expect((await home).getByRole("heading", { level: 1 })).toContainText("Everyone’s photos");
+  await expect((await home).getByRole("heading", { level: 1 })).toHaveText("There you are.");
 
   const opened = guestContext.waitForEvent("page");
   await guest.locator("#create-event").getByRole("link", { name: "Create an event" }).click();

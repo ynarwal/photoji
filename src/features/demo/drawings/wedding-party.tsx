@@ -12,7 +12,7 @@ function underTheLights() {
 
 export const DOG_EYES = { left: 236, right: 364, y: 254 };
 
-// The couple is reflected in the dog's eyes, for whoever looks closely at the landing page.
+// The couple is reflected in the dog's eyes, for whoever looks closely.
 function dogInBowTie() {
   const reflection = (x: number) => shape(`M${x - 14} 262a15 15 0 0 0 28 0Z`, "#7fae6a") + groom(x + 1.6, 266.5, 0.055, "#0d0a12", "#f0c9a8") + bride(x - 5, 266.5, 0.055, "#4a2a1a", "#ffffff", "#f0c9a8");
   const eye = (x: number) => circle(x, DOG_EYES.y, 19, "#2a1b14") + circle(x + 7, 246, 6, "#fff") + reflection(x);

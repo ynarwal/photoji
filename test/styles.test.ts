@@ -256,7 +256,7 @@ it("keeps every documented text and background pair at 4.5:1 in both themes", as
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 const DESIGN_PALETTE = new Set(
-  ["#0f0f0f", "#f8f8f8", "#1f1f1f", "#fdfdfd", "#3a3a3a", "#0fb6ac", "#ffffff", "#282828", "#eeeeee", "#303030", "#e8e8e8", "#1b1b1b", "#b4b4b4", "#585858", "#989898", "#666666", "#5c5c5c", "#929292", "#e4e4e4", "#ffba00", "#ffc700", "#0b0903", "#8ed3cc", "#035d57", "#f37e61", "#b23b1d", "#000000", "#666666", "#e4e5e8", "#1b1b1b", "#585858"],
+  ["#0f0f0f", "#f8f8f8", "#1f1f1f", "#fdfdfd", "#3a3a3a", "#0fb6ac", "#ffffff", "#282828", "#eeeeee", "#303030", "#e8e8e8", "#1b1b1b", "#b4b4b4", "#585858", "#989898", "#666666", "#5c5c5c", "#929292", "#e4e4e4", "#ffba00", "#ffc700", "#0b0903", "#8ed3cc", "#035d57", "#f37e61", "#b23b1d", "#000000", "#666666", "#e4e5e8", "#1b1b1b", "#585858", "#ffc81a", "#141310", "#0d0d0c"],
 );
 const PLAIN_BLACK_WHITE = new Set(["#000", "#fff", "#000000", "#ffffff"]);
 
@@ -366,22 +366,21 @@ it("prints information pages as black text on white without the band or footer",
   expect(print).toContain("body.info .band .wordmark { display: none; }");
 });
 
-it("sets the wordmark in lowercase Albert Sans with gold dots", () => {
+it("sets a company's name in lowercase Albert Sans where our wordmark would be", () => {
   expect(SHARED_CSS).toContain(".wordmark { font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); white-space: nowrap; }");
-  expect(SHARED_CSS).toContain(".wordmark .wm-dot { color: var(--gold); }");
 });
 
-it("restyles the information pages in Studio type under a hairline wordmark row", async () => {
+it("puts the information pages under our yellow band, or under a company's name and a hairline", async () => {
   for (const path of ["/privacy", "/terms"]) {
     const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
     expect(page, path).toContain(".info .band { margin: 0; padding: 0; }");
-    expect(page, path).toContain(".info .band .wordmark { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--pad) 0; border-bottom: 1px solid var(--hairline); }");
+    expect(page, path).toContain(".info .band > .wordmark { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--pad) 0; border-bottom: 1px solid var(--hairline); }");
     expect(page, path).toContain(".info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 300 40px/1.04 var(--font-display); letter-spacing: normal;");
     expect(page, path).toContain("@media (max-width: 599px) { .info .band h1 { font-size: 34px; } }");
     expect(page, path).toContain(".info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em;");
     expect(page, path).toContain(".info main p, .info main li { max-width: 40rem; line-height: 1.6;");
     expect(page, path).toContain(".info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.5; }");
-    expect(page, path).toMatch(/<\/main><footer><a class="wordmark" href="\/">[\s\S]*<\/footer><\/body>/);
+    expect(page, path).toMatch(/<header class="band on-yellow">[\s\S]*<\/main><footer class="on-black"><a class="wordmark" href="\/">[\s\S]*<\/footer><\/body>/);
     expect(page, path).not.toContain("--wrapper-cobalt");
     expect(page, path).not.toContain("uppercase");
   }

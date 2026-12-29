@@ -29,7 +29,7 @@ describe("the trial of real sample photos", () => {
     await env.PHOTOS.put(`demo/${ON_TRIAL.id}/thumb`, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
     const on = await get("/e/demo/sample-photos/real", "");
     expect(on.status).toBe(303);
-    expect(on.headers.get("location")).toBe("/");
+    expect(on.headers.get("location")).toBe("/demo");
     expect(on.headers.get("clear-site-data")).toBe('"cache"');
     expect(on.headers.get("set-cookie")).toBe("sample_photos=real; Path=/e/demo; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax");
     const cookie = on.headers.get("set-cookie")!.split(";")[0]!;

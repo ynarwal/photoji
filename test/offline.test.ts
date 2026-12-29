@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { homeLink } from "../src/core/html";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "f0".repeat(16);
@@ -55,7 +56,7 @@ describe("offline page", () => {
     const res = await exports.default.fetch(`${ORIGIN}/offline`);
     expect(res.status).toBe(200);
     const body = await res.text();
-    expect(body).toContain('<header class="band"><a class="wordmark" href="/">photoji</a></header>');
+    expect(body).toContain(`<header class="band">${homeLink()}</header>`);
     expect(body).toContain("You’re offline");
     expect(body).toContain("Your photos will upload when you’re back online");
     expect(body).toContain("Your photos will upload when you’re back online and open the event again.");

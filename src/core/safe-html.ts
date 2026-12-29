@@ -28,16 +28,3 @@ export function escapeHtml(text: string): SafeHtml {
 
 export const APP_NAME = "Photoji";
 export const APP_SHORT_NAME = APP_NAME;
-
-export function wordmark(name = APP_NAME): SafeHtml {
-  return safeHtml`<span class="wordmark">${siteName(name)}</span>`;
-}
-
-export function homeLink(name = APP_NAME): SafeHtml {
-  return safeHtml`<a class="wordmark" href="/">${siteName(name)}</a>`;
-}
-
-function siteName(name: string): SafeHtml {
-  const dot = safeHtml`<span class="wm-dot">.</span>`;
-  return name.toLowerCase().split(".").map(escapeHtml).reduce((joined, part) => safeHtml`${joined}${dot}${part}`);
-}

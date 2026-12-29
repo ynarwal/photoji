@@ -18,7 +18,7 @@ Read only what the task needs. To find where something lives, start with `docs/m
 
 Fonts and images are real files in `public/fonts/` and `images/`, imported as binary modules. Files in `public/` are served by Cloudflare from near the visitor, without running the Worker, so they suit fonts, browser scripts and big files like the face models, and nothing private may go there. The build writes the browser scripts to `public/assets/`. The Worker's own routes for fonts and scripts answer only when no file matches, as in the unit tests. `test/file-length.test.ts` fails on one pasted into source.
 
-Read `DESIGN.md` one section at a time. Get the outline with `grep -n '^#' DESIGN.md`, then read the section you need with `sed -n`. The front matter above the first heading holds the colour, type and spacing tokens. `PRODUCT.md` is short enough to read whole.
+Read `DESIGN.md` one section at a time. Get the outline with `grep -n '^#' DESIGN.md`, then read the section you need with `sed -n`. The front matter above the first heading lists the colours the source may use. `PRODUCT.md` is short enough to read whole.
 
 Hand large writes to a subagent. That covers changes across several files, scripts that file issues, mockups and rewrites of whole files. Ask it for a short report of what changed and how it was tested, not the code itself. For small changes, use `Edit` rather than a script that rewrites the file.
 

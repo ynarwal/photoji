@@ -2,7 +2,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { FREE_PHOTOS } from "../src/features/plans";
 import { PRIVACY_CONTACT } from "../src/pages/privacy";
-import { LANDING_CSS } from "../src/pages/landing-styles";
+import { MARKETING_CSS } from "../src/pages/stylesheet";
 
 describe("terms page", () => {
   it("is public and states the rules", async () => {
@@ -40,15 +40,15 @@ describe("privacy and terms footers", () => {
   it("link to each other", async () => {
     const privacy = await (await exports.default.fetch("https://example.com/privacy")).text();
     const terms = await (await exports.default.fetch("https://example.com/terms")).text();
-    expect(privacy).toMatch(/<footer>[\s\S]*<a href="\/terms">Terms<\/a>[\s\S]*<\/footer>/);
-    expect(terms).toMatch(/<footer>[\s\S]*<a href="\/privacy">Privacy<\/a>[\s\S]*<\/footer>/);
+    expect(privacy).toMatch(/<footer class="on-black">[\s\S]*<a href="\/terms">Terms<\/a>[\s\S]*<\/footer>/);
+    expect(terms).toMatch(/<footer class="on-black">[\s\S]*<a href="\/privacy">Privacy<\/a>[\s\S]*<\/footer>/);
   });
 
   it("give each link a 44px tap target", async () => {
     for (const path of ["/privacy", "/terms"]) {
       const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
-      expect(page, path).toMatch(/<body class="info">[\s\S]*<\/main><footer>[\s\S]*<\/footer><\/body>/);
+      expect(page, path).toMatch(/<body class="info">[\s\S]*<\/main><footer class="on-black">[\s\S]*<\/footer><\/body>/);
     }
-    expect(LANDING_CSS).toMatch(/:is\(body\.landing, body\.info\) > footer a:not\(\.wordmark\) \{[^}]*min-height: 44px;/);
+    expect(MARKETING_CSS).toMatch(/:is\(\.landing, \.info\) > footer nav a \{[^}]*min-height: 44px;/);
   });
 });

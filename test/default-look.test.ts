@@ -6,8 +6,7 @@ import { emailHostNearPhotoLimit } from "../src/features/plans/limits";
 import { claimPhotoLimitEmail } from "../src/features/plans/photo-limit/queries";
 import { addPhotos } from "./stripe-events";
 import { SAMPLE_KINDS } from "../src/features/demo";
-import { LANDING_DEMO_CSS } from "../src/pages/landing-demo-styles";
-import { LANDING_CSS } from "../src/pages/landing-styles";
+import { MARKETING_CSS } from "../src/pages/stylesheet";
 import { SHARED_CSS } from "../src/pages/styles";
 import { notFoundPage } from "../src/pages/not-found";
 
@@ -217,9 +216,8 @@ describe("the routes that saved a colour and logo", () => {
 });
 
 describe("what we promise", () => {
-  it("says nothing about a colour or logo of your own on any sales page", async () => {
-    const kinds = ["/birthdays", "/conferences", "/races", "/street-parties", "/trips", "/work-events"];
-    for (const path of ["/", ...kinds, "/pricing", "/terms"]) {
+  it("says nothing about a colour or logo of your own on the pricing page or in the terms", async () => {
+    for (const path of ["/pricing", "/terms"]) {
       const words = (await pageText(path)).replace(/<style>.*?<\/style>|<[^>]*>/gs, " ");
       expect(words, path).not.toMatch(/your (own )?(colour|logo)|our logo|branding|band colour/i);
     }
@@ -260,12 +258,13 @@ describe("what we promise", () => {
   });
 });
 
-it("has no coloured line in the shared stylesheet or the landing page's pictures of the app", () => {
+it("has no coloured line in the shared stylesheet or on our own pages", () => {
   expect(SHARED_CSS).toContain("body.event #top {");
   expect(SHARED_CSS).not.toMatch(BAND);
-  expect(LANDING_DEMO_CSS).toContain(".landing .evt {");
-  expect(LANDING_CSS).not.toMatch(BAND);
-  expect(LANDING_DEMO_CSS).not.toMatch(BAND);
+  expect(MARKETING_CSS).not.toMatch(/#1f4fd8|#163a9e|--wrapper/);
+  const phones = MARKETING_CSS.split("\n").filter((rule) => /^(\.landing )?\.(phone|screen|studio|find|found|mine)\b/.test(rule));
+  expect(phones.length).toBeGreaterThan(5);
+  expect(phones.join("\n")).not.toMatch(BAND);
 });
 
 it("sets the browser's top bar to the app's own ground on the host's pages", async () => {

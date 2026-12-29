@@ -1,18 +1,15 @@
-import { CROWD_DOTS } from "../../app-icon";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { ALBERT_FONT_PRELOAD, APP_NAME, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
+import { ALBERT_FONT_PRELOAD, APP_NAME, BRICOLAGE_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
-import { siteFooter } from "../../pages/landing";
-import { siteBar } from "../../pages/site-menu";
-import { demoPath } from "../demo";
+import { siteBar, siteFooter } from "../../pages/site-frame";
+import { CROWD_DOTS } from "./camera";
 import { ANSWER_MAX, EMAIL_MAX, KINDS, KIND_NAMES, MESSAGE_MAX, type FeedbackField, type FeedbackValues, type Refusal, type SentNote } from "./note";
 
 export const FEEDBACK_CSS = `
 .feedback main { overflow-x: clip; }
-.landing.feedback main > * { margin-block: 0; }
 .feedback .column { width: min(100% - 32px, 35rem); margin-inline: auto; }
 .feedback .intro { padding-top: clamp(24px, 5vw, 64px); }
-.feedback h1 { margin: 0; font: 300 clamp(44px, 5vw, 72px)/1 var(--font-display); letter-spacing: normal; text-wrap: balance; }
+.feedback h1 { font-size: clamp(44px, 6vw, 80px); }
 .feedback .intro p { margin: var(--space-md) 0 0; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
 .feedback #listeners { position: relative; padding-block: 132px 128px; }
 .feedback #crowd { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
@@ -39,7 +36,7 @@ export const FEEDBACK_CSS = `
   .feedback .kinds label:has(:checked) { background: var(--surface-3); box-shadow: var(--shadow-key); }
 }
 @media (hover: hover) { .feedback .kinds label:hover { color: var(--fg); } }
-.feedback .opening { display: block; margin: var(--space-lg) 0 0; color: var(--fg); font: 300 40px/1.04 var(--font-display); }
+.feedback .opening { display: block; margin: var(--space-lg) 0 0; color: var(--fg); font: 700 34px/1.04 var(--font-head); letter-spacing: -0.03em; }
 .feedback .opening span { display: none; }
 ${KIND_NAMES.map((kind) => `.feedback form:has([value="${kind}"]:checked) .opening .${kind}`).join(", ")} { display: inline; }
 .feedback textarea { display: block; width: 100%; max-height: 50vh; field-sizing: content; resize: none; font: 400 22px/1.32 var(--font); }
@@ -48,15 +45,14 @@ ${KIND_NAMES.map((kind) => `.feedback form:has([value="${kind}"]:checked) .openi
 .feedback .reply-to input { max-width: none; }
 .feedback .reply-to small { font-weight: 400; color: var(--faint); font-size: 13px; }
 .feedback .field-error { margin: var(--space-sm) 0 0; color: var(--danger-text); font: 400 13px/1.5 var(--font); }
-.feedback button { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
+.feedback button { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-pill); font: 600 17px/1.2 var(--font); }
 .feedback #listeners:has(#sent) { padding-block: 48px clamp(72px, 8vw, 120px); }
 .feedback .camera { display: block; width: 240px; margin: 0 0 var(--space-xl); color: var(--fg); fill: currentColor; }
 .feedback .camera .lens { fill: var(--gold); transform-box: fill-box; transform-origin: center; }
 .feedback .camera.gathering circle { opacity: 0; }
 .feedback .camera.lit .lens { animation: lens-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes lens-pop { from { transform: scale(0); } }
-.landing.feedback #sent { padding-inline: 0; }
-.landing.feedback #sent h2 { max-width: none; font: 300 40px/1.04 var(--font-display); }
+.feedback #sent h2 { font-size: 40px; line-height: 1; }
 .feedback #sent h2:focus { outline: none; }
 .feedback #sent > p { margin: var(--space-md) 0 0; color: var(--muted); font: 400 17px/1.5 var(--font); }
 .feedback blockquote { max-height: 14rem; margin: var(--space-lg) 0 0; padding: 0; overflow: auto; font: 400 22px/1.32 var(--font); white-space: pre-wrap; }
@@ -72,13 +68,13 @@ export type FeedbackView = { kind: "form"; values: FeedbackValues; refusal: Refu
 
 const TITLE = `Send feedback: ${APP_NAME}`;
 const DESCRIPTION = `Tell us what you wish ${APP_NAME} could do, what went wrong or what you loved. The person who makes it reads every note.`;
-const HEAD = safeHtml`<meta name="description" content="${escapeHtml(DESCRIPTION)}"><link rel="canonical" href="${escapeHtml(SHARE_ORIGIN)}/feedback">${previewTags(TITLE, DESCRIPTION)}${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}`;
+const HEAD = safeHtml`<meta name="description" content="${escapeHtml(DESCRIPTION)}"><link rel="canonical" href="${escapeHtml(SHARE_ORIGIN)}/feedback">${previewTags(TITLE, DESCRIPTION)}${BRICOLAGE_FONT_PRELOAD}${ALBERT_FONT_PRELOAD}<meta name="theme-color" content="#ffc81a">`;
 
 export function feedbackPage(view: FeedbackView, isHost: boolean, status = 200): Promise<Response> {
   return renderPage(
     <Layout title={TITLE} head={raw(HEAD)} css={FEEDBACK_CSS} bodyClass="landing feedback">
-      <header class="band">{raw(siteBar({ isHost }))}</header>
-      <main>
+      <header class="band on-yellow">{raw(siteBar({ isHost }))}</header>
+      <main class="on-white">
         <div class="intro column">
           <h1>Everyone’s listening</h1>
           <p>Tell us what’s missing, what broke or what you loved. The person who makes this reads every note.</p>
@@ -88,7 +84,7 @@ export function feedbackPage(view: FeedbackView, isHost: boolean, status = 200):
           {view.kind === "sent" ? <Sent note={view.note} /> : <NoteForm values={view.values} refusal={view.refusal} />}
         </div>
       </main>
-      {raw(siteFooter(demoPath("wedding")))}
+      {raw(siteFooter())}
       <script type="module" src={clientScriptUrl("feedback")}></script>
     </Layout>,
     status,

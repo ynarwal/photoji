@@ -2,7 +2,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 describe("robots.txt", () => {
-  it("allows only the public pages and the files they load, and disallows the rest", async () => {
+  it("allows only the public pages, the old ones that moved and the files they load, and disallows the rest", async () => {
     const res = await exports.default.fetch("https://example.com/robots.txt");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/plain");
@@ -13,6 +13,9 @@ describe("robots.txt", () => {
       "Allow: /demo$",
       "Allow: /privacy$",
       "Allow: /terms$",
+      "Allow: /pricing$",
+      "Allow: /organisers$",
+      "Allow: /feedback$",
       "Allow: /weddings$",
       "Allow: /birthdays$",
       "Allow: /races$",
@@ -20,9 +23,6 @@ describe("robots.txt", () => {
       "Allow: /trips$",
       "Allow: /work-events$",
       "Allow: /street-parties$",
-      "Allow: /pricing$",
-      "Allow: /organisers$",
-      "Allow: /feedback$",
       "Allow: /assets/",
       "Allow: /fonts/",
       "Allow: /icon.svg$",
