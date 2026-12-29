@@ -290,6 +290,15 @@ export type PhotoUploadersRow = {
   guest_id: string;
 };
 
+export type PhotographerBrandsRow = {
+  email: string;
+  name: string;
+  colour: string | null;
+  website: string | null;
+  logo: string | null;
+  card: string | null;
+};
+
 export type PhotosRow = {
   id: string;
   event_id: number;

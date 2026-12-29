@@ -1,4 +1,4 @@
-import { siteTheme } from "../../core/queries";
+import { siteTheme } from "../../core/event-look";
 import type { SiteTheme } from "../../core/theme";
 
 export async function saveKitLine(env: Env, eventId: number, line: string | null): Promise<void> {

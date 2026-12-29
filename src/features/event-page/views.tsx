@@ -9,7 +9,7 @@ import { TRY_OUT_PHOTOS } from "../../core/event-start";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
 import { Layout, SheetHeader, guestHead, guestIcon, guestTitle, type StyleDelivery } from "../../core/layout";
-import type { SiteTheme } from "../../core/theme";
+import type { EventLook } from "../../core/brand";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { PAGE_SIZE, type PageProps } from "./page";
@@ -86,9 +86,9 @@ function DigestOffer() {
 export const PAGE_SCRIPTS = ["guest", "viewer", "upload"].map(clientScriptUrl);
 
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
-export function EventShell({ event, siteTheme, css, styles = "linked", children }: { event: EventRow; siteTheme: SiteTheme | null; css: string; styles?: StyleDelivery; children?: Child }) {
+export function EventShell({ event, look, css, styles = "linked", children }: { event: EventRow; look: EventLook | null; css: string; styles?: StyleDelivery; children?: Child }) {
   return (
-    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" styles={styles} icon={guestIcon(siteTheme)} css={css} head={<>{raw(guestHead(event, siteTheme, styles))}{raw(PAGE_TRANSITION)}<script dangerouslySetInnerHTML={{ __html: FIRST_PHOTOS_SCRIPT }} /><KeepLinkKey />{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}</>}>
+    <Layout title={guestTitle(event, look)} bodyClass="event" styles={styles} icon={guestIcon(look)} css={css} head={<>{raw(guestHead(event, look, styles))}{raw(PAGE_TRANSITION)}<script dangerouslySetInnerHTML={{ __html: FIRST_PHOTOS_SCRIPT }} /><KeepLinkKey />{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}</>}>
       {children}
     </Layout>
   );
@@ -96,7 +96,7 @@ export function EventShell({ event, siteTheme, css, styles = "linked", children 
 
 export function EventDocument({ p, css, scripts }: { p: PageProps; css: string; scripts: string[] }) {
   return (
-    <EventShell event={p.event} siteTheme={null} css={css}>
+    <EventShell event={p.event} look={null} css={css}>
       <EventBody p={p} scripts={scripts} />
     </EventShell>
   );

@@ -1,4 +1,4 @@
-import { withSiteTheme } from "../../core/queries";
+import { withSiteTheme } from "../../core/event-look";
 import type { SiteTheme } from "../../core/theme";
 
 const EMAIL_INTERVAL_MS = 60 * 60 * 1000;

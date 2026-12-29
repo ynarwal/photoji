@@ -1,3 +1,4 @@
+import { OUR_COLOURS } from "../../core/brand";
 // The theme form's fields as a theme, read the same way by the page's live preview and by the save.
 import type { SiteFileField } from "../../core/site-setup";
 import { COLOUR_PATTERN, HEADER_SCRIM, RADII, paletteCss, parseTheme, type Corners, type Palette, type Theme, type ThemeParse } from "../../core/theme";
@@ -19,10 +20,7 @@ export const COLOUR_ROLES: readonly { role: keyof Palette; label: string }[] = [
 // A new company starts from the app's own colours, which pass every check.
 export const STARTING_THEME: Theme = {
   appName: "",
-  colours: {
-    light: { background: "#f8f8f8", text: "#1b1b1b", mutedText: "#585858", brand: "#1b1b1b", onBrand: "#f8f8f8" },
-    dark: { background: "#0f0f0f", text: "#e8e8e8", mutedText: "#b4b4b4", brand: "#e8e8e8", onBrand: "#0f0f0f" },
-  },
+  colours: OUR_COLOURS,
   corners: "soft",
   header: "filled",
   logo: null,

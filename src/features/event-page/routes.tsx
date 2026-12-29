@@ -4,9 +4,10 @@ import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature
 import { eventGate } from "../../core/access";
 import { earlyRead, type EarlyStart, type SeenEvent } from "../../core/early-reads";
 import { findEvent, type OpenEvent } from "../../core/queries";
-import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
+import { eventLook } from "../../core/brand";
+import { guestHead, guestIcon, guestTitle, lookLogo, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
 import { stylesheet } from "../../pages/stylesheet";
-import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, keepGuestName, reactionsOf } from "../../core/event";
+import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, isPaidFor, keepGuestName, reactionsOf } from "../../core/event";
 import { startStage, startWords } from "../../core/event-start";
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
@@ -18,7 +19,7 @@ import { directStorage } from "../photo-files";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { GridFragment } from "./grid-fragment";
-import { CompanyLogo } from "./header";
+import { BandLogo } from "./header";
 import { Tile } from "./tile";
 import { PAGE_SIZE, PAGE_SIZE_MAX, nextCursor, parseCursor, parseLimit, parseSort, parseTab, partsCss, type GridView, type PageProps, type Viewer } from "./page";
 import { gridPage, loadArrivedPhotos, loadJoinDetails, loadPage, recordOpen, recordUploadFailure } from "./queries";
@@ -53,7 +54,8 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
 async function namePrompt(request: Request, env: Env, event: OpenEvent, value = "", error = "", status = 200): Promise<Response> {
   const details = await loadJoinDetails(env, event, guestId(request, event.share_token) ?? "");
   const form = await componentHtml(<NameForm event={event} value={value} error={error} button="Join" autofocus showPrivacy />);
-  return joinScreen({ title: guestTitle(event, event.site_theme), head: guestHead(event, event.site_theme), icon: guestIcon(event.site_theme) }, "Your name shows next to the photos you add.", form, details, status);
+  const look = eventLook(event);
+  return joinScreen({ title: guestTitle(event, look), head: guestHead(event, look), icon: guestIcon(look) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
 async function gridFragment(env: Env, event: OpenEvent, isHost: boolean, viewer: Viewer, view: GridView, params: URLSearchParams): Promise<Response> {
@@ -87,12 +89,12 @@ type PageRequest = { event: OpenEvent; parts: EventPageParts[]; isHost: boolean;
 function eventPage(env: Env, request: PageRequest, styles: StyleDelivery): Promise<Response> {
   const { event, parts } = request;
   const css = partsCss(parts);
-  return streamPage((children) => <EventShell event={event} siteTheme={event.site_theme} css={css} styles={styles}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
+  return streamPage((children) => <EventShell event={event} look={eventLook(event)} css={css} styles={styles}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
 }
 
-function companyLogo(event: OpenEvent): Child {
-  const logo = event.site_theme?.theme.logo;
-  return logo ? <CompanyLogo shareToken={event.share_token} logo={logo} /> : null;
+function bandLogo(event: OpenEvent): Child {
+  const logo = lookLogo(eventLook(event), event.share_token);
+  return logo ? <BandLogo logo={logo} /> : null;
 }
 
 function partLoads(env: Env, event: SeenEvent, viewer: Viewer, isHost: boolean, parts: EventPageParts[]) {
@@ -140,13 +142,13 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     viewOnly: welcome?.just_me === 1 && !isHost,
     beforeStart: isHost || welcome?.just_me === 1 || stage === "started" ? null : { stage, words: startWords(event) },
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
-    offersNewEvent: !isHost && !isPreview && event.site_id === null,
+    offersNewEvent: !isHost && !isPreview && event.site_id === null && !isPaidFor(event.plan),
     offersDigest: true,
     offersHomeScreen: true,
     hasHiddenPhotos: !revealed && data.hasOthersPhotos,
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
-    logo: companyLogo(event),
+    logo: bandLogo(event),
     firstTab,
     tabsAfterMine: [...loadedTabs, ...parts.map((part) => part.tabAfterMine?.(event))],
     hasTabWithoutPhotos: firstTab !== undefined || loadedTabs.length > 0,
@@ -232,14 +234,15 @@ async function submitName(request: Request, env: Env, event: OpenEvent): Promise
   });
 }
 
-// A company event installs under its app's name and colours; the manifest has one colour, so it takes the dark ones.
+// An event installs under the name and colours of its company's app or its photographer; the manifest has one colour, so it takes the dark ones.
 function eventManifest(event: OpenEvent): Response {
   const path = `/e/${event.share_token}`;
   const page = { name: event.name, shortName: event.name, startUrl: path, scope: path };
-  const theme = event.site_theme?.theme;
-  if (theme) {
+  const look = eventLook(event);
+  if (look) {
+    const { theme } = look;
     const colours = { themeColour: themeBarColours(theme).dark, backgroundColour: theme.colours.dark.background };
-    return manifestResponse({ ...page, ...colours, name: guestTitle(event, event.site_theme), companyIcon: guestIcon(event.site_theme) });
+    return manifestResponse({ ...page, ...colours, name: guestTitle(event, look), companyIcon: guestIcon(look) });
   }
   return manifestResponse(page);
 }

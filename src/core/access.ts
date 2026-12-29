@@ -16,7 +16,8 @@ import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml, type
 import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
 import { SHOW_PASSWORD_BUTTON } from "./show-password";
-import { companyPreview, guestHead, guestIcon, guestTitle, themeStyle } from "./layout";
+import { eventLook } from "./brand";
+import { guestHead, guestIcon, guestTitle, lookPreviewTags, themeStyle } from "./layout";
 
 const PASSWORD_COOKIE = "event_access";
 const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
@@ -54,8 +55,8 @@ ${nextPage}
 <div class="password-field"><label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus${invalid}></label>${SHOW_PASSWORD_BUTTON}</div>
 ${alert}<button type="submit">Continue</button>
 </form>`;
-  const siteTheme = event.site_theme;
-  return joinScreen({ title: guestTitle(event, siteTheme), head: guestHead(event, siteTheme, "inline"), icon: guestIcon(siteTheme) }, "This event is password protected. Ask the host for it.", form, null, status);
+  const look = eventLook(event);
+  return joinScreen({ title: guestTitle(event, look), head: guestHead(event, look, "inline"), icon: guestIcon(look) }, "This event is password protected. Ask the host for it.", form, null, status);
 }
 
 async function submitPassword(request: Request, env: Env, ctx: Pick<ExecutionContext, "waitUntil">, token: string): Promise<Response> {
@@ -119,12 +120,12 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 
 // Named after the app, never the event, so the screen doesn't say which event the link is for.
 function inviteOnlyLook(event: InviteGateEvent): { title: string; head: SafeHtml; icon: string | null } {
-  const siteTheme = event.site_theme;
+  const look = eventLook(event);
   const description = "Add your photos to an event";
-  if (!siteTheme) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}`, icon: null };
-  const { theme } = siteTheme;
-  const preview = previewTags(theme.appName, description, companyPreview(event, siteTheme));
-  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(siteTheme)}`, icon: guestIcon(siteTheme) };
+  if (!look) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}`, icon: null };
+  const { appName } = look.theme;
+  const preview = lookPreviewTags(event, look, appName, description);
+  return { title: appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(look)}`, icon: guestIcon(look) };
 }
 
 // For an /e/ path no route answers: the invite or password refusal it would meet on a route, otherwise not found.

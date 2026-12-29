@@ -11,12 +11,13 @@ const LINK = 'href="/host/new"';
 const PERSONAL = "c1".repeat(16);
 const EMPTY = "c2".repeat(16);
 const COMPANY = "c3".repeat(16);
+const PAID = "c4".repeat(16);
 
-async function makeEvent(token: string, siteId: number | null, photos: number): Promise<number> {
+async function makeEvent(token: string, siteId: number | null, photos: number, plan = "free"): Promise<number> {
   const event = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES (?, 'Party', '2026-06-01', ?, ?, 'guests_50', ?) RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES (?, 'Party', '2026-06-01', ?, ?, ?, ?) RETURNING id",
   )
-    .bind(HOST, token, Date.now(), siteId)
+    .bind(HOST, token, Date.now(), plan, siteId)
     .first<{ id: number }>();
   for (let n = 0; n < photos; n++) {
     await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Ann', 'image/jpeg', ?)")
@@ -38,7 +39,8 @@ beforeAll(async () => {
   await env.DB.prepare("INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES (?, ?, 1)").bind(new URL(COMPANY_ORIGIN).hostname, site!.id).run();
   personalId = await makeEvent(PERSONAL, null, 1);
   await makeEvent(EMPTY, null, 0);
-  await makeEvent(COMPANY, site!.id, 1);
+  await makeEvent(COMPANY, site!.id, 1, "guests_50");
+  await makeEvent(PAID, null, 1, "guests_50");
 });
 
 it("lets a guest create an event from under the photos and from the Your name sheet, in a new tab", async () => {
@@ -111,4 +113,10 @@ it("shows no download card on the Share page, before the day or after it, and of
     expect(share, date).not.toContain("Email me a zip link");
     expect((await open(`/e/${PERSONAL}`, "session=link-session")).split("Email me a zip link"), date).toHaveLength(2);
   }
+});
+
+it("leaves a paid event's guests with the photographer, without our invitation or link", async () => {
+  const page = await open(`/e/${PAID}`);
+  expect(page).not.toContain('id="create-event"');
+  expect(page).not.toContain(LINK);
 });

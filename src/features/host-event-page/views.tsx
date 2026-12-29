@@ -239,7 +239,7 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
 }
 
 function PageContent({ event, page, counts, stats, hasPhotos, url, country, parts, spots }: HostEventProps) {
-  if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts).look} notes={parts.map((part) => part.guestPageNote?.(event))} />;
+  if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts).look} notes={parts.map((part) => [part.guestPageNote?.(event), part.guestPageLink?.(event)])} />;
   if (stats) return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
     const { settings, danger } = eventSettings(event, parts);

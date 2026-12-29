@@ -1,6 +1,6 @@
-import { singleLine } from "./lead";
+import { parseBusinessName } from "../../core/brand";
 
-export const BUSINESS_NAME_MAX = 60;
+export { BUSINESS_NAME_MAX } from "../../core/brand";
 
 export type Booking = { kind: "shown"; name: string } | { kind: "hidden"; name: string | null };
 
@@ -12,10 +12,9 @@ export function bookingOf({ booking_name, booking_shown }: { booking_name: strin
 export type BookingChoice = { kind: "show"; name: string } | { kind: "hide" };
 export type ParsedChoice = BookingChoice | { kind: "refused"; error: string };
 
-export function parseChoice(form: FormData): ParsedChoice {
+export function parseChoice(form: FormData, brandName: string | null = null): ParsedChoice {
   if (form.get("show") === "0") return { kind: "hide" };
-  const name = singleLine(form.get("booking_name"));
-  if (name === "") return { kind: "refused", error: "Type your business name first." };
-  if (name.length > BUSINESS_NAME_MAX) return { kind: "refused", error: `Your business name must be ${BUSINESS_NAME_MAX} characters or fewer.` };
-  return { kind: "show", name };
+  if (brandName !== null) return { kind: "show", name: brandName };
+  const name = parseBusinessName(form.get("booking_name"));
+  return name.ok ? { kind: "show", name: name.value } : { kind: "refused", error: name.error };
 }

@@ -1,4 +1,5 @@
-import { APP_NAME, escapeHtml } from "./html";
+import { APP_NAME, SHARE_ORIGIN, escapeHtml } from "./html";
+import { brandFileUrl, eventLook, lineColours, type Brand } from "./brand";
 import { RADII, type SiteTheme, type Theme } from "./theme";
 
 const THUMB_SIZE = 130;
@@ -14,8 +15,9 @@ const CARD_WIDTH = 600;
 const WIDE_RATIO = 1.2;
 const UPRIGHT_COVER_HEIGHT = 320;
 
-// A paid company event's emails wear its theme and go out under its app name.
-export type EmailCompany = { theme: Theme; logoUrl: string | null };
+// A paid company event's emails wear its theme and go out under its app name. The emails a photographer's guests get
+// wear the photographer's brand on our white card, and say they came through us.
+export type EmailCompany = { theme: Theme; logoUrl: string | null; photographer?: { sender: string; line: string | null } };
 
 export type PhotoSize = { width: number; height: number };
 export type EmailCover = { id: string; url: string; size: PhotoSize };
@@ -51,9 +53,21 @@ export function emailCompany(event: { site_theme: SiteTheme | null; site_origin:
   return { theme, logoUrl };
 }
 
-function companyLook({ appName, colours, corners }: Theme): Look {
-  const { background, text, mutedText, brand, onBrand } = colours.light;
-  return { page: background, card: background, ink: text, muted: mutedText, buttonFill: brand, buttonText: onBrand, buttonRadius: RADII[corners].button, sender: appName };
+function emailBrand(brand: Brand | null): EmailCompany | null {
+  const look = eventLook({ site_theme: null, brand });
+  if (!look || !brand) return null;
+  const logoUrl = brand.logo ? `${SHARE_ORIGIN}${brandFileUrl(brand.logo.file)}` : null;
+  return { theme: look.theme, logoUrl, photographer: { sender: `${brand.name} via ${APP_NAME}`, line: lineColours(look)?.light ?? null } };
+}
+
+export function guestEmailLook(event: { site_theme: SiteTheme | null; site_origin: string | null; brand: Brand | null }): EmailCompany | null {
+  return emailCompany(event) ?? emailBrand(event.brand);
+}
+
+function companyLook({ theme, photographer }: EmailCompany): Look {
+  const { background, text, mutedText, brand, onBrand } = theme.colours.light;
+  const card = photographer ? OUR_LOOK.card : background;
+  return { page: background, card, ink: text, muted: mutedText, buttonFill: brand, buttonText: onBrand, buttonRadius: RADII[theme.corners].button, sender: photographer?.sender ?? theme.appName };
 }
 
 function paragraph(text: string, look: Look): string {
@@ -111,12 +125,14 @@ function codeRow({ intro, digits }: NonNullable<EmailContent["code"]>, look: Loo
 
 // A filled header takes the brand colour, as on the company's pages, and so does an image one, without its image; a
 // ruled one sits on the background over a brand line.
-function companyBand({ theme, logoUrl }: EmailCompany, name: string): string {
-  const { background, text, brand, onBrand } = theme.colours.light;
+function companyBand(company: EmailCompany, name: string): string {
+  const { theme, logoUrl, photographer } = company;
+  const { text, brand, onBrand } = theme.colours.light;
   const isFilled = theme.header !== "rule";
-  const fill = isFilled ? brand : background;
+  const fill = isFilled ? brand : companyLook(company).card;
   const ink = isFilled ? onBrand : text;
-  const rule = isFilled ? "" : `border-bottom:4px solid ${brand};`;
+  const line = photographer ? photographer.line : brand;
+  const rule = isFilled || line === null ? "" : `border-bottom:4px solid ${line};`;
   const appName = escapeHtml(theme.appName);
   const mark = logoUrl
     ? `<img src="${escapeHtml(logoUrl)}" height="${LOGO_HEIGHT}" alt="${appName}" style="display:block;height:${LOGO_HEIGHT}px;width:auto;max-width:240px;margin:0 0 12px 0;border:0;">`
@@ -126,7 +142,7 @@ function companyBand({ theme, logoUrl }: EmailCompany, name: string): string {
 
 export function emailHtml(content: EmailContent): string {
   const { company } = content;
-  const look = company ? companyLook(company.theme) : OUR_LOOK;
+  const look = company ? companyLook(company) : OUR_LOOK;
   const name = escapeHtml(content.eventName ?? look.sender);
   const heading = content.eventName === undefined ? emailWordmark() : name;
   const band = company ? companyBand(company, name) : headingRow(heading);
@@ -165,7 +181,7 @@ export function fromName(appName: string): string {
 }
 
 export function emailBody(content: EmailContent): { text: string; html: string; from: string } {
-  const from = content.company ? fromName(content.company.theme.appName) : FROM_ADDRESS;
+  const from = content.company ? fromName(companyLook(content.company).sender) : FROM_ADDRESS;
   return { text: emailText(content), html: emailHtml(content), from };
 }
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

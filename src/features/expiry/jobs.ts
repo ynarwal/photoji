@@ -1,4 +1,4 @@
-import { emailBody, emailCompany, sendEmail } from "../../core/email";
+import { emailBody, emailCompany, guestEmailLook, sendEmail } from "../../core/email";
 import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
 import { canExtend } from "../../core/event";
@@ -132,7 +132,7 @@ async function sendDigest(env: Env, sub: Subscriber, now: number): Promise<boole
     ...emailBody({
       preheader: `${photoCount(n)} ${verb} added to ${sub.name}`,
       eventName: sub.name,
-      company: emailCompany(sub),
+      company: guestEmailLook(sub),
       cover,
       paragraphs: [`${photoCount(n)} ${verb} added to "${sub.name}".`],
       thumbUrls,
@@ -159,7 +159,6 @@ async function sendRecap(env: Env, sub: RecapSubscriber, now: number): Promise<b
   if (starred.length === 0) return false;
   const link = `${originFor(sub)}/e/${sub.share_token}`;
   const unsubscribe = `${originFor(sub)}/unsubscribe/${sub.token}`;
-  const company = emailCompany(sub);
   const cover = await findEmailCover(env, sub.event_id, now);
   const ownEvent = { intro: "Want photos from your own event?", label: "Make your own event", url: `${SHARE_ORIGIN}/host/new` };
   const thumbUrls = sub.protected ? [] : starred.filter((p) => p.id !== cover?.id).map((p) => `${link}/photos/${p.id}/thumb`);
@@ -169,12 +168,12 @@ async function sendRecap(env: Env, sub: RecapSubscriber, now: number): Promise<b
     ...emailBody({
       preheader: `The host picked the best photos from ${sub.name}`,
       eventName: sub.name,
-      company,
+      company: guestEmailLook(sub),
       cover,
       paragraphs: [`The host picked the highlights from "${sub.name}".`],
       thumbUrls,
       button: { label: "See the event", url: link },
-      secondary: company ? null : ownEvent,
+      secondary: sub.site_theme ? null : ownEvent,
       unsubscribeUrl: unsubscribe,
     }),
     headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },

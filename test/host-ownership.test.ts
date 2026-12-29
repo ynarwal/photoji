@@ -73,6 +73,7 @@ describe("host ownership", () => {
       booking_shown: 0,
       signed_in_email: "host@example.com",
       site_theme: null,
+      brand: null,
     };
     // @ts-expect-error A plain object is not an OwnedEvent.
     const forgedEvent: OwnedEvent = plainEvent;

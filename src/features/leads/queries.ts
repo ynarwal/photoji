@@ -1,5 +1,5 @@
 import { DAY_MS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME } from "../../core/event";
-import { withSiteTheme } from "../../core/queries";
+import { withSiteTheme } from "../../core/event-look";
 import type { SiteTheme } from "../../core/theme";
 import type { BookingChoice } from "./booking";
 import { contactText, type Contact, type Lead, type NewLead } from "./lead";

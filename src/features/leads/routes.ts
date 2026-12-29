@@ -37,7 +37,7 @@ async function receiveLead(request: Request, env: Env, ctx: Pick<ExecutionContex
 }
 
 async function setBooking(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const choice = parseChoice(await sentForm(request));
+  const choice = parseChoice(await sentForm(request), event.brand?.name);
   if (choice.kind === "refused") return badRequest(choice.error);
   await saveBooking(env, event.id, choice);
   return backToHostPage(request, event.id);

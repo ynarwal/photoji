@@ -1,8 +1,10 @@
 import { clientScriptUrl } from "../../core/client-scripts";
+import type { Website } from "../../core/brand";
 import { GUEST_NAME_MAX } from "../../core/event";
 import type { OwnedEvent } from "../../core/host-session";
 import { formatCount, formatEventDate } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
+import { brandPagePath } from "../../core/host-pages";
 import type { Setting } from "../../core/setting";
 import { MAIL_ICON } from "../../icons";
 import { expiryDate } from "../expiry";
@@ -15,6 +17,7 @@ export const LEADS_CSS = `
 #book { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) max(var(--space-md), calc((100% - var(--photos)) / 2)) var(--space-sm); }
 #book > p { min-width: 0; margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 #book > p strong { display: block; color: var(--fg); font: 600 15px/1.3 var(--font); overflow-wrap: anywhere; }
+#book .website { max-width: 100%; min-height: 44px; color: var(--fg); font: 400 15px/1.3 var(--font); overflow-wrap: anywhere; text-underline-offset: 3px; }
 #book-open { flex: none; min-height: 44px; margin: 0; padding: 0 18px; font: 600 15px/1 var(--font); }
 #book-form label { display: block; margin: var(--space-md) 0 0; }
 #book-form :is(input, textarea) { display: block; box-sizing: border-box; width: 100%; margin-top: var(--space-sm); }
@@ -39,18 +42,36 @@ export const LEADS_CSS = `
 #leads .unsent { margin: var(--space-xs) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 `;
 
-export function BookStrip({ token, name }: { token: string; name: string }) {
+type PhotographerStripProps = { token: string; name: string; website: Website | null; takesBookings: boolean };
+
+export function PhotographerStrip({ token, name, website, takesBookings }: PhotographerStripProps) {
   return (
     <div id="book">
       <p>
         <strong>{name}</strong> Your photographer
+        {website === null ? null : (
+          <>
+            <br />
+            <a class="website" href={website.href} target="_blank" rel="noopener noreferrer nofollow">
+              {website.host}
+            </a>
+          </>
+        )}
       </p>
+      {takesBookings ? <BookButton token={token} name={name} /> : null}
+    </div>
+  );
+}
+
+function BookButton({ token, name }: { token: string; name: string }) {
+  return (
+    <>
       <button type="button" id="book-open" class="secondary" aria-haspopup="dialog" aria-label={`Book ${name}`}>
         Book
       </button>
       <BookSheet token={token} name={name} />
       <script type="module" src={clientScriptUrl("book")} />
-    </div>
+    </>
   );
 }
 
@@ -113,19 +134,29 @@ export function BookingSheet({ event, booking }: { event: OwnedEvent; booking: B
       </SheetHeader>
       <p class="note">Guests see your business name above the photos with a Book button. They leave a name, an email address or phone number, and a message.</p>
       <form method="post" action={`/host/events/${event.id}/booking`} class="booking">
-        <label>
-          Business name <input type="text" name="booking_name" value={suggestedName} maxlength={BUSINESS_NAME_MAX} required autocomplete="off" autocapitalize="words" enterkeyhint="done" />
-        </label>
-        <button type="submit" name="show" value="1">
-          {isShown ? "Save name" : "Show the button"}
-        </button>
+        {event.brand ? (
+          <p class="note">
+            Guests see the name {event.brand.name}.
+            <br />
+            <a href={brandPagePath(event.id)}>Change it in your brand</a>
+          </p>
+        ) : (
+          <label>
+            Business name <input type="text" name="booking_name" value={suggestedName} maxlength={BUSINESS_NAME_MAX} required autocomplete="off" autocapitalize="words" enterkeyhint="done" />
+          </label>
+        )}
+        {isShown && event.brand ? null : (
+          <button type="submit" name="show" value="1">
+            {isShown ? "Save name" : "Show the button"}
+          </button>
+        )}
         {isShown ? (
           <button type="submit" name="show" value="0" class="secondary" formnovalidate>
             Hide the button
           </button>
         ) : null}
       </form>
-      <p class="note">We email you each request. They’re also listed on this event’s Share page until the event is deleted on {formatEventDate(expiryDate(event))}. Your next event starts with the same name and choice.</p>
+      <p class="note">We email you each request. They’re also listed on this event’s Share page until the event is deleted on {formatEventDate(expiryDate(event))}. {event.brand ? "Your next event starts with the same choice." : "Your next event starts with the same name and choice."}</p>
     </dialog>
   );
 }

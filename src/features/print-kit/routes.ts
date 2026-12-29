@@ -4,6 +4,7 @@ import { badRequest, qrSvg } from "../../core/html";
 import { originFor } from "../../core/site";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
+import { eventLook } from "../../core/brand";
 import { hasPaidFeatures } from "../../core/event";
 import type { SiteTheme } from "../../core/theme";
 import { attachmentHeader, slug } from "../../core/photos";
@@ -37,8 +38,8 @@ async function cardsPage(request: Request, env: Env, event: OwnedEvent): Promise
   const askedPaper = params.get("paper");
   const layout: CardLayout = isCardLayout(askedLayout) ? askedLayout : "a6";
   const paper: Paper = isPaper(askedPaper) ? askedPaper : "a4";
-  const siteTheme = await paidCompanyTheme(env, event);
-  return renderPage(CardsPage({ event, siteTheme, layout, paper }));
+  const look = eventLook({ site_theme: await paidCompanyTheme(env, event), brand: event.brand });
+  return renderPage(CardsPage({ event, look, layout, paper }));
 }
 
 function qrFile(event: OwnedEvent): Response {
