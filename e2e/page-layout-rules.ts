@@ -64,6 +64,7 @@ export const HOST_SCREENS: Screen[] = [
   { name: "the host's first visit", route: "GET /host", path: () => "/host", as: "host", shows: "#empty-title" },
   { name: "the new event form", route: "GET /host/new", path: () => "/host/new", as: "host", shows: "form.card input[name=name]" },
   { name: "the host's packs", route: "GET /host/packs", path: () => "/host/packs", as: "host", shows: "#pack-title" },
+  { name: "the photographer's brand", route: "GET /host/brand", path: () => "/host/brand", as: "host", shows: "#brand-form" },
   { name: "the admin's companies", route: "GET /admin", path: () => "/admin", as: "admin", shows: "form.card input[name=hostname]" },
   { name: "the admin's page of a company", route: ADMIN_COMPANY, path: ({ id }) => `/admin/sites/${id}`, as: "admin", shows: "#look .mock" },
 ];
@@ -105,6 +106,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
       "GET /assets/:file{styles\\.[0-9a-f]+\\.css}",
       "GET /assets/:file{marketing\\.[0-9a-f]+\\.css}",
       "GET /theme/:file{[a-z0-9_.-]+}",
+      "GET /brand-logos/:file{[a-z0-9_.-]+}",
       `${EVENT}/theme/:file{[a-z0-9_.-]+}`,
       ...["icons", "previews", "headers", "fonts"].map((kind) => `GET /site-${kind}/:site{[0-9]+}/:file{[a-z0-9_.-]+}`),
       `${HOST_EVENT}/qr.svg`,
