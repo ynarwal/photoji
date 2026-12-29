@@ -69,7 +69,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 ## src/drawn/
 
 - `src/drawn/people.ts`: the people in our drawings, in greys, and the one who is found.
-- `src/drawn/crowd.ts`: the crowd on the home page and in link previews, and where she stands in it.
+- `src/drawn/crowd.ts`: the crowd on our own pages and in link previews, where she stands in it, and where anyone else does.
 - `src/drawn/contact-sheet.ts`: the 40 frames of the contact sheet, and which nine she is in.
 - `src/drawn/selfie.ts`: her selfie, on the home page's middle phone.
 - `src/drawn/loop.ts`: the hand-drawn loop around someone who was found.
@@ -144,8 +144,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/sample-grid.ts`: which sample photos a tab, a filter and a sort show, in order, with their counts.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page, with a way back, a button to create an event and the settings for `sample.ts`.
 - `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and an office party: names, guests and photos.
-- `src/features/demo/client/event-fan.ts`: uses a card of the fan on a tap, counts what is left and follows the pack picker beside it.
-- `src/features/demo/client/_event-fan.ts`: how many cards fit in the fan, and what a card says about its use.
 - `src/features/demo/sample-photos.tsx`: turns a sample photo's drawing into a picture of the right shape.
 - `src/features/demo/drawings/brush.tsx`: the shapes every drawing is made from: backgrounds, lights, bunting, flowers and drawn letters.
 - `src/features/demo/drawings/people.tsx`: the people, party hats and plates in the drawings.
@@ -510,13 +508,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/nearby-scripts.tsx`: the script that loads a section's own script when it comes near the screen, and hides its controls when it can't.
 - `src/pages/table-sign.ts`: the sign with an event's name and QR code, and its styles.
 - `src/pages/price-plans.ts`: the free and paid plans side by side, with the Studio plan while it is on sale, on the home page and `/pricing`.
-- `src/pages/studio-copy.ts`: what the home page and `/pricing` say about the Studio plan while it is on sale.
-- `src/pages/organisers.tsx`: the `/organisers` page: event packs, the company version and what an event day looks like.
+- `src/pages/studio-copy.ts`: what the home page, `/pricing` and `/organisers` say about the Studio plan while it is on sale.
+- `src/pages/organisers.tsx`: the `/organisers` page, for people who hire photographers: who does what, privacy, their own name on it, and event packs or the Studio plan.
+- `src/pages/found-crowd.tsx`: that page's picture: one crowd, and five phones that have each found a different person in it.
 - `src/pages/organisers-copy.ts`: that page's words, title and description.
 - `src/pages/organisers-styles.ts`: that page's styles.
-- `src/pages/company-demo.tsx`: three made-up companies' looks to try, and the phone that wears the chosen one.
-- `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the organisers page.
-- `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
+- `src/pages/company-demo.tsx`: three made-up organisers' names and colours to try, and the phone that wears the chosen one.
 - `src/pages/landing-copy.ts`: the home page's words, title and description.
 - `src/pages/pricing.ts`: the `/pricing` page: the free and paid plans with the price in the visitor's currency, what's included, packs or the Studio plan, and the pricing questions.
 - `src/pages/pricing-copy.ts`: the `/pricing` page's words.

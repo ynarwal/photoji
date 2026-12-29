@@ -63,8 +63,6 @@ These still wear the old look, and are restyled next:
 
 The old look is thin Alumni Sans headings, grey surfaces, gold for adding photos and 3px corners. Until a page is restyled, a small change to it follows the code around it rather than mixing the two. The old look's own description is in this file's history, up to commit `46302d4`. A change that restyles a page moves it out of this list, and the last one takes Alumni Sans and the gold tokens with it.
 
-`/organisers` has the new look but its old words, which still sell photos added by guests. The owner decides what that page should sell.
-
 ## Where to change it
 
 A new look should touch few places, so each decision is written once:
@@ -127,6 +125,8 @@ The loop means **found you**. It is one uneven stroke, as if drawn with a marker
 The crowd, the contact sheet and the selfie are SVG drawn by our code, in greys, with the same person in all three. No picture of a real person is used, and none looks like it claims to be a customer's photo. `src/drawn/files.ts` serves each at an address that changes when the drawing does. They load after the text (`loading="lazy"`, on the first screen too), so the headline never waits for them, and they need no script.
 
 On the contact sheet the frames without her are dimmed, and hers are bright and circled. The headline's numbers are an example, and the page says so under the sheet.
+
+`/organisers` shows the same crowd once, dimmed, with five phones held up to it. Each phone is a window on the crowd at full strength, with a loop round a different person, because an organiser answers for all of them (`src/pages/found-crowd.tsx`). Its privacy section is a list of the questions people ask an organiser, in quotes, each with its answer.
 
 ## Wordmark and icon
 
