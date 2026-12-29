@@ -88,6 +88,7 @@ export type EventsRow = {
   booking_name: string | null;
   booking_shown: number;
   face_key_id: string | null;
+  counted_last_day: number | null;
 };
 
 export type FaceOptinsRow = {

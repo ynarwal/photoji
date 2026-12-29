@@ -42,7 +42,7 @@ describe("when an event expires after a full refund", () => {
   const FAR = Date.parse("2030-01-01");
   type Refunded = { created?: number; date: string; endDate?: string; expires: number | null };
   const refundedExpiry = ({ created = CREATED, date, endDate, expires }: Refunded) =>
-    env.DB.prepare(`SELECT ${freeAgainExpirySql("?")} AS expiry FROM (SELECT ? AS created_at, ? AS event_date, ? AS end_date, ? AS expires_at)`)
+    env.DB.prepare(`SELECT ${freeAgainExpirySql("?")} AS expiry FROM (SELECT ? AS created_at, ? AS event_date, ? AS end_date, ? AS expires_at, NULL AS counted_last_day)`)
       .bind(REFUNDED, created, date, endDate ?? null, expires)
       .first<number>("expiry");
 

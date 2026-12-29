@@ -2,7 +2,7 @@ import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
 import { takeEarlyFile } from "../../core/early-files/queries";
 import { eventHost } from "../../core/host-session";
-import { IS_PHOTO_SQL } from "../../core/photos";
+import { IS_PHOTO_SQL, roomTakenSql } from "../../core/photos";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
@@ -121,10 +121,6 @@ function uploaderStatement(env: Env, photoId: string, eventId: number, guestId: 
 
 export function findCopy(env: Env, eventId: number, contentHash: string | null): Promise<PhotoCopy | null> {
   return copyStatement(env, eventId, contentHash).first<PhotoCopy>();
-}
-
-export function roomTakenSql(eventId: string, since: string): string {
-  return `((SELECT COUNT(*) FROM photos WHERE event_id = ${eventId} AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ${eventId} AND created_at > ${since} AND room_freed_at IS NULL))`;
 }
 
 export async function roomTaken(env: Env, eventId: number, since: number): Promise<number> {

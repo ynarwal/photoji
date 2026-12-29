@@ -28,7 +28,7 @@ const IS_DATE_COUNTED_SQL = "event_date <= date(created_at / 1000, 'unixepoch', 
 // The soonest the nightly job lets an event expire because of its date, for events made before their date counted.
 export const KEPT_FOR_DATE_SQL = `(CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', event_date) * 1000 + ${KEPT_AFTER_DATE_DAYS * DAY_MS} ELSE 0 END)`;
 
-const LAST_DAY_SQL = `(CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', COALESCE(end_date, event_date)) * 1000 ELSE 0 END)`;
+export const LAST_DAY_SQL = `COALESCE(counted_last_day, CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', COALESCE(end_date, event_date)) * 1000 ELSE 0 END)`;
 
 // Events made before pricing were never paid for, so a new date keeps them as long as a free event.
 const UNPAID_PLANS: readonly Plan[] = ["free", "before_pricing"];

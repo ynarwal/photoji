@@ -1,6 +1,7 @@
 import type { PendingUploadsRow } from "../../../core/db-rows.generated";
+import { roomTakenSql } from "../../../core/photos";
 import { OPENING_BYTES } from "../image-bytes";
-import { checkStatements, photoKeys, readChecks, roomTakenSql, type Room, type UploadChecks } from "../queries";
+import { checkStatements, photoKeys, readChecks, type Room, type UploadChecks } from "../queries";
 
 type ClipColumn = "duration_ms" | "declared_clip_bytes" | "original_upload_id" | "clip_upload_id";
 export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes" | "room_freed_at" | "latitude" | "longitude" | ClipColumn>;

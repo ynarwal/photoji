@@ -38,6 +38,10 @@ export function areDatesFixed({ photos_so_far }: { photos_so_far: number }): boo
   return photos_so_far > MOVABLE_PHOTOS;
 }
 
+export function isExpiryHeld({ photos_so_far }: { photos_so_far: number }): boolean {
+  return photos_so_far > TRY_OUT_PHOTOS;
+}
+
 type Dated = Pick<EventRow, "event_date" | "end_date">;
 
 export function startWords(event: Dated, now = Date.now()): string {
