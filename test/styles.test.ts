@@ -375,8 +375,7 @@ it("puts the information pages under our yellow band, or under a company's name 
     const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
     expect(page, path).toContain(".info .band { margin: 0; padding: 0; }");
     expect(page, path).toContain(".info .band > .wordmark { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--pad) 0; border-bottom: 1px solid var(--hairline); }");
-    expect(page, path).toContain(".info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 300 40px/1.04 var(--font-display); letter-spacing: normal;");
-    expect(page, path).toContain("@media (max-width: 599px) { .info .band h1 { font-size: 34px; } }");
+    expect(page, path).toContain(".info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 700 clamp(36px, 6vw, 52px)/1 var(--font-head); letter-spacing: -0.036em; text-wrap: balance; }");
     expect(page, path).toContain(".info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em;");
     expect(page, path).toContain(".info main p, .info main li { max-width: 40rem; line-height: 1.6;");
     expect(page, path).toContain(".info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.5; }");
@@ -392,7 +391,7 @@ it("uses the full text colour for muted text and stronger lines when more contra
   expect(page).toContain("--line-dark: #989898;");
 });
 
-it("sets the light table tokens: neutral grounds, gold, live teal and motion that shortens for reduced motion", async () => {
+it("sets the light table tokens: neutral grounds, our yellow with no gold beside it, live teal and motion that shortens for reduced motion", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
   const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
@@ -405,7 +404,9 @@ it("sets the light table tokens: neutral grounds, gold, live teal and motion tha
   expect(resolve(dark, "switch-on")).toBe("#0fb6ac");
   expect(resolve(light, "switch-key")).toBe("#ffffff");
   expect(contrast(resolve(dark, "switch-key"), resolve(dark, "surface-2")), "the key of a switch that is off, in dark mode").toBeGreaterThanOrEqual(3);
-  expect(resolve(dark, "flash-yellow")).toBe("#ffba00");
+  expect(resolve(dark, "yellow")).toBe("#ffc81a");
+  expect(resolve(dark, "on-yellow")).toBe("#141310");
+  expect(page).not.toMatch(/--(on-)?gold|--flash-yellow/);
   expect(resolve(light, "danger-text")).toBe("#b23b1d");
   expect(page).toContain("--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);");
   expect(page).toContain("--shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.12), 0 -20px 60px -20px rgba(0, 0, 0, 0.8);");
@@ -430,13 +431,13 @@ it("colours danger text with the theme-following danger colour", () => {
   expect(host).toContain(".welcome-form .char-count.near-limit { color: var(--danger-text); }");
 });
 
-it("draws the tabs as quiet labels, with the selected one filled with ink for guests and a raised key for hosts", () => {
+it("draws the tabs as quiet labels, with the selected one filled with ink for guests and hosts", () => {
   expect(SHARED_CSS).toContain(
     "body.event .tab, body.host .tabs a { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; }",
   );
   expect(SHARED_CSS).toContain("body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
   expect(SHARED_CSS).toContain(
-    'body.event .tab[aria-pressed="true"] { background: var(--fg); color: var(--bg); }\nbody.host .tabs a[aria-current] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }',
+    'body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current]::before { background: var(--fg); color: var(--bg); }\nbody.host .tabs a[aria-current] { position: relative; isolation: isolate; color: var(--bg); }\nbody.host .tabs a[aria-current]::before { content: ""; position: absolute; z-index: -1; inset: 4px 0; border-radius: inherit; }',
   );
 });
 

@@ -4,9 +4,9 @@ import { INVITATION_CSS } from "../src/features/event-page/invitation";
 import { emailPage } from "../src/features/invites/views";
 import { TOKENS_CSS } from "../src/pages/tokens";
 
-it("rounds a guest's buttons, inputs and sheets, and leaves the photographer's pages as they were", () => {
-  expect(TOKENS_CSS).toContain(":root:where(:has(> body.event)) { --radius-button: 999px; --radius-control: 16px; --radius-sheet: 28px; }");
-  expect(TOKENS_CSS).toContain("--radius-button: 3px;");
+it("rounds the buttons, inputs and sheets of a guest's and a photographer's pages alike", () => {
+  expect(TOKENS_CSS).toContain("--radius-button: 999px; --radius-control: 16px; --radius-sheet: 28px; --radius-mark: 4px;");
+  for (const radius of ["button", "control", "sheet", "mark"]) expect(TOKENS_CSS.split(`--radius-${radius}:`), radius).toHaveLength(2);
 });
 
 it("sets the invitation after the photos in the heading font", () => {

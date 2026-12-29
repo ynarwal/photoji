@@ -4,11 +4,10 @@ import { emailHtml } from "../src/core/email";
 
 const ORIGIN = "https://example.com";
 
-it("titles the information pages in thin Alumni Sans, 40px and 34px on phones", async () => {
+it("titles the information pages in Bricolage, 36 to 52px by the width of the screen", async () => {
   for (const path of ["/privacy", "/terms"]) {
     const page = await (await exports.default.fetch(`${ORIGIN}${path}`)).text();
-    expect(page, path).toContain("font: 300 40px/1.04 var(--font-display);");
-    expect(page, path).toContain("@media (max-width: 599px) { .info .band h1 { font-size: 34px; } }");
+    expect(page, path).toContain("font: 700 clamp(36px, 6vw, 52px)/1 var(--font-head); letter-spacing: -0.036em; text-wrap: balance; }");
     expect(page, path).toContain(".info .updated + p { font-size: 17px; line-height: 1.5; }");
   }
 });

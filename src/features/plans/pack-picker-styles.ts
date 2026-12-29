@@ -6,7 +6,7 @@ const CHOICES_CSS = `
 .picker fieldset { min-width: 0; margin: var(--space-lg) 0 0; padding: 0; border: 0; }
 .picker legend, .count-slider label { margin: 0; padding: 0; color: var(--fg); font: 600 15px/1.4 var(--font); }
 .picker .choices { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
-.picker .choices label { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0; padding: 0 2px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); color: var(--fg); font: 300 28px/1 var(--font-display); white-space: nowrap; cursor: pointer; }
+.picker .choices label { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0; padding: 0 2px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); color: var(--fg); font: 700 22px/1 var(--font-head); letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; }
 .picker .choices input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .picker .choices label:has(:checked) { border-color: transparent; background: var(--fg); color: var(--bg); }
 .picker .choices label:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -22,7 +22,7 @@ export const PACK_PICKER_CSS = `${CHOICES_CSS}.picker .counts .choices { gap: 6p
 .stepper { display: flex; align-items: center; gap: var(--space-xs); }
 .stepper button { width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid var(--hairline-strong); border-radius: 50%; background: transparent; color: var(--fg); font: 400 24px/1 var(--font); touch-action: manipulation; }
 .stepper button[aria-disabled="true"] { opacity: 0.38; cursor: default; }
-.stepper output { min-width: 64px; color: var(--fg); font: 300 44px/1 var(--font-display); text-align: center; }
+.stepper output { min-width: 64px; color: var(--fg); font: 700 38px/1 var(--font-head); letter-spacing: -0.03em; text-align: center; }
 .count-slider input[type="range"] { grid-column: 1 / -1; appearance: none; -webkit-appearance: none; width: 100%; max-width: none; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: linear-gradient(var(--fg) 0 0) 0 50% / var(--done, 18%) 4px no-repeat, linear-gradient(var(--hairline-strong) 0 0) 0 50% / 100% 4px no-repeat; box-shadow: none; cursor: pointer; touch-action: pan-y; }
 .count-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border: 3px solid var(--raised); border-radius: 50%; background: var(--fg); box-shadow: var(--shadow-key); }
 .count-slider input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid var(--raised); border-radius: 50%; background: var(--fg); box-shadow: var(--shadow-key); }
@@ -36,7 +36,7 @@ export const PACK_PICKER_CSS = `${CHOICES_CSS}.picker .counts .choices { gap: 6p
 ${pickedCount} { display: revert; }
 .picker .quotes { min-height: 92px; margin: var(--space-lg) 0 var(--space-md); }
 .picker .quote { margin: 0; }
-.picker .quote b { display: block; margin: 0 0 var(--space-xs); color: var(--fg); font: 500 40px/1.1 var(--mono); font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.picker .quote b { display: block; margin: 0 0 var(--space-xs); color: var(--fg); font: 700 44px/1 var(--font-head); letter-spacing: -0.036em; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .picker .settled-quote { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 @media (prefers-reduced-motion: no-preference) { .picker .quote b { animation: quote-lands var(--dur-fast) var(--ease); } }
 @keyframes quote-lands { from { transform: translateY(6px); } }

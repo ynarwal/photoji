@@ -213,7 +213,7 @@ describe("stat tiles", () => {
     expect(html).toContain(".tile-label { color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }");
     expect(html).toContain(".tile-hint { color: var(--faint); font: 400 12px/1.45 var(--font); text-wrap: pretty; }");
     expect(html).toContain("#stats svg.hours { color: var(--dim); }");
-    expect(html).toContain(".hours .fill.now { fill: var(--live); }");
+    expect(html).toContain(".hours .fill.now { fill: var(--fg); }");
     expect(html).toContain("#stats ol.top .count { color: var(--muted); font: 500 13px/1.6 var(--mono);");
     expect(html).toContain('<li><bdi>Ann</bdi> · <span class="count">2 photos</span></li>');
     expect(html).toContain("Tap or hover a bar to see its count.");

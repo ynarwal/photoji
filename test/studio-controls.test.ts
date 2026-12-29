@@ -9,13 +9,13 @@ function ruleFor(selector: string): string {
   return match[2]!;
 }
 
-it("makes buttons 44px rectangles with 3px corners in Albert Sans 600", () => {
+it("makes buttons 44px pills in Albert Sans 600", () => {
   const base = ruleFor("button");
   expect(base).toContain("min-height: 44px;");
   expect(base).toContain("border-radius: var(--radius-button);");
   expect(base).toContain("font-size: 15px; font-weight: 600;");
   expect(base).toContain("padding: 0 18px;");
-  expect(STYLESHEET_CSS).toContain("--radius-button: 3px; --radius-control: 8px;");
+  expect(STYLESHEET_CSS).toContain("--radius-button: 999px; --radius-control: 16px;");
 });
 
 it("gives secondary buttons a raised Surface 1 key and danger buttons a 12% danger tint", () => {
@@ -24,8 +24,8 @@ it("gives secondary buttons a raised Surface 1 key and danger buttons a 12% dang
   expect(ruleFor('button:disabled:not([aria-busy="true"])')).toContain("opacity: 0.38;");
 });
 
-it("keeps the host's Open event link readable on the Ink fill in both themes", () => {
-  expect(ruleFor("body.host a.pill")).toBe(" color: var(--accent-fg); ");
+it("draws a photographer's quiet buttons flat, with a stronger line", () => {
+  expect(ruleFor("body.host :is(button.secondary, button.copy, button.share)")).toBe(" color: var(--fg); border-color: var(--hairline-strong); box-shadow: none; ");
 });
 
 it("rings focused text fields with ink at 10% on a Surface 1 fill", () => {
@@ -51,7 +51,7 @@ it("leaves a focused switch or radio in a sheet its own colour", () => {
   expect(sheetFocus).toEqual(['dialog.sheet input:where(:not([type="checkbox"], [type="radio"])):focus']);
 });
 
-it("gives bottom sheets 20px top corners, the sheet shadow and the sheet glide", () => {
+it("gives bottom sheets 28px top corners, the sheet shadow and the sheet glide", () => {
   const sheet = ruleFor("dialog.sheet");
   expect(sheet).toContain("border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;");
   expect(sheet).toContain("background: var(--raised);");

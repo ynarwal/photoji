@@ -6,12 +6,11 @@ section.event { border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .switch-row.saving::before { animation-duration: 2s; } }
 .settings-group .setting-row:active { background: var(--line); }
 body.host section.event { border-top: 0; }
-body.host a.pill { color: var(--accent-fg); }
 `;
 
 // For the sheets the settings open, on the host's pages and in Edit event. `:where` keeps them off the rest of the event page without adding weight.
 export const SETTING_SHEET_CSS = `
-:where(body.host, #edit-event) .paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 0; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }
+:where(body.host, #edit-event) .paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--yellow); color: var(--on-yellow); font: 600 12px/1 var(--font); }
 :where(body.host, #edit-event) .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
 :where(body.host, #edit-event) dialog.sheet .switch-row { min-height: 44px; margin: 0; font: 600 15px/1.4 var(--font); }
 :where(body.host, #edit-event) dialog.sheet form + form, :where(body.host, #edit-event) dialog.sheet form + .cancel, :where(body.host, #edit-event) dialog.sheet .hint + form { margin-top: var(--space-md); }
@@ -21,7 +20,7 @@ export const SETTING_SHEET_CSS = `
 :where(body.host, #edit-event) .cover-row { display: flex; align-items: center; gap: 12px; margin: var(--space-md) 0 var(--space-sm); font: 600 15px/1.4 var(--font); }
 :where(body.host, #edit-event) .cover-row > span:not(.cover-preview) { flex: 1; }
 :where(body.host, #edit-event) dialog.sheet .cover-row button { width: auto; min-height: 44px; margin: 0; font-size: 14px; }
-:where(body.host, #edit-event) .cover-preview { flex: none; width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; background: var(--line); }
+:where(body.host, #edit-event) .cover-preview { flex: none; width: 56px; height: 56px; border-radius: var(--radius-mark); object-fit: cover; background: var(--line); }
 :where(body.host, #edit-event) #cover-sheet .cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; max-height: 55vh; overflow-y: auto; margin-top: var(--space-sm); }
 :where(body.host, #edit-event) dialog.sheet button.tile { position: relative; margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
 :where(body.host, #edit-event) dialog.sheet button.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -44,9 +43,8 @@ html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 #section-nav .tabs::-webkit-scrollbar { display: none; }
 #section-nav .tabs a { flex: none; display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 599px) { #section-nav .tabs a { padding-inline: 10px; } }
-#section-nav a.pill { flex: none; display: inline-flex; align-items: center; width: auto; min-height: 44px; margin: 0; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); font: 600 15px/1 var(--font); text-decoration: none; white-space: nowrap; }
-#section-nav a.pill:active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
-@media (hover: hover) { #section-nav a.pill:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } }
+#section-nav a.pill { flex: none; display: inline-flex; align-items: center; width: auto; min-height: 44px; margin: 0; padding: 0 18px; border: 1px solid var(--hairline-strong); background: var(--raised); color: var(--fg); font: 600 15px/1 var(--font); text-decoration: none; white-space: nowrap; }
+#section-nav a.pill:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); }
 @media (max-width: 599px) { #section-nav a.pill { padding: 0 14px; font-size: 14px; } }
 .qr { display: flex; justify-content: center; margin: 8px 0; }
 .qr .tile { background: #fff; border-radius: var(--radius-control); padding: 6px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
@@ -57,7 +55,6 @@ html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 .hour-axis span:nth-child(even) { flex: 1 1 0; min-width: 0; overflow: hidden; contain: size; text-align: center; white-space: normal; overflow-wrap: normal; }
 .hour-axis span:nth-child(even)::before { content: ""; display: inline-block; width: 1px; }
 #checklist, body.host .card, body.host .sharecard, body.host .card.stats { margin: 0 0 var(--space-md); padding: 20px; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
-body.host .sharecard > .section-label, body.host .card > .section-label { margin: 0 0 var(--space-md); }
 #not-started .lead { margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); }
 #not-started .note { margin: var(--space-xs) 0 0; padding: 0; color: var(--muted); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: -8px -20px var(--space-md); overflow: hidden; }
@@ -75,7 +72,7 @@ body.host .sharecard > .section-label, body.host .card > .section-label { margin
 #stats ol.top { margin: 0 0 20px; padding-left: 20px; color: var(--fg); font: 400 15px/1.6 var(--font); }
 #stats ol.top .count { color: var(--muted); font: 500 13px/1.6 var(--mono); font-variant-numeric: tabular-nums; }
 #stats svg.hours { color: var(--dim); }
-.hours .fill.now { fill: var(--live); }
+.hours .fill.now { fill: var(--fg); }
 .chart { position: relative; }
 .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
@@ -83,8 +80,8 @@ body.host .sharecard > .section-label, body.host .card > .section-label { margin
 .hours .bar:focus-visible { fill: transparent; stroke: var(--fg); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .share-buttons svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .event-header { margin: 0 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.event-header .extend-soon { order: 1; flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1 var(--font); }
-.event-header .extend-soon:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
+.event-header .extend-soon { order: 1; flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline-strong); background: var(--raised); color: var(--fg); font: 600 14px/1 var(--font); }
+.event-header .extend-soon:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); }
 .event-header .guest-count { flex: 1; white-space: nowrap; color: var(--muted); font: 400 13px/1.5 var(--font); font-variant-numeric: tabular-nums; }
 #cover-slot { grid-row: 2; grid-column: 1 / -1; justify-self: start; margin: var(--space-lg) 0 var(--space-sm); }
 body.host .appbar:has(#cover-change-hero) h1 { padding-left: 52px; }
@@ -105,7 +102,7 @@ body.host .appbar:has(#cover-change-hero) h1 { padding-left: 52px; }
 .sharecard .group { margin: 0; border: 0; border-radius: 0; background: transparent; }
 .share-buttons { display: flex; gap: var(--space-sm); margin: 0 0 var(--space-md); }
 .share-buttons button[hidden] { display: none; }
-body.host .share-buttons button.icon { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--hairline); border-radius: var(--radius-button); white-space: nowrap; }
+body.host .share-buttons button.icon { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--hairline-strong); white-space: nowrap; }
 @media (min-width: 600px) { body.host .share-buttons button.icon { flex: none; padding: 0 18px; } }
 body.host .share-buttons button.share { background: var(--raised); color: var(--fg); }
 .share-buttons button.icon:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -118,8 +115,7 @@ body.host .share-buttons button.share { background: var(--raised); color: var(--
 .slideshow-device .slideshow-url { display: block; color: var(--fg); font: 500 13px/1.5 var(--mono); }
 #slideshow-note .note { margin: 16px 0 0; color: var(--fg); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
 .settings-group { margin: var(--space-xl) 0 0; }
-.settings-group:not(#checklist) > .section-label { margin: 0 0 12px; color: var(--fg); font: 600 15px/1.3 var(--font); }
-section.event > .settings-group:first-child { margin-top: 0; }
+section.event > .settings-group:first-child { margin-top: var(--space-md); }
 .settings-group .group { margin: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); overflow: hidden; }
 .check-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }
 #checklist .group { border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
@@ -160,7 +156,7 @@ body.host .settings-group .group > .setting-row { border-top-color: var(--hairli
 #qr-sheet .link.open { user-select: all; -webkit-user-select: all; }
 #qr-sheet .qr .tile { max-width: 280px; box-shadow: inset 0 0 0 1px var(--hairline); }
 button.view-pending { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
-button.view-pending img { display: block; width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; }
+button.view-pending img { display: block; width: 56px; height: 56px; border-radius: var(--radius-mark); object-fit: cover; }
 #review-photo { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin-bottom: var(--space-sm); }
 #review-sheet form, #review-delete-sheet form { margin-top: 8px; }
 #review-sheet > button.delete-pending { margin-top: var(--space-md); }
@@ -168,7 +164,7 @@ button.view-pending img { display: block; width: 56px; height: 56px; border-radi
 .sharecard .action { min-height: 56px; padding: 0; box-shadow: none; color: var(--fg); font: 600 14px/1.3 var(--font); }
 .sharecard .group > .action:first-child { border-top: 0; }
 .sharecard .action.paid-only { color: var(--muted); }
-.settings-group .setting-row.paid-only { opacity: 0.5; }
+.settings-group .paid-only > :not(.plan-stamp) { opacity: 0.5; }
 .paid-only span:first-of-type { flex: 1 1 auto; }
 #slideshow-sheet .action { border-top: 0; }
 .action svg { flex: none; width: 22px; height: 22px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -179,7 +175,6 @@ body.host .action:not(.paid-only):active { background: var(--line); }
 @media (min-width: 600px) {
   section.event a.pill, section.event a.outline, section.event form:not(.check-row) > button:not(.action):not(:where(dialog.sheet *)) { width: auto; padding-left: 20px; padding-right: 20px; }
 }
-div.card h2:not(.section-label) { margin: 0 0 var(--space-md); font: 600 20px/1.25 var(--font); }
 div.card form, div.card p { margin: 0; }
 ${SETTING_SHEET_CSS.trim()}
 a.pill { justify-content: center; width: 100%; margin-top: 8px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font-weight: 600; text-decoration: none; }

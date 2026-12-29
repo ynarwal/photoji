@@ -10,12 +10,12 @@ it("draws each settings group as a Studio panel of rows split by hairlines", () 
   expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row .title { flex: 1; min-width: 0; color: var(--fg); font: 600 15px/1.3 var(--font); }");
   expect(HOST_EVENT_CSS).toContain("color: var(--faint); font: 400 13px/1.5 var(--font); font-variant-numeric: tabular-nums; text-align: right; }");
   expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row .chevron { width: 18px; height: 18px; color: var(--faint); }");
-  expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row.paid-only { opacity: 0.5; }");
+  expect(HOST_EVENT_CSS).toContain(".settings-group .paid-only > :not(.plan-stamp) { opacity: 0.5; }");
 });
 
-it("starts the stats card and each page's first group right under the page links, beating the group margin", () => {
+it("starts the stats card right under the page links, and each page's first group 16px below them, beating the group margin", () => {
   expect(HOST_EVENT_CSS).toContain("body.host .card.stats { margin: 0 0 var(--space-md);");
-  expect(HOST_EVENT_CSS).toContain("section.event > .settings-group:first-child { margin-top: 0; }");
+  expect(HOST_EVENT_CSS).toContain("section.event > .settings-group:first-child { margin-top: var(--space-md); }");
 });
 
 it("draws the checklist as 48px rows with a 20px round tick that fills with ink when done", () => {

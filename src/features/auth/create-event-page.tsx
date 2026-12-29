@@ -73,10 +73,10 @@ body.create { display: flex; flex-direction: column; box-sizing: border-box; max
 ${TABLE_SIGN_CSS}
 .create .sign { bottom: 22px; width: 176px; padding: 18px 14px 14px; }
 .create .sign b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.create .sign b.long { font-size: 20px; -webkit-line-clamp: 3; }
+.create .sign b.long { font-size: 17px; -webkit-line-clamp: 3; }
 .create .sign-code { width: 104px; margin: 12px auto 10px; }
 .create form { box-sizing: border-box; width: 100%; max-width: 28rem; margin: 0 auto; padding: 22px 20px 28px; }
-.create h1 { margin: 0 0 var(--space-xs); font: 300 40px/1.05 var(--font-display); letter-spacing: normal; }
+.create h1 { margin: 0 0 10px; font: 700 38px/1 var(--font-head); letter-spacing: -0.036em; text-wrap: balance; }
 .create .lead { margin: 0 0 18px; color: var(--muted); font: 400 17px/1.5 var(--font); text-wrap: pretty; }
 .create form label:has(> input) { margin: 0 0 20px; color: var(--fg); font: 600 15px/1.3 var(--font); }
 .create form label:has(+ .field-error) { margin-bottom: 0; }
@@ -89,11 +89,11 @@ ${TABLE_SIGN_CSS}
   .create main { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
   .create .table { order: -1; min-height: 640px; }
   .create .sign { bottom: 21%; width: 270px; padding: 28px 22px 22px; }
-  .create .sign b { font-size: 40px; }
-  .create .sign b.long { font-size: 28px; }
+  .create .sign b { font-size: 34px; }
+  .create .sign b.long { font-size: 24px; }
   .create .sign-code { width: 160px; }
   .create form { align-self: center; padding: 48px 40px; }
-  .create h1 { font-size: 60px; }
+  .create h1 { font-size: 56px; }
 }
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 480px) {
   .create main { grid-template-columns: 5fr 7fr; grid-template-rows: 1fr; }
