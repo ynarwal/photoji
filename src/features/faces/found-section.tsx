@@ -60,7 +60,7 @@ function FirstStart({ opted }: { opted: boolean }) {
       </button>
       <p class="size">The first time downloads about 15 MB.</p>
       <button type="button" class="text-link" data-gallery>
-        See all photos
+        Browse the gallery
       </button>
     </div>
   );
@@ -107,7 +107,7 @@ function NoneFound() {
           Try another selfie
         </button>
         <button type="button" class="secondary" data-gallery>
-          See all photos
+          Browse the gallery
         </button>
       </div>
     </div>
@@ -139,7 +139,7 @@ function SelfieSheet({ isFirst }: { isFirst: boolean }) {
       </button>
       {isFirst ? (
         <button type="button" id="selfie-gallery" class="secondary">
-          See all photos
+          Browse the gallery
         </button>
       ) : null}
       <input type="file" id="selfie-input" accept="image/*" capture="user" aria-label="Selfie" hidden />

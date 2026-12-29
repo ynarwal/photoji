@@ -52,7 +52,7 @@ describe("a guest's page where only the photographer adds photos", () => {
     expect(opening).toBeLessThan(html.indexOf('id="grid"'));
     expect(html).toContain("Find your photos");
     expect(html).toContain("The selfie never leaves your phone.");
-    expect(html).toContain("See all photos");
+    expect(html).toContain("Browse the gallery");
   });
 
   it("still has the gallery and its photos on the same page", async () => {

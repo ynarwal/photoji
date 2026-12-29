@@ -50,7 +50,7 @@ describe("the moment a guest's photos are found", () => {
     const none = partOf('<div id="found-none"', 'class="may-miss"');
     expect(none).toContain("You may still be in some. The search misses people");
     expect(none).toMatch(/id="found-retry">\s*Try another selfie/);
-    expect(none).toMatch(/data-gallery[^>]*>\s*See all photos/);
+    expect(none).toMatch(/data-gallery[^>]*>\s*Browse the gallery/);
   });
 });
 

@@ -57,7 +57,7 @@ function lookPreview(event: Pick<EventRow, "site_origin">, look: EventLook): Com
 // A link preview names the company's app or the photographer, with their own image. The image sits outside the event
 // link, since a chat app fetching a link's preview has no password or invite.
 export function lookPreviewTags(event: Pick<EventRow, "site_origin">, look: EventLook, title: string, description: string): SafeHtml {
-  const words = look.siteId === null ? `Photos by ${look.brand.name}` : description;
+  const words = look.siteId === null ? `Photos from ${look.brand.name}` : description;
   return previewTags(title, words, lookPreview(event, look));
 }
 

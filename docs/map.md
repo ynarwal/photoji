@@ -260,7 +260,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/leads/booking.ts`: whether an event shows the button, under which business name, and the parsing of the host's choice. A brand's name is used without asking.
 - `src/features/leads/queries.ts`: the requests in D1, the limits on sending them for each address and event, the button's setting, and which requests still have to be emailed.
 - `src/features/leads/lead-email.ts`: the email to the host about one request, with web addresses broken up and replies going to the guest.
-- `src/features/leads/views.tsx`: the "Your photographer" row and the form guests see, the host's row, sheet and list of requests, and their styles.
+- `src/features/leads/views.tsx`: the "Photos from" row and the form guests see, the host's row, sheet and list of requests, and their styles.
 - `src/features/leads/client/book.ts`: the guest's form in the browser: opening it, sending it, and showing an error or that it was sent.
 - `src/features/leads/client/_book.ts`: what the server's answer to a request means for the guest.
 - `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.

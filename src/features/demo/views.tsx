@@ -25,12 +25,6 @@ export function demoPath(kind: SampleKind): string {
   return kind === "wedding" ? "/demo" : `/demo?kind=${kind}`;
 }
 
-export function sampleThumbUrl(kind: SampleKind, index: number): string {
-  const photo = SAMPLES[kind].photos[index];
-  if (!photo) throw new Error(`The ${kind} sample has no photo ${index}`);
-  return `/e/${sampleToken(kind)}/photos/${photo.id}/thumb`;
-}
-
 export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): EventRow {
   const { name, daysAgo } = SAMPLES[kind];
   return {

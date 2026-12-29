@@ -18,11 +18,11 @@ export const LEADS_CSS = `
 body.event > #book { padding-top: calc(10px + env(safe-area-inset-top)); border-top: var(--brand-line, 0); }
 body.event > #book ~ #top:not(.compact) { padding-top: 2px; border-top: 0; }
 body.event > #book ~ #top h1 { font: 600 16px/1.25 var(--font); letter-spacing: -0.01em; }
-#book > p { display: flex; flex-wrap: wrap; column-gap: var(--space-sm); min-width: 0; margin: 0; color: var(--muted); font: 400 13px/18px var(--font); }
-#book > p strong { flex: 0 0 100%; color: var(--fg); font: 700 20px/1.15 var(--font-head); letter-spacing: -0.02em; overflow-wrap: anywhere; }
-#book .studio-logo { flex: 0 0 100%; line-height: 0; }
-#book .studio-logo img { width: auto; height: auto; max-width: min(200px, 100%); max-height: 40px; margin-bottom: var(--space-xs); border-radius: 4px; }
-#book .studio-logo + strong { flex: none; max-width: 100%; font: 600 13px/18px var(--font); letter-spacing: 0; }
+#book .from { display: grid; justify-items: start; min-width: 0; color: var(--muted); font: 400 13px/18px var(--font); }
+#book .from p { margin: 0; overflow-wrap: anywhere; }
+#book strong { color: var(--fg); font: 700 20px/1.15 var(--font-head); letter-spacing: -0.02em; }
+#book .from img { width: auto; height: auto; max-width: min(200px, 100%); max-height: 40px; margin-bottom: var(--space-xs); border-radius: 4px; }
+#book img + p strong { font: 600 13px/18px var(--font); letter-spacing: 0; }
 #book .website { max-width: 100%; margin-block: -13px; color: var(--fg); overflow-wrap: anywhere; text-underline-offset: 3px; }
 #book-open { flex: none; min-height: 44px; margin: 0; padding: 0 20px; border-color: transparent; background: var(--surface-2); box-shadow: none; font: 600 15px/1 var(--font); }
 #book-form label { display: block; margin: var(--space-md) 0 0; }
@@ -53,19 +53,17 @@ type PhotographerStripProps = { token: string; name: string; logo: LookLogo | nu
 export function PhotographerStrip({ token, name, logo, website, takesBookings }: PhotographerStripProps) {
   return (
     <div id="book">
-      <p>
-        {logo === null ? null : (
-          <span class="studio-logo">
-            <img src={logo.src} width={logo.width} height={logo.height} alt="" />
-          </span>
-        )}
-        <strong>{name}</strong> Your photographer
+      <div class="from">
+        {logo === null ? null : <img src={logo.src} width={logo.width} height={logo.height} alt="" />}
+        <p>
+          Photos from <strong>{name}</strong>
+        </p>
         {website === null ? null : (
           <a class="website" href={website.href} target="_blank" rel="noopener noreferrer nofollow">
             {website.host}
           </a>
         )}
-      </p>
+      </div>
       {takesBookings ? <BookButton token={token} name={name} /> : null}
     </div>
   );

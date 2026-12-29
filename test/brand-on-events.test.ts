@@ -43,8 +43,9 @@ const guestPage = async ({ token }: MadeEvent, origin = ORIGIN) => (await open(`
 describe("a guest's page of a branded event", () => {
   it("has the logo, the name, the website and the colour in both modes, with no extra page or style request", async () => {
     const page = await guestPage(branded);
-    expect(page).toContain(`<p><span class="studio-logo">${LOGO_IMAGE}`);
-    expect(page).toContain(`<strong>${NAME}</strong> Your photographer`);
+    expect(page).toContain(`<div class="from">${LOGO_IMAGE}`);
+    expect(page).toContain(`<p>Photos from <strong>${NAME}</strong></p>`);
+    expect(page).not.toContain("Your photographer");
     expect(page).toContain('<a class="website" href="https://veralind.com/" target="_blank" rel="noopener noreferrer nofollow">veralind.com</a>');
     expect(page).toContain(`@media (prefers-color-scheme: light) { html:root { --accent: ${GREEN}; --accent-fg: #f8f8f8;`);
     expect(page).toContain("--brand-line: 4px solid");
@@ -83,7 +84,7 @@ describe("a guest's page of a branded event", () => {
   it("gives a chat app the photographer's name and picture, also when a password hides the event", async () => {
     const page = await guestPage(branded);
     expect(page).toContain('property="og:title" content="Ana &#38; Theo"');
-    expect(page).toContain(`content="Photos by ${NAME}"`);
+    expect(page).toContain(`content="Photos from ${NAME}"`);
     expect(page).toContain(`property="og:image" content="http://localhost:8787/brand-logos/${CARD}"`);
     const locked = await makeEvent(VERA, { password_hash: "00", password_salt: "00" });
     const prompt = await open(`/e/${locked.token}`);
@@ -104,7 +105,7 @@ describe("an event whose photographer has no brand", () => {
   it("shows nothing of a brand, its own or another photographer's", async () => {
     const paid = await makeEvent(PLAIN, { plan: "paid" });
     const pages = [await guestPage(unbranded), (await open(`/e/${paid.token}/slideshow`)).text, (await open(`/host/events/${unbranded.id}/cards`, plain)).text];
-    for (const page of pages) for (const mark of [NAME, GREEN, "brand-logos", "--brand-line:", "band-logo\"", "Your photographer"]) expect(page).not.toContain(mark);
+    for (const page of pages) for (const mark of [NAME, GREEN, "brand-logos", "--brand-line:", "band-logo\"", "Your photographer", "Photos from"]) expect(page).not.toContain(mark);
     expect(pages[0]).toContain("<title>Ana &#38; Theo</title>");
     expect(pages[0]).toContain('content="Add your photos to Ana &#38; Theo"');
   });
