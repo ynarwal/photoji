@@ -177,6 +177,24 @@ describe("what a host at the limit sees", () => {
     const events = [event(3), event(1), event(2), event(4, { plan: "paid" }), event(5, { site_id: 7 }), event(6, { expires_at: now }), event(7, { plan: "before_pricing" })];
     expect(activeFreeEvents(events, now).map(({ id }) => id)).toEqual([1, 2, 3]);
   });
+
+  it.each([[6, 2], [8, 4]])("is told with %i events, more than the limit, that %i have to go before another", async (held, toFree) => {
+    const { cookie, ids } = await hostWith(held);
+    const refused = await create(cookie);
+    expect(refused.status).toBe(409);
+    const page = await refused.text();
+    expect(page).toContain(`You have ${held} free events`);
+    expect(page).toContain(`You can have 5 free events at a time. You keep the ones you have. To make another, upgrade or delete ${toFree} of them, or wait for ${toFree} to expire.`);
+    expect(page).not.toContain("All 5 of your free events are in use");
+
+    const remove = (count: number) => env.DB.batch(ids.slice(0, count).map((id) => env.DB.prepare("UPDATE events SET expires_at = 1 WHERE id = ?").bind(id)));
+    await remove(toFree - 1);
+    const stillRefused = await create(cookie);
+    expect(stillRefused.status).toBe(409);
+    expect(await stillRefused.text()).toContain("To make another, upgrade one, delete one, or wait for one to expire.");
+    await remove(toFree);
+    expect((await create(cookie)).status).toBe(303);
+  });
 });
 
 describe("a host at the limit who holds prepaid events", () => {

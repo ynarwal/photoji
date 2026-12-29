@@ -41,11 +41,19 @@ function FreeEventRow({ event: { id, name, expires_at } }: { event: FreeEvent })
   );
 }
 
+function limitWords(held: number): { title: string; waysOn: string } {
+  const rule = `You can have ${FREE_EVENTS} free events at a time.`;
+  const toFree = held - FREE_EVENTS + 1;
+  if (toFree <= 1) return { title: `All ${FREE_EVENTS} of your free events are in use`, waysOn: `${rule} To make another, upgrade one, delete one, or wait for one to expire.` };
+  return { title: `You have ${held} free events`, waysOn: `${rule} You keep the ones you have. To make another, upgrade or delete ${toFree} of them, or wait for ${toFree} to expire.` };
+}
+
 export function FreeLimitCard({ limit: { events, prepaidLeft, isRefusal }, isInCompany }: { limit: FreeLimit; isInCompany: boolean }) {
+  const { title, waysOn } = limitWords(events.length);
   return (
     <div class="card free-limit" role={isRefusal ? "alert" : undefined}>
-      <h2>All {FREE_EVENTS} of your free events are in use</h2>
-      <p>You can have {FREE_EVENTS} free events at a time. To make another, upgrade one, delete one, or wait for one to expire. Each link opens in a new tab, so what you typed stays here.</p>
+      <h2>{title}</h2>
+      <p>{waysOn} Each link opens in a new tab, so what you typed stays here.</p>
       {isInCompany ? <p>Your company’s events don’t count, and you can create as many as you need.</p> : null}
       {prepaidLeft > 0 ? <p>You have {prepaidLeft === 1 ? "1 prepaid event" : `${prepaidLeft} prepaid events`} left, so you can also create this one as a paid event.</p> : null}
       <ul>
