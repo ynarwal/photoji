@@ -1,32 +1,33 @@
-import { sampleThumbUrl } from "../features/demo";
+import { drawingUrl } from "../drawn/files";
 
-// Made-up companies: no real one can own a .example address.
 const LOOKS = [
-  { id: "harbour", name: "Harbour Hall", site: "photos.harbourhall.example", fill: "#0f4c5c", ink: "#ffffff", round: "6px" },
-  { id: "northside", name: "Northside Events", site: "photos.northside.example", fill: "#7a1f3d", ink: "#ffffff", round: "0px" },
-  { id: "field", name: "Field Day", site: "photos.fieldday.example", fill: "#f2c230", ink: "#1c1c1c", round: "22px" },
+  { id: "harbour", name: "Harbour Hall", colour: "#0f4c5c" },
+  { id: "northside", name: "Northside Events", colour: "#7a1f3d" },
+  { id: "field", name: "Field Day", colour: "#2f6b2f" },
 ];
-const WORK_PHOTOS = [0, 1, 2, 3, 4, 5, 6, 7];
 
-const wornLooks = LOOKS.map(({ id, fill, ink, round }) => {
+const wornLooks = LOOKS.map(({ id, colour }) => {
   const picked = `.company:has(input[value="${id}"]:checked)`;
-  return `${picked} .company-phone { --fill: ${fill}; --ink: ${ink}; --round: ${round}; }
-${picked} .worn.of-${id} { display: block; }`;
+  return `${picked} .company-phone { --worn: ${colour}; }
+${picked} .worn.of-${id} { display: inline; }`;
 }).join("\n");
 
 export const COMPANY_DEMO_CSS = `
-.company-phone { position: relative; box-sizing: border-box; width: min(100%, 330px); margin: 0 auto; padding: 10px; border-radius: 44px; background: #151515; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 60px -20px rgb(0 0 0 / 0.4); overflow: hidden; }
-.company-phone p { margin: 0; }
+.organisers .looks { min-width: 0; margin: 32px 0 0; padding: 0; border: 0; }
+.organisers .looks legend { margin: 0 0 var(--space-sm); padding: 0; color: var(--fg); font: 600 16px/1.4 var(--font); }
+.organisers .looks label { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin: 0 8px 8px 0; padding: 0 18px 0 12px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-pill); color: var(--fg); font: 500 16px/1 var(--font); cursor: pointer; }
+.organisers .looks input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.organisers .looks i { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px var(--hairline-strong); }
+.organisers .looks label:has(:checked) { border-color: transparent; box-shadow: 0 0 0 2px var(--fg); }
+.organisers .looks label:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 4px; }
+.company-phone { grid-area: 1 / 2 / 3; align-self: center; justify-self: center; width: min(100%, 380px); }
+.company-phone .screen { border-bottom: 3.4cqw solid var(--on-yellow); border-radius: 15cqw; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2); color: var(--on-yellow); }
+.company-phone .line { height: 2.4cqw; margin: 0 -5.6cqw; background: var(--worn); }
+.landing .company-phone .key { background: var(--worn); }
+.landing .company-phone .hint { color: var(--muted-light); }
 .company-phone .worn { display: none; }
-.company-phone .address { padding: 12px 8px 10px; border-radius: 34px 34px 0 0; background: #efefef; color: #333333; font: 500 13px/1.2 var(--font); text-align: center; }
-.company-phone .top { padding: 18px; background: var(--fill); color: var(--ink); }
-.company-phone .worn b { font: 600 14px/1.3 var(--font); }
-.company-phone .event { margin-top: 14px; font: 700 34px/1 var(--font-head); letter-spacing: -0.03em; }
-.company-phone .how-many { margin-top: 6px; font: 400 14px/1.3 var(--font); }
-.company-phone .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px 0 0; border-radius: 0 0 34px 34px; background: #ffffff; overflow: hidden; }
-.company-phone .tiles img { display: block; width: 100%; aspect-ratio: 1 / 1.15; object-fit: cover; }
-.company-phone .add { position: absolute; bottom: 30px; left: 50%; padding: 16px 26px; border-radius: var(--round); background: var(--fill); color: var(--ink); font: 600 16px/1 var(--font); white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); transform: translateX(-50%); }
-@media (prefers-reduced-motion: no-preference) { .company-phone :is(.top, .add) { transition: background var(--dur-slow) var(--ease), color var(--dur-slow) var(--ease), border-radius var(--dur-slow) var(--ease); } }
+@media (max-width: 1000px) { .company-phone { grid-area: auto; } }
+@media (prefers-reduced-motion: no-preference) { .company-phone :is(.line, .key) { transition: background var(--dur-slow) var(--ease); } }
 ${wornLooks}
 `;
 
@@ -34,10 +35,10 @@ export function CompanyLooks({ legend }: { legend: string }) {
   return (
     <fieldset class="looks">
       <legend>{legend}</legend>
-      {LOOKS.map(({ id, name, fill }, i) => (
+      {LOOKS.map(({ id, name, colour }, i) => (
         <label>
           <input type="radio" name="look" value={id} checked={i === 0} autocomplete="off" />
-          <i style={`background: ${fill}`}></i>
+          <i style={`background: ${colour}`}></i>
           {name}
         </label>
       ))}
@@ -45,34 +46,25 @@ export function CompanyLooks({ legend }: { legend: string }) {
   );
 }
 
-export function CompanyPhone() {
-  const tiles = [...WORK_PHOTOS.map((photo) => sampleThumbUrl("work", photo)), sampleThumbUrl("street", 1)];
+export function CompanyPhone({ picture }: { picture: string }) {
   return (
-    <div class="company-phone">
-      <p class="address">
-        {LOOKS.map(({ id, site }) => (
-          <span class={`worn of-${id}`}>{site}</span>
-        ))}
-      </p>
-      <div class="top">
-        <p>
+    <div class="phone company-phone">
+      <p class="visually-hidden">{picture}</p>
+      <div class="screen find" aria-hidden="true">
+        <i class="line"></i>
+        <p class="studio">
           {LOOKS.map(({ id, name }) => (
-            <span class={`worn of-${id}`}>
-              <b>{name}</b>
-            </span>
+            <b class={`worn of-${id}`}>{name}</b>
           ))}
         </p>
-        <p class="event">Summer party</p>
-        <p class="how-many">148 photos</p>
+        <p class="big">Find your photos</p>
+        <div class="crowd">
+          <img src={drawingUrl("crowd")} alt="" loading="lazy" decoding="async" />
+        </div>
+        <p class="hint">The selfie never leaves your phone.</p>
+        <p class="key">Take a selfie</p>
+        <p class="quiet">Browse the gallery</p>
       </div>
-      <div class="tiles">
-        {tiles.map((src) => (
-          <img src={src} alt="" loading="lazy" />
-        ))}
-      </div>
-      <span class="add" aria-hidden="true">
-        Add photos
-      </span>
     </div>
   );
 }
