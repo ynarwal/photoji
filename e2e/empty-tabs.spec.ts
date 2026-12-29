@@ -9,7 +9,7 @@ const PNG = Buffer.from(
 );
 
 test("an empty Mine tab shows only its own message, under the tabs", async ({ browser, page }) => {
-  const { path } = await hostEvent(browser, { name: "Empty Mine", photos: 1 });
+  const { path } = await hostEvent(browser, { name: "Empty Mine", photos: 1, settings: "plan = 'free'" });
   await page.goto(path);
   await expect(page.locator("#create-event")).toBeVisible();
   const tabs = page.locator("#tabs");
