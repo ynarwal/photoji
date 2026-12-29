@@ -38,4 +38,15 @@ export function studioQuestions(currency: Currency): { question: string; answer:
   ];
 }
 
+export const ORGANISERS_STUDIO_DESCRIPTION = "One link to your photographer’s photos. Everyone who came takes a selfie and sees the photos they’re in, with no app. Pay for one event, or by the month for all of them.";
+
+export const ORGANISERS_STUDIO_PAYS = "You, one event at a time or by the month.";
+
+export const organisersStudio = (currency: Currency) => ({
+  title: "Many events?\nPay by the month.",
+  text: `One event costs ${eventPrice(currency)}, however many people come. The Studio plan costs ${studioPrice(currency)} a month and covers every event you create, with up to ${formatCount(PAID_PHOTOS)} photos in each and ${STUDIO_GB} GB in all.`,
+  terms: "The plan belongs to one email, so start it with the one you create events with. Cancel any time.",
+  link: "See what each one includes",
+});
+
 export const REFUND_ANSWER = `Yes, in full, for ${REFUND_DAYS} days after you pay: choose “Refund this event” on its page, and it goes back to free with every photo still there, kept until ${FREE_KEPT_DAYS} days after its last day or the refund, whichever is later. Your first Studio payment comes back in full if you ask within ${REFUND_DAYS} days, once. The plan then ends, and its events are deleted ${FREE_KEPT_DAYS} days after their last day or the refund, whichever is later. Later months aren’t refunded.`;

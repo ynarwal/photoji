@@ -9,6 +9,7 @@ import { SAMPLE_KINDS } from "../src/features/demo";
 import { MARKETING_CSS } from "../src/pages/stylesheet";
 import { SHARED_CSS } from "../src/pages/styles";
 import { notFoundPage } from "../src/pages/not-found";
+import { visit } from "./studio-stripe";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "default-look@example.com";
@@ -217,14 +218,14 @@ describe("the routes that saved a colour and logo", () => {
 
 describe("what we promise", () => {
   it("says nothing about a colour or logo of your own on the pricing page or in the terms", async () => {
-    for (const path of ["/pricing", "/terms"]) {
-      const words = (await pageText(path)).replace(/<style>.*?<\/style>|<[^>]*>/gs, " ");
-      expect(words, path).not.toMatch(/your (own )?(colour|logo)|our logo|branding|band colour/i);
+    for (const [path, flag] of [["/pricing", null], ["/terms", null], ["/pricing", "on"], ["/terms", "on"]] as const) {
+      const words = (await (await visit(path, null, { flag })).text()).replace(/<style>.*?<\/style>|<[^>]*>/gs, " ");
+      expect(words, `${path} ${flag}`).not.toMatch(/your (own )?(colour|logo)|our logo|branding|band colour/i);
     }
   });
 
-  it("describes a look of your own only in one section of the organisers page, which offers no company look and ties none to packs", async () => {
-    const page = await pageText("/organisers");
+  it.each([["packs are sold", null, "Buy more events"], ["the Studio plan is on sale", "on", "The Studio plan costs $19 a month"]])("describes a look of your own only in one section of the organisers page, which offers no company look and ties none to packs, while %s", async (_, flag, sale) => {
+    const page = await (await visit("/organisers", null, { flag })).text();
     const section = (name: string) => {
       const start = page.indexOf(`<section class="${name} `);
       expect(start, name).toBeGreaterThan(0);
@@ -233,9 +234,9 @@ describe("what we promise", () => {
     const company = section("company");
     const words = company.replace(/<[^>]*>/g, " ");
     expect(words).toContain("Set your name, logo and colour once.");
-    expect(words).not.toMatch(/compan|\bpacks?\b|prepaid|\bfonts?\b|web address|white label/i);
+    expect(words).not.toMatch(/compan|\bpacks?\b|studio|prepaid|\bfonts?\b|web address|white label/i);
     const rest = page.replace(company, "").replace(/<style>.*?<\/style>|<[^>]*>/gs, " ");
-    expect(rest).toContain("Buy more events");
+    expect(rest).toContain(sale);
     expect(rest).not.toMatch(/your ([\w’]+ )?(colour|logo|name|web address)|our logo|branding|band colour|white label/i);
   });
 

@@ -5,7 +5,7 @@ A photographer who shoots often can pay monthly instead of once per event: $19, 
 The plan is built but not on sale. The `FEATURE_FLAG_STUDIO` flag decides that, and off means "no new sales":
 
 - **Off:** nobody can start a plan, no page mentions it, and event packs are sold as before. `/host/studio` and everything under it answer 404, except for a photographer who has had the plan. They can still see it, manage or cancel it and ask for their refund.
-- **On:** the plan is on the home page, `/pricing`, the terms and the photographer's event list, and packs stop being sold. Packs already bought keep working and stay refundable.
+- **On:** the plan is on the home page, `/pricing`, `/organisers`, the terms and the photographer's event list, and packs stop being sold. Packs already bought keep working and stay refundable.
 
 Stripe's messages about a subscription are handled either way.
 
@@ -27,15 +27,13 @@ Try all of this in a Stripe sandbox first.
 
 4. In Stripe's billing settings for failed payments, retry for two weeks, then leave the subscription overdue. The site cancels it itself after 14 days.
 
-5. Check that `/organisers` doesn't sell packs any more. It has its own pack section.
-
-6. Turn the flag on:
+5. Turn the flag on:
 
    ```
    printf on | npx wrangler secret put FEATURE_FLAG_STUDIO
    ```
 
-7. On the same day, set `TERMS_UPDATED` and `PRIVACY_UPDATED` in `src/pages/terms.tsx` and `src/pages/privacy.tsx` to that date, because both pages change.
+6. On the same day, set `TERMS_UPDATED` and `PRIVACY_UPDATED` in `src/pages/terms.tsx` and `src/pages/privacy.tsx` to that date, because both pages change.
 
 ## How the plan's state is decided
 

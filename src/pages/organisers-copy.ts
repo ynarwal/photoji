@@ -12,6 +12,8 @@ export const TOP = {
   example: "An example. The search can miss a photo, so everyone can browse the whole gallery too.",
 };
 
+export const YOU_PAY = "You, one event at a time or from a pack.";
+
 export const PHOTOGRAPHER = {
   title: "Keep the photographer\nyou have.",
   text: "They shoot and edit as they always do. Then the finished folder goes in, once. Settle one thing before the day: who creates the event. That person adds the photos and holds the settings.",
@@ -22,7 +24,7 @@ export const PHOTOGRAPHER = {
         { who: "Adds the photos", answer: "You. Your photographer sends you the files, and you drop in the folder." },
         { who: "Sends the link", answer: "You. Email it round, or print its code on cards, table tents and a welcome sign." },
         { who: "Holds the settings", answer: "You. The password, face search and deleting photos are all in your hands." },
-        { who: "Pays", answer: "You, one event at a time or from a pack." },
+        { who: "Pays", answer: YOU_PAY },
       ],
     },
     {

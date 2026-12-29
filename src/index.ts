@@ -237,7 +237,7 @@ app.get("/pricing", async (c) => {
   const isHost = await isSignedIn(c.req.raw, c.env);
   return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw)), isStudioOn(c.env)));
 });
-app.get("/organisers", async (c) => organisersPage({ currency: currencyFor(requestCountry(c.req.raw)), isHost: await isSignedIn(c.req.raw, c.env) }));
+app.get("/organisers", async (c) => organisersPage({ currency: currencyFor(requestCountry(c.req.raw)), isHost: await isSignedIn(c.req.raw, c.env), isStudioSold: isStudioOn(c.env) }));
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);
 }

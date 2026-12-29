@@ -24,7 +24,10 @@ export const ORGANISERS_CSS = `${PACK_PICKER_CSS}
 .answers dt { color: var(--fg); font: 700 clamp(26px, 3vw, 50px)/1.05 var(--font-head); letter-spacing: -0.03em; text-indent: -0.36em; padding-left: 0.36em; text-wrap: balance; }
 .answers dd { max-width: 38rem; margin: 0; color: var(--muted); text-wrap: pretty; }
 .privacy .more { margin-top: 20px; }
-.organisers :is(.permission, .start) { align-items: start; }
+.organisers :is(.permission, .by-month, .start) { align-items: start; }
+.by-month p { max-width: 36rem; color: var(--muted); font: 400 clamp(18px, 1.5vw, 22px)/1.45 var(--font); }
+.by-month p + p { margin-top: 18px; }
+.by-month .more { margin-top: 20px; }
 .permission p { font: 500 clamp(18px, 1.5vw, 22px)/1.45 var(--font); }
 .permission p + p { margin-top: 18px; }
 .offer { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px clamp(28px, 5vw, 88px); }

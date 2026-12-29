@@ -5,30 +5,33 @@ import { eventPrice, PackPicker, START_COUNT, type Currency } from "../features/
 import { COMPANY_DEMO_CSS, CompanyLooks, CompanyPhone } from "./company-demo";
 import { FOUND_CROWD_CSS, FoundCrowd } from "./found-crowd";
 import { NearbyScripts } from "./nearby-scripts";
-import { buyPack, COMPANY, ORGANISERS_DESCRIPTION, ORGANISERS_PAGE_TITLE, PERMISSION, PHOTOGRAPHER, PRIVACY, START, TOP } from "./organisers-copy";
+import { buyPack, COMPANY, ORGANISERS_DESCRIPTION, ORGANISERS_PAGE_TITLE, PERMISSION, PHOTOGRAPHER, PRIVACY, START, TOP, YOU_PAY } from "./organisers-copy";
 import { ORGANISERS_CSS } from "./organisers-styles";
 import { PRIVACY_CONTACT } from "./privacy";
 import { CREATE_SIGN_IN } from "./signin-sheet";
 import { siteBar, siteFooter } from "./site-frame";
+import { ORGANISERS_STUDIO_DESCRIPTION, ORGANISERS_STUDIO_PAYS, organisersStudio } from "./studio-copy";
 
 type Visitor = { currency: Currency; isHost: boolean };
+type Selling = { isStudioSold: boolean };
 
-const HEAD = safeHtml`${BRICOLAGE_FONT_PRELOAD}${ALBERT_FONT_PRELOAD}<meta name="theme-color" content="#ffc81a"><meta name="description" content="${escapeHtml(ORGANISERS_DESCRIPTION)}"><link rel="canonical" href="${escapeHtml(SHARE_ORIGIN)}/organisers">${previewTags(ORGANISERS_PAGE_TITLE, ORGANISERS_DESCRIPTION)}`;
+const headWith = (description: string) => safeHtml`${BRICOLAGE_FONT_PRELOAD}${ALBERT_FONT_PRELOAD}<meta name="theme-color" content="#ffc81a"><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SHARE_ORIGIN)}/organisers">${previewTags(ORGANISERS_PAGE_TITLE, description)}`;
 
 const mailAbout = (subject: string) => `mailto:${PRIVACY_CONTACT}?subject=${encodeURIComponent(subject)}`;
 
-export function organisersPage({ currency, isHost }: Visitor): Promise<Response> {
+export function organisersPage({ currency, isHost, isStudioSold }: Visitor & Selling): Promise<Response> {
+  const head = headWith(isStudioSold ? ORGANISERS_STUDIO_DESCRIPTION : ORGANISERS_DESCRIPTION);
   const createHref = isHost ? "/host/new" : CREATE_SIGN_IN;
   return renderPage(
-    <Layout title={ORGANISERS_PAGE_TITLE} head={raw(HEAD)} css={ORGANISERS_CSS + FOUND_CROWD_CSS + COMPANY_DEMO_CSS} bodyClass="landing organisers">
+    <Layout title={ORGANISERS_PAGE_TITLE} head={raw(head)} css={ORGANISERS_CSS + FOUND_CROWD_CSS + COMPANY_DEMO_CSS} bodyClass="landing organisers">
       <header class="band on-yellow">{raw(siteBar({ isHost, current: "/organisers" }))}</header>
       <main>
         <Top createHref={createHref} />
-        <Photographer />
+        <Photographer isStudioSold={isStudioSold} />
         <Privacy />
         <Permission />
         <CompanyName />
-        <BuyPack currency={currency} isHost={isHost} />
+        {isStudioSold ? <PayByMonth currency={currency} /> : <BuyPack currency={currency} isHost={isHost} />}
         <Start createHref={createHref} />
       </main>
       {raw(siteFooter("/organisers"))}
@@ -55,7 +58,8 @@ function Top({ createHref }: { createHref: string }) {
   );
 }
 
-function Photographer() {
+function Photographer({ isStudioSold }: Selling) {
+  const paysWith = (answer: string) => (isStudioSold && answer === YOU_PAY ? ORGANISERS_STUDIO_PAYS : answer);
   return (
     <section class="photographer on-white" aria-labelledby="photographer-title">
       <div class="beside">
@@ -70,7 +74,7 @@ function Photographer() {
               {answers.map(({ who, answer }) => (
                 <div>
                   <dt>{who}</dt>
-                  <dd>{answer}</dd>
+                  <dd>{paysWith(answer)}</dd>
                 </div>
               ))}
             </dl>
@@ -143,6 +147,22 @@ function BuyPack({ currency, isHost }: Visitor) {
         <p class="terms">{terms}</p>
       </div>
       <PackPicker currency={currency} start={START_COUNT} isSignedIn={isHost} />
+    </section>
+  );
+}
+
+function PayByMonth({ currency }: Pick<Visitor, "currency">) {
+  const { title, text, terms, link } = organisersStudio(currency);
+  return (
+    <section class="by-month beside on-white" aria-labelledby="by-month-title">
+      <h2 id="by-month-title">{title}</h2>
+      <div>
+        <p>{text}</p>
+        <p>{terms}</p>
+        <a class="more" href="/pricing">
+          {link}
+        </a>
+      </div>
     </section>
   );
 }

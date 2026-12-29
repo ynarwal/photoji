@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { hashToken } from "../src/core/host-session";
 import inviteRoutes from "../src/features/invites/routes.ts?raw";
 import { imageOfSize } from "./fake-images";
+import { visit } from "./studio-stripe";
 
 const ORIGIN = "https://example.com";
 const read = async (path: string, cookie = "") => {
@@ -164,15 +165,57 @@ describe("trying it on a small event", () => {
 });
 
 describe("company sites, while nobody can be given one", () => {
-  it("are offered on none of our public pages, their search descriptions or their links", async () => {
+  it.each([["packs are sold", null], ["the Studio plan is on sale", "on"]])("are offered on none of our public pages, their search descriptions or their links, while %s", async (_, flag) => {
     const listed = [...(await read("/sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url = ""]) => new URL(url).pathname);
     expect(listed).toEqual(expect.arrayContaining(["/", "/pricing", "/organisers", "/terms", "/privacy", "/feedback", "/demo"]));
     for (const path of [...listed, "/login", "/login?next=/host/new"]) {
-      const page = (await read(path)).replace(/<(style|script)\b.*?<\/\1>/gs, " ");
+      const answer = await visit(path, null, { flag });
+      expect(answer.status, path).toBe(200);
+      const page = (await answer.text()).replace(/<(style|script)\b.*?<\/\1>/gs, " ");
       expect(decodeURIComponent(page.replace(/%(?![0-9a-f]{2})/gi, "")), path).not.toMatch(
         /company[ -](site|version|plan|account|look|theme)|your (company|team|organisation)(’s)?\b|web address|own (address|domain)|custom domain|white.?label|set (it|one|this) up for you|more than one of you/i,
       );
     }
+  });
+});
+
+describe("while the Studio plan is on sale in place of packs", () => {
+  const PRICES = [["US", "$19"], ["GB", "£15"], ["DE", "€17"], ["AU", "A$29"]] as const;
+  const PACK_DESCRIPTION = "One link to your photographer’s photos. Everyone who came takes a selfie and sees the photos they’re in, with no app. Buy 3 or more events at once and save 30% to 50%.";
+  const STUDIO_DESCRIPTION = "One link to your photographer’s photos. Everyone who came takes a selfie and sees the photos they’re in, with no app. Pay for one event, or by the month for all of them.";
+  const pageIn = async (country: string, flag: string | null, email: string | null = null) => (await visit("/organisers", email, { flag, country })).text();
+  const sectionOf = (page: string, name: string) => {
+    const start = page.indexOf(`<section class="${name} `);
+    expect(start, name).toBeGreaterThan(0);
+    return page.slice(start, page.indexOf("</section>", start) + "</section>".length);
+  };
+
+  it("changes the search description, who pays and the section that sold packs, and nothing else", async () => {
+    for (const [country] of PRICES) {
+      for (const email of [null, "organiser@example.com"]) {
+        const [off, on] = [await pageIn(country, null, email), await pageIn(country, "on", email)];
+        expect(off.split(PACK_DESCRIPTION)).toHaveLength(4);
+        expect(on.split(STUDIO_DESCRIPTION)).toHaveLength(4);
+        const putBack = on
+          .replaceAll(STUDIO_DESCRIPTION, PACK_DESCRIPTION)
+          .replace("<dd>You, one event at a time or by the month.</dd>", "<dd>You, one event at a time or from a pack.</dd>")
+          .replace(sectionOf(on, "by-month"), () => sectionOf(off, "packs"));
+        expect(putBack, `${country} ${email}`).toBe(off);
+      }
+    }
+  });
+
+  it.each(PRICES)("says in %s that one event costs %s, what the plan costs and holds, and links to the pricing page", async (country, amount) => {
+    const section = sectionOf(await pageIn(country, "on"), "by-month");
+    expect(wordsOf(section).trim()).toBe(
+      `Many events? Pay by the month. One event costs ${amount}, however many people come. The Studio plan costs ${amount} a month and covers every event you create, with up to 5,000 photos in each and 200 GB in all. The plan belongs to one email, so start it with the one you create events with. Cancel any time. See what each one includes`,
+    );
+    expect([...section.matchAll(/href="([^"]*)"/g)].map(([, href]) => href)).toEqual(["/pricing"]);
+  });
+
+  it("offers no packs and no savings anywhere on the page or in its description", async () => {
+    const page = (await pageIn("US", "on")).replace(/<(style|script)\b.*?<\/\1>/gs, " ");
+    expect(page).not.toMatch(/\bpacks?\b|prepaid|\bsave\b|\d% off|buy more/i);
   });
 });
 
