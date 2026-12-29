@@ -40,23 +40,29 @@ function shot(page: Page, name: string, scheme: string, masked = DYNAMIC) {
 }
 
 // The home page is long, so each section is its own shot: a copy change moves only its own image.
-const HOME_SECTIONS = { hero: "section.hero", sheet: "section.sheet", gallery: "section.gallery", promise: "section.promise", price: "section.price", closing: "section.closing", footer: "body > footer" };
-const HOME_WIDTHS = { phone: { width: VIEWPORT.width, height: 1800 }, laptop: { width: 1440, height: 1800 } };
+const HOME_SECTIONS = { sheet: "section.sheet", gallery: "section.gallery", promise: "section.promise", price: "section.price", closing: "section.closing", footer: "body > footer" };
+const HOME_SCREENS = { phone: VIEWPORT, laptop: { width: 1440, height: 900 } };
+const TALLEST_SECTION = 1400;
 
-for (const [size, viewport] of Object.entries(HOME_WIDTHS)) {
+async function shotHomeSection(page: Page, name: string, selector: string) {
+  const section = page.locator(selector);
+  await section.scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
+  await expect.poll(() => section.locator("img").evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete))).toBe(true);
+  await expect(section).toHaveScreenshot(`home-${name}.png`, { animations: "disabled", maxDiffPixelRatio: 0.002 });
+}
+
+for (const [size, screen] of Object.entries(HOME_SCREENS)) {
   test(`the home page matches its snapshots on a ${size}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize(viewport);
+    await page.setViewportSize(screen);
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
+    await shotHomeSection(page, `hero-${size}`, "section.hero");
+    await page.setViewportSize({ width: screen.width, height: TALLEST_SECTION });
     for (const [name, selector] of Object.entries(HOME_SECTIONS)) {
-      const section = page.locator(selector);
-      const height = (await section.boundingBox())?.height ?? 0;
-      expect(height, `${name} must fit the screen to be shot steadily`).toBeLessThanOrEqual(viewport.height);
-      await section.scrollIntoViewIfNeeded();
-      await page.waitForLoadState("networkidle");
-      await expect.poll(() => section.locator("img").evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete))).toBe(true);
-      await expect(section).toHaveScreenshot(`home-${name}-${size}.png`, { animations: "disabled", maxDiffPixelRatio: 0.002 });
+      expect((await page.locator(selector).boundingBox())!.height, name).toBeLessThanOrEqual(TALLEST_SECTION);
+      await shotHomeSection(page, `${name}-${size}`, selector);
     }
   });
 }
