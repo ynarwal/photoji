@@ -135,7 +135,7 @@ function howLine(event: OwnedEvent): string {
 
 type CardFaceProps = { event: OwnedEvent; link: string; layout: CardLayout; logo: Child; flip?: boolean };
 
-// The cards stack the logo above the name and the tent sets a picture beside the name and a written name above it; the welcome sign has it in its band instead.
+// The cards stack the logo above the name. The tent does so only with a written name, and the sign has it in its band.
 function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
   const { host } = new URL(link);
   const isFullLink = layout !== "a6";
