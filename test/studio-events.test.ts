@@ -174,6 +174,7 @@ describe("photos", () => {
     const page = await (await open(`/e/${token}`, token)).text();
     expect(page).toContain('id="closed"');
     expect(page).toMatch(/<button[^>]*id="add"[^>]*hidden/);
+    expect(page).not.toContain("Tap the + button");
     expect(await (await open(`/e/${token}/photos/room`, token)).json()).toEqual({ left: null, upgrade: null });
   });
 });

@@ -28,9 +28,9 @@ export function studioPage(props: StudioPageProps): Promise<Response> {
   return renderPage(<StudioPage {...props} />);
 }
 
-function ManageLink({ children }: { children: Child }) {
+function ManageLink({ isUrgent = false, children }: { isUrgent?: boolean; children: Child }) {
   return (
-    <a class="manage" href={`${STUDIO_PATH}/manage`}>
+    <a class={isUrgent ? "manage" : "manage quiet"} href={`${STUDIO_PATH}/manage`}>
       {children}
     </a>
   );
@@ -59,7 +59,7 @@ function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: Refu
         <p>
           Everything keeps working until {dayOf(plan.worksUntil)}. Update your card before then to keep the plan. After that your events take no new photos.
         </p>
-        <ManageLink>Update your card</ManageLink>
+        <ManageLink isUrgent>Update your card</ManageLink>
         {refund}
       </section>
     );
@@ -71,7 +71,8 @@ function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: Refu
         <p>
           Until then everything works as before. After that your events take no new photos. Each one is deleted {PAID_KEPT_DAYS} days after its last day, or {FREE_KEPT_DAYS} days after the plan ends if that is later.
         </p>
-        <ManageLink>Keep the plan, or see invoices</ManageLink>
+        <p>Changed your mind? You can keep the plan on Stripe until then.</p>
+        <ManageLink>Manage your plan</ManageLink>
         {refund}
       </section>
     );
@@ -82,7 +83,8 @@ function RunningCard({ plan, refundable }: { plan: RunningPlan; refundable: Refu
       <p>
         Every new event you make has room for {formatCount(PAID_PHOTOS)} photos and every paid feature. Your next payment is on {dayOf(plan.paidUntil)}.
       </p>
-      <ManageLink>Cancel, change card or see invoices</ManageLink>
+      <p>Cancel, change your card or see invoices on Stripe.</p>
+      <ManageLink>Manage your plan</ManageLink>
       {refund}
     </section>
   );

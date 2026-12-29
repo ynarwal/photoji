@@ -154,7 +154,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
           </p>
         ) : (
           <div id="empty" hidden={photos.length > 0 || p.mine}>
-            <h2>No photos yet</h2>
+            <h2>{p.isClosed ? "No photos" : "No photos yet"}</h2>
             <p>{emptyHint(canAdd, p.isClosed)}</p>
             {isHost ? <HostShareActions link={`${originFor(event)}/e/${event.share_token}`} name={event.name} /> : null}
           </div>
