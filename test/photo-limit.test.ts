@@ -205,10 +205,10 @@ describe("how many photos an event can hold", () => {
     expect((await upload()).status).toBe(201);
   });
 
-  it("names no limit before the event starts, when only a few photos fit whatever the plan", async () => {
+  it("names no limit of the plan before the event starts, when only a few photos fit whatever the plan", async () => {
     await addEvent("free", 0);
     await env.DB.prepare("UPDATE events SET event_date = '2099-06-01', just_me = 0 WHERE id = ?").bind(eventId).run();
-    expect(await room(await hostCookie())).toEqual({ left: null, upgrade: null });
+    expect(await room(await hostCookie())).toMatchObject({ left: 10, upgrade: null });
   });
 });
 

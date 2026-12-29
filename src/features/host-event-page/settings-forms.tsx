@@ -79,7 +79,8 @@ function ExpiryNote({ event }: { event: OwnedEvent }) {
 
 export function DetailsForm({ event }: { event: OwnedEvent }) {
   const isFixed = areDatesFixed(event);
-  const describedBy = isFixed ? "dates-fixed" : "expiry-note";
+  const heldNote = isExpiryHeld(event) ? "expiry-note" : undefined;
+  const describedBy = isFixed ? "dates-fixed" : heldNote;
   return (
     <form method="post" action={`/host/events/${event.id}/details`} class="details">
       <label>

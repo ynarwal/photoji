@@ -90,10 +90,12 @@ export async function tellRoom(request: Request, env: Env, event: OpenEvent): Pr
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const { limit, since } = roomFor(event);
   const headers = { "cache-control": "private, no-store" };
-  if (limit === null || !hasStarted(event)) return Response.json({ left: null, upgrade: null }, { headers });
+  if (limit === null) return Response.json({ left: null, upgrade: null }, { headers });
   const taken = await roomTaken(env, event.id, since);
+  const left = Math.max(0, limit - taken);
+  if (!hasStarted(event)) return Response.json({ left, upgrade: null, notStarted: triedOutMessage(event, isHost) }, { headers });
   const upgrade = isHost && canUpgrade(event.plan) ? { price: eventPrice(currencyFor(requestCountry(request))), left: Math.max(0, PAID_PHOTOS - taken) } : null;
-  return Response.json({ left: Math.max(0, limit - taken), upgrade }, { headers });
+  return Response.json({ left, upgrade }, { headers });
 }
 
 export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {

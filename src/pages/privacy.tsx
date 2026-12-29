@@ -1,4 +1,5 @@
 import type { CompanySite } from "../core/queries";
+import { TRY_OUT_PHOTOS } from "../core/event-start";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
@@ -106,7 +107,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
         <h2>How long we keep things</h2>
         <p>
           A free event and its photos are deleted for good {FREE_KEPT_DAYS} days after its last day, and a paid event {PAID_KEPT_DAYS} days after. The days count from when the event was created if that is
-          later, or if its date is more than two years ahead. A host can extend a paid event once, by {EXTENSION_DAYS} days. A refunded event is kept like a free one, or for {FREE_KEPT_DAYS} days after the refund if that is later, but never longer than before. Events made or paid for before we shortened these times keep the later date they were given. If the host changes an event’s date, the day it is deleted moves with it, earlier or later. Our record of a payment is deleted with its event. Records of packs are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
+          later, or if its date is more than two years ahead. A host can extend a paid event once, by {EXTENSION_DAYS} days. A refunded event is kept like a free one, or for {FREE_KEPT_DAYS} days after the refund if that is later, but never longer than before. Events made or paid for before we shortened these times keep the later date they were given. If the host changes an event’s date, the day it is deleted moves with it, earlier or later, until the event holds more than {TRY_OUT_PHOTOS} photos. From then on it stays the same. Our record of a payment is deleted with its event. Records of packs are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
           they can download everything.
         </p>
 

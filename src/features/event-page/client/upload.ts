@@ -196,7 +196,7 @@ function handleFailure(item: Item, err: UploadError): void {
     stopTrying(other, err.message, false);
   }
   if (held.length > 0) showStatus();
-  if (err.full) void roomCard.check();
+  if (err.full || err.notStarted) void roomCard.check();
 }
 
 function scheduleRetry(item: Item): void {
@@ -227,7 +227,7 @@ function stopTrying(item: Item, reason: string, final: boolean | undefined): voi
       if (item.state === "failed") retryItems([item]);
     }, LIMIT_RETRY_MS);
   }
-  if (!item.isReported) void reportFailure(token, item);
+  if (!item.isReported && !item.notStarted) void reportFailure(token, item);
 }
 
 function dropUnsent(item: Item): void {

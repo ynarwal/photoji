@@ -19,7 +19,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 
 - `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql`, `expiryForNewDatesSql` and `freeAgainExpirySql`, which decide when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/early-reads.ts`: lets a feature start a read beside the access check, from the event as an earlier request saw it, and use it only when nothing differs.
-- `src/core/event-start.ts`: when an event starts, how many photos it takes before that, how many fix its dates, and the words for each.
+- `src/core/event-start.ts`: when an event starts, how many photos it takes before that, how many stop a new date from moving its expiry, how many fix its dates, and the words for each.
 - `src/core/guest-id.ts`: signs the guest id cookie and checks it, so uploads count only guests the event page let in.
 - `src/core/guest-id/queries.ts`: reads the key that signs guest ids, for when no event was loaded with it.
 - `src/core/early-files/queries.ts`: starts fetching a photo from R2 while the database checks who may see it, and drops it when the answer is no.
@@ -57,7 +57,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-email/queries.ts`: who those emails go to.
 - `src/core/zip-format.ts`: the bytes of a store-only zip and its exact length, for the server and for a zip made in the browser.
 - `src/core/zip.ts`: streaming a zip file and describing its size.
-- `src/core/photos.ts`: file extensions and download file names for photos, and `PHOTO_TABLES`, the tables whose rows go when a photo is deleted.
+- `src/core/photos.ts`: file extensions and download file names for photos, `PHOTO_TABLES`, the tables whose rows go when a photo is deleted, and `roomTakenSql`, how many photos an event holds with those on their way.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
 - `src/core/counted-photos.ts`: a number of photos in words, for both the server and the browser.
 - `src/core/client-scripts.ts`: the hashed URL of each built browser script.
@@ -408,8 +408,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
 - `src/features/event-page/client/_heic-loader.ts`: downloads the HEIC converter, and downloads it again after a failure.
 - `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
-- `src/features/event-page/client/_queue-stop.ts`: which waiting photos stop after a full-event or hourly-limit refusal, instead of being sent.
-- `src/features/event-page/client/_room.ts`: the words when the photos to add don't fit in the event, with what the host can do about it, and how often to ask the server for room.
+- `src/features/event-page/client/_queue-stop.ts`: which waiting photos stop after a refusal every later one would meet too, and which of them wait for room or for the event to start.
+- `src/features/event-page/client/_room.ts`: the words when the photos to add don't fit in the event, or have to wait until it starts, with what the host can do about it, and how often to ask the server for room.
 - `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
 - `src/features/event-page/client/_exif.ts`: reading when a photo was taken from its EXIF data.
@@ -449,7 +449,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/folder-handle.ts`: opens a folder in Chrome and Edge so it can be read again on a later visit, and asks permission to read it.
 - `src/features/event-page/client/dom/folder-store.ts`: remembers in IndexedDB which folders are still uploading and which photos this browser has sent, never the photos themselves.
 - `src/features/event-page/client/dom/folder-uploads.ts`: adds folders to the queue, and offers to continue one the photographer left unfinished.
-- `src/features/event-page/client/dom/room-card.ts`: the card that says there isn't room for every photo, and sends the waiting ones by itself once the host has paid or made room.
+- `src/features/event-page/client/dom/room-card.ts`: the card that says there isn't room for every photo, and sends the waiting ones by itself once the host has paid or made room, or uploading has opened.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets and new-photo checks.

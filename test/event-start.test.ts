@@ -12,6 +12,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const DIRECT: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "https://account.r2.example/bucket", R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
 const FIXED = "This event has more than 100 photos, so its dates are fixed.";
 
+const OPEN_IT_NOW = "To open it now, change the date to today or earlier in Edit event.";
+
 const dateIn = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
 
 type TestEvent = { id: number; token: string; date: string; guest: string };
@@ -67,7 +69,7 @@ beforeAll(async () => {
 });
 
 describe("when an event starts", () => {
-  const event = { event_date: "2031-01-02", just_me: 0, photos_so_far: 0 };
+  const event = { event_date: "2031-01-02", photos_so_far: 0 };
 
   it("is 24 hours before midnight UTC of its date, to the millisecond", () => {
     expect(hasStarted(event, Date.UTC(2031, 0, 1) - 1)).toBe(false);
@@ -123,7 +125,7 @@ describe("a guest before the event starts", () => {
     expect(await refused.text()).toBe(`This event hasn’t started, so it holds up to 10 photos. It starts ${formatEventDate(event.date)}, and you can add photos from the day before.`);
     const hostRefused = await sendPhoto(event, HOST);
     expect(hostRefused.status).toBe(403);
-    expect(await hostRefused.text()).toContain("To add more now, change the date to today in Edit event.");
+    expect(await hostRefused.text()).toContain(OPEN_IT_NOW);
     expect(await photoCount(event)).toBe(10);
   });
 
@@ -250,7 +252,7 @@ describe("the host before the event starts", () => {
     expect((await sendPhoto(event, HOST)).status).toBe(201);
     const refused = await sendPhoto(event, HOST);
     expect(refused.status).toBe(403);
-    expect(await refused.text()).toBe(`This event hasn’t started, so it holds up to 10 photos. It starts ${formatEventDate(event.date)}. To add more now, change the date to today in Edit event.`);
+    expect(await refused.text()).toBe(`This event hasn’t started, so it holds up to 10 photos. Uploading opens on ${formatEventDate(dateIn(4))}, the day before it starts. ${OPEN_IT_NOW}`);
     expect(await photoCount(event)).toBe(10);
   });
 
@@ -287,26 +289,63 @@ describe("the host before the event starts", () => {
     expect(before).toContain('id="not-started"');
     expect(before).toContain(`Starts ${formatEventDate(event.date)}.`);
     expect(before).toContain("Until the day before, you and your guests can add up to 10 photos in all, to try it out.");
+    expect(before).toContain(`Uploading opens on ${formatEventDate(dateIn(4))}. ${OPEN_IT_NOW}`);
+    expect(before).toContain("Once it holds more than 10 photos, a new date no longer changes the day it’s deleted.");
     expect(await page(`/e/${event.token}`, HOST)).not.toContain('id="before-start"');
     expect(await page(`/e/${event.token}?preview=1`, HOST)).toContain('id="before-start"');
     await saveDetails(event, { date: dateIn(0) });
     expect(await page(`/host/events/${event.id}`, HOST)).not.toContain('id="not-started"');
   });
 
-  it("adds as many photos as the plan holds before the date when guests can't add any, whichever way they are sent", async () => {
-    const event = await makeEvent({ just_me: 1 });
-    await fill(event, 10);
+  it.each(["free", "paid", "before_pricing"])("adds 10 photos to a %s event before the date when guests can't add any, whichever way they are sent, and the rest from the day before", async (plan) => {
+    const event = await makeEvent({ just_me: 1, plan });
+    const direct = () => call(`/e/${event.token}/photos/direct`, HOST, { method: "POST", body: directForm() }, DIRECT);
+    await fill(event, 9);
     expect((await sendPhoto(event, HOST)).status).toBe(201);
-    expect((await call(`/e/${event.token}/photos/direct`, HOST, { method: "POST", body: directForm() }, DIRECT)).status).toBe(201);
+    for (const refused of [await sendPhoto(event, HOST), await direct()]) {
+      expect(refused.status).toBe(403);
+      expect(await refused.text()).toBe(triedOutMessage({ event_date: event.date, end_date: null }, true));
+    }
+    expect(await photoCount(event)).toBe(10);
+    await env.DB.prepare("UPDATE events SET event_date = ? WHERE id = ?").bind(dateIn(1), event.id).run();
+    expect((await sendPhoto(event, HOST)).status).toBe(201);
+    expect((await direct()).status).toBe(201);
     expect(await photoCount(event)).toBe(11);
   });
 
-  it("isn't told about a limit before the date when only the host can add photos", async () => {
+  it("sees when uploading opens when only the host can add photos, while a guest isn't told about a limit", async () => {
     const event = await makeEvent({ just_me: 1 });
-    expect(await page(`/host/events/${event.id}`, HOST)).not.toContain('id="not-started"');
+    const mine = await page(`/host/events/${event.id}`, HOST);
+    expect(mine).toContain("Until the day before, you can add up to 10 photos, to try it out.");
+    expect(mine).toContain(`Uploading opens on ${formatEventDate(dateIn(4))}. ${OPEN_IT_NOW}`);
     expect(await page(`/e/${event.token}`, event.guest)).not.toContain('id="before-start"');
+    expect(await (await call(`/e/${event.token}/slideshow/photos`, event.guest)).json()).not.toHaveProperty("beforeStart");
     const refused = await sendPhoto(event, event.guest);
     expect(await refused.text()).toBe("Only the host can add photos to this event.");
+  });
+});
+
+describe("the room an event has before it starts", () => {
+  const room = async (event: TestEvent, cookie: string) => (await call(`/e/${event.token}/photos/room`, cookie)).json();
+
+  it.each(["free", "paid", "before_pricing"])("is what is left of 10 on a %s event, with no upgrade offered, and why", async (plan) => {
+    const event = await makeEvent({ plan });
+    const dated = { event_date: event.date, end_date: null };
+    await fill(event, 7);
+    expect(await room(event, HOST)).toEqual({ left: 3, upgrade: null, notStarted: triedOutMessage(dated, true) });
+    await fill(event, 3);
+    expect(await room(event, HOST)).toEqual({ left: 0, upgrade: null, notStarted: triedOutMessage(dated, true) });
+    expect(await room(event, event.guest)).toEqual({ left: 0, upgrade: null, notStarted: triedOutMessage(dated, false) });
+  });
+
+  it("is the plan's once the host moves the date to today, so photos that waited go in", async () => {
+    const event = await makeEvent({ plan: "free", just_me: 1 });
+    await fill(event, 10);
+    expect(await room(event, HOST)).toMatchObject({ left: 0 });
+    await saveDetails(event, { date: dateIn(0) });
+    expect(await room(event, HOST)).toMatchObject({ left: 190 });
+    expect(await room(event, HOST)).not.toHaveProperty("notStarted");
+    expect((await sendPhoto(event, HOST)).status).toBe(201);
   });
 });
 

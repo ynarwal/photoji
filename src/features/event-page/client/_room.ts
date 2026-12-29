@@ -1,6 +1,6 @@
 import { countedPhotos } from "../../../core/counted-photos";
 
-export type Room = { left: number | null; upgrade: { price: string; left: number } | null };
+export type Room = { left: number | null; upgrade: { price: string; left: number } | null; notStarted?: string | undefined };
 
 const QUICK_CHECKS = 60;
 const QUICK_CHECK_MS = 10_000;
@@ -9,8 +9,10 @@ const SLOW_CHECK_MS = 60_000;
 export function parseRoom(value: unknown): Room | null {
   if (typeof value !== "object" || value === null || !("left" in value) || !("upgrade" in value)) return null;
   const { left, upgrade } = value;
+  const notStarted = "notStarted" in value ? value.notStarted : undefined;
   if (left !== null && typeof left !== "number") return null;
-  if (upgrade === null) return { left, upgrade };
+  if (notStarted !== undefined && typeof notStarted !== "string") return null;
+  if (upgrade === null) return { left, upgrade, notStarted };
   if (typeof upgrade !== "object" || !("price" in upgrade) || !("left" in upgrade)) return null;
   const { price, left: leftAfter } = upgrade;
   return typeof price === "string" && typeof leftAfter === "number" ? { left, upgrade: { price, left: leftAfter } } : null;
@@ -34,8 +36,14 @@ function wayOut({ left, upgrade }: Room, toAdd: number, isHost: boolean): string
   return `Upgrade once, and it has room for ${upgrade.left.toLocaleString("en")} of them. Put the others in another event.`;
 }
 
+function waitForStart(waiting: number, whyNotStarted: string): string {
+  if (waiting === 1) return `1 photo has to wait. ${whyNotStarted} It’s sent once uploading opens and this page is open. If your browser hasn’t kept it by then, add it again.`;
+  return `${countedPhotos(waiting)} have to wait. ${whyNotStarted} They’re sent once uploading opens and this page is open. If your browser hasn’t kept them by then, add them again.`;
+}
+
 export function roomWords(room: Room, toAdd: number, isHost: boolean): string | null {
   if (room.left === null || toAdd <= room.left) return null;
+  if (room.notStarted) return waitForStart(toAdd - room.left, room.notStarted);
   return `${situation(room, toAdd)} ${wayOut(room, toAdd, isHost)}`;
 }
 

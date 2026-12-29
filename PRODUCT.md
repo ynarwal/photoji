@@ -61,7 +61,9 @@ Photoji started from a working guest photo-sharing app, so much already exists:
 - Company sites: a studio runs its events under its own name and address, such as photos.acme.com.
 - One price for each event, packs, refunds from the event's page, local currencies, expiry warnings and the morning-after email.
 
-A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Expired events and their photos are deleted for good.
+A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Once an event holds more than 10 photos, a new date changes what guests see and leaves its expiry alone. Expired events and their photos are deleted for good.
+
+Until the day before it starts, every event holds up to 10 photos, whoever adds them, so that nobody pays once and stores a gallery for years. More photos wait, and changing the date to today or earlier opens uploading at once. Events that held more than 10 photos before this rule keep them, with the expiry they had.
 
 ## Roadmap
 

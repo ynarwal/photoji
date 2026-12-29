@@ -1,4 +1,5 @@
 import type { CompanySite } from "../core/queries";
+import { TRY_OUT_PHOTOS } from "../core/event-start";
 import { APP_NAME, formatCount } from "../core/html";
 import { infoPage } from "./info-page";
 import { FREE_KEPT_DAYS } from "../core/kept-days";
@@ -23,6 +24,9 @@ export function termsPage(company: CompanySite | null = null, isHost = false): P
         <p>
           An event is free for up to {FREE_PHOTOS} photos. You can have {FREE_EVENTS} free events at a time. For up to {formatCount(PAID_PHOTOS)}, the host pays once for that event, at the price shown before paying, however many guests come. There is no
           subscription, and guests never pay. Payments go through Stripe, so we never see a card number.
+        </p>
+        <p>
+          Until the day before it starts, an event holds up to {TRY_OUT_PHOTOS} photos, on either plan. Once it holds more, changing its date no longer changes the day it is deleted.
         </p>
 
         <h2>Refunds</h2>

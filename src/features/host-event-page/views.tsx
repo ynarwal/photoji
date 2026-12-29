@@ -11,7 +11,7 @@ import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature"
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventCounts, type EventStats } from "../stats";
 import { canExtend, hasPaidFeatures } from "../../core/event";
-import { hasStarted, startWords, TRY_OUT_PHOTOS } from "../../core/event-start";
+import { hasStarted, OPEN_IT_NOW, openingDay, startWords, TRY_OUT_PHOTOS } from "../../core/event-start";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
@@ -92,8 +92,9 @@ function NotStartedCard({ event }: { event: OwnedEvent }) {
       <h2 class="section-label">Not started yet</h2>
       <p class="lead">{startWords(event)}</p>
       <p class="note">
-        Until the day before, you and your guests can add up to {TRY_OUT_PHOTOS} photos in all, to try it out.
+        Until the day before, {event.just_me === 1 ? `you can add up to ${TRY_OUT_PHOTOS} photos` : `you and your guests can add up to ${TRY_OUT_PHOTOS} photos in all`}, to try it out. Uploading opens on {openingDay(event)}. {OPEN_IT_NOW}
       </p>
+      <p class="note">Once it holds more than {TRY_OUT_PHOTOS} photos, a new date no longer changes the day it’s deleted.</p>
     </div>
   );
 }

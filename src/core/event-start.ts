@@ -15,13 +15,13 @@ export function photosUpToSql(most: number): string {
 }
 
 // photos_so_far is null when a guest's request didn't count, because the event's date has come.
-export type StartColumns = Pick<EventRow, "event_date"> & { just_me: number; photos_so_far: number | null };
+export type StartColumns = Pick<EventRow, "event_date"> & { photos_so_far: number | null };
 
-// Until an event starts, it takes only a few photos. One that already holds more, or where only the photographer adds photos, has started whatever its date.
-export function hasStarted({ event_date, just_me, photos_so_far }: StartColumns, now = Date.now()): boolean {
+// Until an event starts, it takes only a few photos. One that already holds more has started whatever its date.
+export function hasStarted({ event_date, photos_so_far }: StartColumns, now = Date.now()): boolean {
   const isBeforeOpening = now < Date.parse(event_date) - OPENS_BEFORE_MS;
   const isPastTryingOut = photos_so_far !== null && photos_so_far > TRY_OUT_PHOTOS;
-  return just_me === 1 || !isBeforeOpening || isPastTryingOut;
+  return !isBeforeOpening || isPastTryingOut;
 }
 
 // "trying" while an event that hasn't started still has room for a photo, "waiting" once it has none.
@@ -49,10 +49,15 @@ export function startWords(event: Dated, now = Date.now()): string {
   return event.end_date === null ? `Starts ${dates}.` : `Runs from ${dates}.`;
 }
 
-const CHANGE_DATE_HINT = "To add more now, change the date to today in Edit event.";
+export function openingDay({ event_date }: Pick<EventRow, "event_date">, now = Date.now()): string {
+  return formatEventDate(new Date(Date.parse(event_date) - OPENS_BEFORE_MS).toISOString().slice(0, 10), now);
+}
+
+export const OPEN_IT_NOW = "To open it now, change the date to today or earlier in Edit event.";
 
 // The guest page's script knows this refusal by how it begins (NOT_STARTED_WORDS in its _send-photo.ts).
 export function triedOutMessage(event: Dated, isHost: boolean, now = Date.now()): string {
-  const starts = `This event hasn’t started, so it holds up to ${TRY_OUT_PHOTOS} photos. It starts ${formatEventDate(event.event_date, now)}`;
-  return isHost ? `${starts}. ${CHANGE_DATE_HINT}` : `${starts}, and you can add photos from the day before.`;
+  const holds = `This event hasn’t started, so it holds up to ${TRY_OUT_PHOTOS} photos.`;
+  if (isHost) return `${holds} Uploading opens on ${openingDay(event, now)}, the day before it starts. ${OPEN_IT_NOW}`;
+  return `${holds} It starts ${formatEventDate(event.event_date, now)}, and you can add photos from the day before.`;
 }
