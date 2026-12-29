@@ -2,6 +2,7 @@ import { DAY_MS, EVENT_SITE_ORIGIN, expiryMovesSql, keptUntilSql, freeAgainExpir
 import type { PackPurchase, Payment } from "./stripe";
 import { settleStudioEvents } from "../expiry";
 import { parsePlan } from "./plan";
+import { REFUND_NOTICE_DAYS } from "./prices";
 
 // planBefore is the event's plan when Stripe first sent this payment, or null when the event was already gone.
 // isApplied is null once the event and its payment row are deleted.
@@ -54,7 +55,7 @@ export async function recordReturn(env: Env, sessionId: string, cents: number): 
   await env.DB.prepare("UPDATE payment_refunds SET returned_cents = ?2, returned_at = ?3 WHERE stripe_session_id = ?1 AND returned_at IS NULL").bind(sessionId, cents, Date.now()).run();
 }
 
-export const REFUND_NOTICE_MS = 7 * DAY_MS;
+export const REFUND_NOTICE_MS = REFUND_NOTICE_DAYS * DAY_MS;
 
 export type RefundedEvent = Pick<EventRow, "id" | "name" | "expires_at" | "site_origin"> & { isCovered: boolean };
 

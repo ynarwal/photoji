@@ -6,7 +6,9 @@ import { infoPage } from "./info-page";
 export const PRIVACY_UPDATED = "29 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
-export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
+const STUDIO_KEPT = ` An event on the Studio plan is kept like a paid one, and its host can extend it as often as they like while the plan runs. Once the plan ends, it is deleted ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ended if that is later.`;
+
+export function privacyPage(company: CompanySite | null = null, isHost = false, hasStudioPlan = false): Promise<Response> {
   return infoPage({
     company,
     isHost,
@@ -30,6 +32,12 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
           <li>Face data for the photos, locked so that we cannot read it, while the host lets guests find the photos they’re in. “Finding photos you’re in” below says how.</li>
           <li>Likes and comments.</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
+          {hasStudioPlan ? (
+            <li>
+              For a host with the Studio plan: their email address, Stripe’s references for them and the plan, and the dates it is paid to. We keep this after the plan ends, so we know whether
+              their one refund has been used.
+            </li>
+          ) : null}
           <li>
             For each pack of events a host buys: their email address, and which events they used it on. We keep this after those events are deleted, so we know how many are left. If they saved a logo and
             colour while the app offered that, we still have them but no longer use them.
@@ -83,7 +91,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
 
         <h2>Payments</h2>
         <p>
-          When a host pays for a bigger event, they pay on Stripe’s own page. We send Stripe the host’s email address, the size of the event and the price. Stripe collects the card details and handles
+          When a host pays for a bigger event{hasStudioPlan ? " or for the Studio plan" : ""}, they pay on Stripe’s own page. We send Stripe the host’s email address, the size of the event and the price. Stripe collects the card details and handles
           them under its own privacy policy. Guests never pay, so nothing about them goes to Stripe.
         </p>
 
@@ -107,7 +115,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
         <h2>How long we keep things</h2>
         <p>
           A free event and its photos are deleted for good {FREE_KEPT_DAYS} days after its last day, and a paid event {PAID_KEPT_DAYS} days after. The days count from when the event was created if that is
-          later, or if its date is more than two years ahead. A host can extend a paid event once, by {EXTENSION_DAYS} days. A refunded event is kept like a free one, or for {FREE_KEPT_DAYS} days after the refund if that is later, but never longer than before. Events made or paid for before we shortened these times keep the later date they were given. If the host changes an event’s date, the day it is deleted moves with it, earlier or later. Once the event holds more than {TRY_OUT_PHOTOS} photos, a new date no longer moves it. Our record of a payment is deleted with its event. Records of packs are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
+          later, or if its date is more than two years ahead. A host can extend a paid event once, by {EXTENSION_DAYS} days.{hasStudioPlan ? STUDIO_KEPT : ""} A refunded event is kept like a free one, or for {FREE_KEPT_DAYS} days after the refund if that is later, but never longer than before. Events made or paid for before we shortened these times keep the later date they were given. If the host changes an event’s date, the day it is deleted moves with it, earlier or later. Once the event holds more than {TRY_OUT_PHOTOS} photos, a new date no longer moves it. Our record of a payment is deleted with its event. Records of packs are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
           they can download everything.
         </p>
 

@@ -13,12 +13,14 @@ import { PlanCard, RefundSheet, UPGRADE_CSS, UpgradeSheet } from "./views";
 export { findPackCredits, spendCreditOnEventJustInserted } from "./queries";
 export { emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, studioFullMessage, studioOverMessage } from "./limits";
 export { canBuy, canUpgrade, FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS, parsePlan, photoLimit, planName, prepaidLine } from "./plan";
-export { currencyFor, eventPrice, REFUND_DAYS, type Currency } from "./prices";
+export { currencyFor, eventPrice, REFUND_DAYS, REFUND_NOTICE_DAYS, studioPrice, type Currency } from "./prices";
 export { PackPicker } from "./pack-picker";
 export { PACK_PICKER_CSS } from "./pack-picker-styles";
 export { PACK_RANGE, START_COUNT } from "./packs";
 export { UPGRADE_CSS } from "./views";
 export { isStudioOn, STUDIO_PATH } from "./studio/flag";
+export { hasSubscription } from "./studio/queries";
+export { GRACE_DAYS } from "./studio/state";
 export { StorageBar, STORAGE_CSS } from "./studio/storage/bar";
 export { findSubscriberStorage } from "./studio/storage/queries";
 

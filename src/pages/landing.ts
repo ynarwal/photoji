@@ -7,6 +7,7 @@ import { SELFIE, SELFIE_FACE } from "../drawn/selfie";
 import type { Currency } from "../features/plans";
 import { CLOSING_TITLE, GALLERY, HERO, HOW, LANDING_DESCRIPTION, LANDING_TITLE, PRICE, SELFIE_PROMISE } from "./landing-copy";
 import { pricePlans } from "./price-plans";
+import { BY_EVENT_OR_MONTH, studioHref } from "./studio-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar, siteFooter } from "./site-frame";
 import { marketingStylesheetLinks } from "./stylesheet";
@@ -79,14 +80,14 @@ function promiseSection(): string {
 </section>`;
 }
 
-function priceSection(currency: Currency, createHref: string): string {
-  return `<section class="price on-white" id="price" aria-labelledby="price-title">
-<div><h2 id="price-title">${PRICE.title}</h2><a class="more" href="/pricing">${PRICE.link}</a></div>
-${pricePlans(currency, createHref)}
+function priceSection(currency: Currency, createHref: string, studio: string | null): string {
+  return `<section class="price${studio ? " three-plans" : ""} on-white" id="price" aria-labelledby="price-title">
+<div><h2 id="price-title">${studio ? BY_EVENT_OR_MONTH : PRICE.title}</h2><a class="more" href="/pricing">${PRICE.link}</a></div>
+${pricePlans(currency, createHref, studio)}
 </section>`;
 }
 
-export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd"): string {
+export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd", isStudioSold = false): string {
   const createHref = isHost ? "/host/new" : CREATE_SIGN_IN;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -113,7 +114,7 @@ ${foundInCrowd()}
 ${howSection()}
 ${gallerySection()}
 ${promiseSection()}
-${priceSection(currency, createHref)}
+${priceSection(currency, createHref, isStudioSold ? studioHref(isHost) : null)}
 <section class="closing on-black">
 <h2>${CLOSING_TITLE}</h2>
 <a class="cta" href="${createHref}">Create an event</a>

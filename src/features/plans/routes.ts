@@ -12,6 +12,7 @@ import { packCost, parsePackCount, START_COUNT } from "./packs";
 import { canBuy, PAID_PHOTOS } from "./plan";
 import { currencyFor, EVENT_PRICES, price, REFUND_DAYS } from "./prices";
 import { packsPage } from "./packs-page";
+import { isStudioOn, STUDIO_PATH } from "./studio/flag";
 import { routes as studioRoutes } from "./studio/routes";
 import { applyStudioMessage, applyStudioRefund, type SyncOutcome } from "./studio/sync";
 import { parseStudioMessage } from "./studio/stripe";
@@ -85,7 +86,10 @@ async function showPacks(request: Request, env: Env): Promise<Response> {
   ]);
   if (!email) return toLogin();
   const isRefunded = url.searchParams.get("refunded") !== null;
-  return packsPage({ email, currency: currencyFor(requestCountry(request)), start: picked ?? START_COUNT, credits, refundable, isReturning: boughtSession !== null, isRefunded });
+  const isSold = !isStudioOn(env);
+  const hasNothingToShow = credits.total === 0 && boughtSession === null && !isRefunded;
+  if (!isSold && hasNothingToShow) return seeOther(STUDIO_PATH);
+  return packsPage({ isSold, email, currency: currencyFor(requestCountry(request)), start: picked ?? START_COUNT, credits, refundable, isReturning: boughtSession !== null, isRefunded });
 }
 
 // The credits come out before Stripe is asked, so none can be spent meanwhile, and go back if Stripe refuses.
@@ -105,6 +109,7 @@ async function refundPack(request: Request, env: Env): Promise<Response> {
 }
 
 async function buyPack(request: Request, env: Env): Promise<Response> {
+  if (isStudioOn(env)) return badRequest("Event packs are no longer sold. The Studio plan covers every event you make for one price a month.", 403);
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
   const form = await readForm(request);
