@@ -1,11 +1,10 @@
 import { emailBody, emailCompany, guestEmailLook, sendEmail } from "../../core/email";
 import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
-import { canExtend, isStudioOver } from "../../core/event";
-import { EXTENSION_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
 import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
 import { originFor } from "../../core/site";
 import { calendarDaysLeft, expiryDate } from "./views";
+import { warningWords } from "./warning";
 import {
   DIGEST_SENT,
   RECAP_SENT,
@@ -67,47 +66,6 @@ async function eachItem<T>(job: string, items: T[], work: (item: T) => Promise<v
 
 function throwIfFailed(job: string, failed: number): void {
   if (failed > 0) throw new Error(`${job}: ${failed} failed`);
-}
-
-function whyItCannotBeKept(event: ExpiringEvent, now: number): string | null {
-  if (isStudioOver(event, now)) return "Your Studio plan has ended, so download every photo you want to keep before then.";
-  const isExtendedForGood = event.extended > 0 && !canExtend(event);
-  return isExtendedForGood ? "You have already extended it, so download every photo you want to keep before then." : null;
-}
-
-function howOften(event: ExpiringEvent): string {
-  if (event.plan === "studio") return `You can extend it by another ${EXTENSION_DAYS} days, as often as you like while you have the Studio plan.`;
-  return `You can extend it once by another ${EXTENSION_DAYS} days.`;
-}
-
-function warningWords(event: ExpiringEvent, expires: string, expiryDay: string, zip: string, now: number) {
-  const whyNot = whyItCannotBeKept(event, now);
-  if (whyNot !== null) {
-    const buyIt = { intro: `Or buy this event on its own, then extend it once by another ${EXTENSION_DAYS} days:`, label: "Buy this event", url: `${SHARE_ORIGIN}/host/events/${event.id}/upgrade` };
-    const canKeepByBuying = isStudioOver(event, now) && event.extended === 0;
-    return {
-      preheader: `Download the photos from ${event.name} before ${expiryDay}`,
-      paragraphs: [expires, whyNot],
-      button: { label: "Download a zip", url: zip },
-      secondary: canKeepByBuying ? buyIt : null,
-    };
-  }
-  const secondary = { intro: "Or download every photo first:", label: "Download a zip", url: zip };
-  const hostPage = `${SHARE_ORIGIN}/host/events/${event.id}`;
-  if (canExtend(event)) {
-    return {
-      preheader: `Extend ${event.name} or download its photos before ${expiryDay}`,
-      paragraphs: [expires, howOften(event)],
-      button: { label: "Extend the event", url: hostPage },
-      secondary,
-    };
-  }
-  return {
-    preheader: `Upgrade ${event.name} or download its photos before ${expiryDay}`,
-    paragraphs: [expires, `A free event can’t be extended. A paid one is kept for ${PAID_KEPT_DAYS} days after its last day, and you can extend it once by another ${EXTENSION_DAYS} days.`],
-    button: { label: "Upgrade the event", url: `${hostPage}/upgrade` },
-    secondary,
-  };
 }
 
 async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise<boolean> {

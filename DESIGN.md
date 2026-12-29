@@ -148,11 +148,11 @@ Every page works from 320px wide without scrolling sideways, and at twice the te
 
 ## Components
 
-- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent. A section has one, except where someone chooses between the two plans. In the app it is still 44px tall with 3px corners.
+- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent. A section has one, except where someone chooses between the plans. In the app it is still 44px tall with 3px corners.
 - **Second link:** underlined text in the ground's ink, with a 44px tap target.
 - **Header:** the wordmark, How it works, Pricing, and "Sign in" or "Your events". How it works goes away on phones.
 - **Footer:** on black, with every other link.
-- **Plan:** two columns, each under a 3px ink rule: the price in Bricolage, one or two sentences and a button. The free one's button is ink and the paid one's is yellow, which is the only thing that sets them apart. Prices always come from `src/features/plans/prices.ts`.
+- **Plan:** two columns, or three while the Studio plan is on sale, each under a 3px ink rule: the price in Bricolage, one or two sentences and a button. The paid event's button is yellow and the others are ink, which is the only thing that sets them apart. Prices always come from `src/features/plans/prices.ts`.
 - **Phone:** a black rounded frame around a drawn screen. What it shows must exist in the app, in the app's words.
 - **Focus:** a ring in the ground's ink, at least 2px wide, on every control.
 - **Tap targets** are at least 44 by 44px. Inputs are at least 16px, so iPhones don't zoom in.
