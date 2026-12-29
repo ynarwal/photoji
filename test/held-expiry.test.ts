@@ -146,6 +146,13 @@ describe("an event whose date moved after it held more than 10 photos", () => {
   });
 });
 
+it("is told on the pricing, terms and privacy pages", async () => {
+  const words = async (path: string) => (await pageText(path, "")).replace(/\s+/g, " ");
+  expect(await words("/pricing")).toContain("Until the day before it starts, it takes up to 10 photos, to try it out.");
+  expect(await words("/terms")).toContain("Until the day before it starts, an event holds up to 10 photos, on either plan. Once it holds more, changing its date no longer changes the day it is deleted.");
+  expect(await words("/privacy")).toContain("Once the event holds more than 10 photos, a new date no longer moves it.");
+});
+
 describe("the note beside the date", () => {
   const settings = async (photos: number) => {
     const { id, cookie, expires } = await heldEvent({ photos, date: dayFromNow(20) });

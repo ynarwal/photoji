@@ -29,7 +29,7 @@ export const PRICING_PAID_EVENTS = {
 export const PRICING_NOTES = [
   { question: "More photos than you planned?", answer: "The page tells you when a free event runs out of room. Upgrade, and the rest of your photos carry on by themselves." },
   { question: "Do guests change the price?", answer: "No. Any number of people can look, download and add photos, and the price stays the same." },
-  { question: "Planning ahead?", answer: `Make the event up to two years ahead, and try it out with up to ${TRY_OUT_PHOTOS} photos. The rest go in from the day before it starts. The days it’s kept only start after its last day, on either plan.` },
+  { question: "Planning ahead?", answer: `Make the event up to two years ahead. The days it’s kept only start after its last day, on either plan. Until the day before it starts, it takes up to ${TRY_OUT_PHOTOS} photos, to try it out.` },
 ];
 
 export const PRICING_PACK = {
