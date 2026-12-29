@@ -33,6 +33,7 @@ export class FakeStripe {
   failing = new Set<string>();
   beforeAnswer: ((path: string) => Promise<void>) | null = null;
   mailWorks = true;
+  hasMovedAccount = false;
   #made = 0;
 
   constructor() {
@@ -93,7 +94,8 @@ export class FakeStripe {
     await this.beforeAnswer?.(url.pathname);
     const isFailing = [...this.failing].some((what) => `${method} ${url.pathname}`.startsWith(what));
     if (isFailing) return Response.json({ error: { type: "api_error", code: "down" } }, { status: 500 });
-    return this.#respond(method, url, sent);
+    const isAskedByOldId = this.hasMovedAccount && method !== "POST" && url.pathname.split("/").length > 3 && url.pathname !== "/v1/checkout/sessions";
+    return isAskedByOldId ? missing() : this.#respond(method, url, sent);
   }
 
   #email(init: RequestInit | undefined): Response {

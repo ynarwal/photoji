@@ -52,23 +52,24 @@ function logFailure(what: string, reason: string): "failed" {
   return "failed";
 }
 
-async function ask(env: Env, what: string, path: string, init: RequestInit = {}): Promise<Fields | "failed"> {
+async function ask(env: Env, what: string, path: string, init: RequestInit = {}): Promise<Fields | "failed" | "missing"> {
   try {
     const headers = { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "stripe-version": PINNED_VERSION };
     const res = await fetch(`${API}${path}`, { ...init, headers });
     const answer = fields(await res.json().catch(() => null));
     if (res.ok) return answer;
     const error = fields(answer.error);
+    if (res.status === 404 && error.code === "resource_missing") return "missing";
     return logFailure(what, `status ${res.status}, type ${text(error.type) ?? "none"}, code ${text(error.code) ?? "none"}`);
   } catch (error) {
     return logFailure(what, error instanceof Error ? error.message : "unknown error");
   }
 }
 
-export async function readSubscription(env: Env, subscriptionId: string): Promise<SubscriptionNow | "failed"> {
+export async function readSubscription(env: Env, subscriptionId: string): Promise<SubscriptionNow | "failed" | "missing"> {
   const what = "studio subscription lookup";
   const answer = await ask(env, what, `/subscriptions/${encodeURIComponent(subscriptionId)}?${new URLSearchParams({ "expand[]": "latest_invoice.payments" })}`);
-  if (answer === "failed") return "failed";
+  if (answer === "failed" || answer === "missing") return answer;
   return parseSubscription(answer) ?? logFailure(what, "an answer this version can't read");
 }
 
@@ -105,7 +106,8 @@ export function parseSubscription(answer: Fields): SubscriptionNow | null {
 
 export async function isPaymentRefunded(env: Env, paymentIntent: string): Promise<boolean | "failed"> {
   const answer = await ask(env, "studio payment lookup", `/charges?${new URLSearchParams({ payment_intent: paymentIntent, limit: "1" })}`);
-  return answer === "failed" ? "failed" : firstOf(answer).refunded === true;
+  if (answer === "failed" || answer === "missing") return "failed";
+  return firstOf(answer).refunded === true;
 }
 
 export async function cancelSubscription(env: Env, subscriptionId: string): Promise<boolean> {
@@ -117,6 +119,7 @@ export type CheckoutNow = { kind: "open" } | { kind: "closed" } | { kind: "bough
 export async function readCheckout(env: Env, sessionId: string): Promise<CheckoutNow | "failed"> {
   const answer = await ask(env, "studio checkout lookup", `/checkout/sessions/${encodeURIComponent(sessionId)}`);
   if (answer === "failed") return "failed";
+  if (answer === "missing") return { kind: "closed" };
   const subscriptionId = text(answer.subscription);
   if (answer.status === "complete" && subscriptionId !== null) return { kind: "bought", subscriptionId };
   return answer.status === "expired" ? { kind: "closed" } : { kind: "open" };
@@ -140,5 +143,5 @@ export function openStudioCheckout(env: Env, { email, currency, pageUrl, closesA
 export async function openCustomerPage(env: Env, customerId: string, returnUrl: string): Promise<string | null> {
   const body = new URLSearchParams({ customer: customerId, return_url: returnUrl });
   const answer = await ask(env, "studio customer page", "/billing_portal/sessions", { method: "POST", body });
-  return answer === "failed" ? null : text(answer.url);
+  return answer === "failed" || answer === "missing" ? null : text(answer.url);
 }

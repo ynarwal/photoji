@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plans } from "../src/features/plans";
 import { addEvent, quiet, sendWebhook } from "./stripe-events";
-import { clearStudios, DAY, FakeStripe, moveTime, says, startStudio, studioOf } from "./studio-stripe";
+import { clearStudios, DAY, FakeStripe, moveTime, says, startStudio, studioOf, visit } from "./studio-stripe";
 
 let stripe: FakeStripe;
 
@@ -126,7 +126,58 @@ describe("when Stripe can't be reached either", () => {
   });
 });
 
+describe("after a move to another Stripe account, which knows none of the old ids", () => {
+  it("closes a plan that was stopping, so the host can start again", async () => {
+    const email = "moved-stopping@example.com";
+    const subscription = await startStudio(stripe, "movedstopping", email);
+    stripe.failing.add("DELETE /v1/subscriptions");
+    await sendWebhook(says.refunded(subscription.invoice.paymentIntent));
+    const stopped = await studioOf(email);
+    expect(stopped).toMatchObject({ state: "stopping", why_ended: "refunded" });
+    stripe.failing.clear();
+    stripe.hasMovedAccount = true;
+    moveTime(61 * 60_000);
+    await runJob();
+    expect(await studioOf(email)).toMatchObject({ state: "ended", why_ended: "refunded", works_until: stopped!.works_until, check_at: null });
+    expect((await visit("/host/studio", email, { method: "POST" })).headers.get("location")).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+  });
+
+  it("forgets an open payment page, so the host can open another", async () => {
+    const email = "moved-page@example.com";
+    await visit("/host/studio", email, { method: "POST" });
+    stripe.hasMovedAccount = true;
+    expect((await visit("/host/studio", email, { method: "POST" })).headers.get("location")).toBe("https://checkout.stripe.com/c/pay/cs_studio_2");
+  });
+
+  it("doesn't end a running plan early, but does end it on the date we hold", async () => {
+    const email = "moved-running@example.com";
+    const subscription = await startStudio(stripe, "movedrunning", email);
+    const deadline = subscription.periodEnd + 14 * DAY;
+    stripe.hasMovedAccount = true;
+    expect(await sendWebhook(says.changed(subscription))).toBe(500);
+    goTo(subscription.periodEnd + 1000);
+    await runJob();
+    expect(await studioOf(email)).toMatchObject({ state: "active", works_until: deadline });
+    goTo(deadline + 1000);
+    await runJob();
+    expect(await studioOf(email)).toMatchObject({ state: "stopping", why_ended: "unpaid", works_until: deadline });
+    moveTime(61 * 60_000);
+    await runJob();
+    expect(await studioOf(email)).toMatchObject({ state: "ended", why_ended: "unpaid", works_until: deadline });
+    expect((await visit("/host/studio", email, { method: "POST" })).headers.get("location")).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+  });
+});
+
 describe("the emails", () => {
+  it("about plans the job ended all go out in the same run", async () => {
+    const emails = [1, 2, 3, 4, 5].map((n) => `ended-${n}@example.com`);
+    for (const [n, email] of emails.entries()) stripe.end(await startStudio(stripe, `endedtogether${n}`, email));
+    moveTime(30 * DAY + 5000);
+    const before = stripe.mails.length;
+    await runJob();
+    expect(stripe.mails.slice(before).map(({ to }) => to)).toEqual(emails);
+  });
+
   it("go to the studio's own email, once, and are tried again after a failure", async () => {
     stripe.mailWorks = false;
     const subscription = await startStudio(stripe, "mail", "mail@example.com");

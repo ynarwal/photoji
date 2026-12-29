@@ -3,7 +3,7 @@ import type { Currency } from "../prices";
 import { closesAt, refundPayment } from "../stripe";
 import { tellStudio } from "./emails";
 import { claimCheckout, dropCheckout, dueCheckouts, dueStudios, findCheckoutOf, findPaymentHistory, findStudio, findStudioWith, keepCheckoutPage, lookAtCheckoutAgain, lookAtStudioAgain, saveStudio, settleAll, studioIdFor, takeBackPayment, untoldStudios, type DueStudio, type StudioCheckout } from "./queries";
-import { decide, endOverdue, GRACE_DAYS, HOUR_MS, isRunning, type SubscriptionNow } from "./state";
+import { closeMissing, decide, endOverdue, GRACE_DAYS, HOUR_MS, isRunning, type Studio, type SubscriptionNow } from "./state";
 import { cancelSubscription, isPaymentRefunded, openStudioCheckout, readCheckout, readSubscription, type StudioMessage } from "./stripe";
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
@@ -30,12 +30,21 @@ async function giveBack(env: Env, stripe: SubscriptionNow): Promise<SyncOutcome>
   return "nothing-to-do";
 }
 
+async function closeUnknown(env: Env, studio: Studio, subscriptionId: string): Promise<SyncOutcome> {
+  console.error(`Stripe knows no subscription ${subscriptionId}, which studio ${studio.id} is ${studio.state} with`);
+  const now = Date.now();
+  const closed = closeMissing(studio, subscriptionId, now);
+  const isSaved = closed !== null && (await saveStudio(env, studio, closed, null, now));
+  return isSaved ? "saved" : "try-again";
+}
+
 export async function syncStudio(env: Env, studioId: number, subscriptionId: string): Promise<SyncOutcome> {
   for (let tries = 0; tries < MOST_TRIES; tries++) {
     const studio = await findStudio(env, studioId);
     if (!studio) return "nothing-to-do";
     const stripe = await readSubscription(env, subscriptionId);
     if (stripe === "failed") return "try-again";
+    if (stripe === "missing") return closeUnknown(env, studio, subscriptionId);
     const payment = await lookAtPayment(env, stripe);
     if (payment === "failed") return "try-again";
     const now = Date.now();
@@ -144,7 +153,7 @@ async function settleCheckout(env: Env, { studioId, claim, closesAt: closedAt, p
 }
 
 async function checkStudio(env: Env, { id, subscriptionId }: DueStudio, now: number): Promise<void> {
-  const outcome = await syncStudio(env, id, subscriptionId);
+  const outcome = await syncAndTell(env, id, subscriptionId);
   if (outcome !== "try-again") return;
   const [studio, { isTakenBack }] = await Promise.all([findStudio(env, id), findPaymentHistory(env, subscriptionId, null)]);
   const ending = studio ? endOverdue(studio, isTakenBack, now) : null;

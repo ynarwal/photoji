@@ -54,6 +54,8 @@ Each studio holds `works_until`, the moment its events stop taking photos. Every
 
 The five-minute job also asks Stripe by itself: about an open payment page every five minutes until it is paid or closes, about a renewal from the moment the paid month is over, and every hour after a failed call. If Stripe still can't be read when `works_until` passes, the site ends the plan by its own date and cancels at Stripe as soon as it answers.
 
+If Stripe says it has no such subscription, as after a move to another Stripe account, a plan that is running keeps running until its own date, so a wrong key can't end every plan. A plan that was already being closed counts as closed, and the host can start again.
+
 A message that is ours but whose host can't be read answers 500 and logs its id and the subscription's id. Stripe shows it as failing and sends it again. A host who paid through our page still gets the plan within five minutes or so, because the job knows who opened that page.
 
 ## When the plan ends

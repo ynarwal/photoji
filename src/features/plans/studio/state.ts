@@ -47,6 +47,11 @@ export function endOverdue(studio: Studio, isTakenBack: boolean, now: number): C
   return changeOf(studio, over(studio, studio.paidUntil, whyEnded, studio.worksUntil, false), now);
 }
 
+export function closeMissing(studio: Studio, subscriptionId: string, now: number): Change | null {
+  if (studio.state !== "stopping" || studio.subscriptionId !== subscriptionId) return null;
+  return changeOf(studio, over(studio, studio.paidUntil, studio.whyEnded, studio.worksUntil, true), now);
+}
+
 function nextPlan(studio: Exclude<Studio, { state: "none" }>, stripe: SubscriptionNow, isTakenBack: boolean, now: number): RunningPlan | EndedPlan {
   const isClosed = stripe.kind === "over";
   const stop = (whyEnded: WhyEnded, at: number) => over(studio, studio.paidUntil, whyEnded, Math.min(studio.worksUntil, at), isClosed);

@@ -82,15 +82,41 @@ describe("the free events a new studio already has", () => {
     expect(await planOf(other.id)).toBe("free");
   });
 
-  it.each(["unpaid", "ended"])("stay free while the studio is %s", async (state) => {
-    const email = `${state}-moves@example.com`;
+  it.each(["unpaid", "over before we heard of it"])("stay free when the studio never started, its subscription being %s", async (state) => {
+    const email = `${state.replaceAll(" ", "-")}-moves@example.com`;
     const { id } = await addEvent(email);
-    const subscription = stripe.subscribe(`${state}moves`, email);
+    const subscription = stripe.subscribe(`${state.replaceAll(" ", "")}moves`, email);
     if (state === "unpaid") subscription.invoice.status = "open";
     else stripe.end(subscription);
     await sendWebhook(says.checkoutDone(subscription));
     await plans.everyFiveMinutes!(env);
+    expect(await studioOf(email)).toMatchObject({ state: "none" });
     expect(await eventRow(id)).toMatchObject({ plan: "free", studio_id: null });
+  });
+
+  it.each(["cancelled", "unpaid", "refunded"])("stay free once a studio that ran has ended, %s", async (why) => {
+    const email = `ran-${why}@example.com`;
+    const subscription = await startStudio(stripe, `ran${why}`, email);
+    if (why === "cancelled") {
+      stripe.end(subscription);
+      await sendWebhook(says.deleted(subscription));
+    }
+    if (why === "refunded") await sendWebhook(says.refunded(subscription.invoice.paymentIntent));
+    if (why === "unpaid") {
+      moveTime(subscription.periodEnd + 14 * DAY + 1000 - Date.now());
+      stripe.renew(subscription, 2, "open");
+      subscription.status = "past_due";
+      await sendWebhook(says.invoice("payment_failed", subscription));
+    }
+    expect(await studioOf(email)).toMatchObject({ state: "ended", why_ended: why });
+    const { id } = await addEvent(email);
+    const before = await eventRow(id);
+    await plans.everyFiveMinutes!(env);
+    for (const body of [says.checkoutDone(subscription), says.changed(subscription), says.invoice("paid", subscription)]) expect(await sendWebhook(body)).toBe(204);
+    await plans.everyFiveMinutes!(env);
+    expect(await studioOf(email)).toMatchObject({ state: "ended", why_ended: why });
+    expect(await eventRow(id)).toEqual(before);
+    expect(before).toMatchObject({ plan: "free", studio_id: null });
   });
 
   it("don't include paid events, or ones from before pricing", async () => {
