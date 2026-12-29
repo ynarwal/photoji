@@ -65,11 +65,11 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
   const id = crypto.randomUUID();
   const gid = sender.existingGuestId ?? crypto.randomUUID();
   const { contentType, sizes, albumId, width, height, takenAt } = details;
-  const upload = { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt };
+  const upload = { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, declared_original_bytes: sizes.original, declared_copy_bytes: sizes.thumb + sizes.display };
   const { checks, isHeld } = await holdRoom(env, upload, { room: roomFor(event), guestId: sender.isHost ? null : sender.existingGuestId, perHour: UPLOAD_LIMIT });
   const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event, sender);
   if (refusal) return refusal;
-  if (!isHeld) return refuseLateArrival(event, sender);
+  if (!isHeld) return refuseLateArrival(env, event, sender);
   const keys = photoKeys(event.id, id);
   const [original, thumb, display] = await Promise.all([
     writeLink(storage, keys.original, contentType, sizes.original),
@@ -107,11 +107,12 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
   }
   const contentHash = await sha256Hex(files.original);
 
-  const checks = await uploadChecks(env, event.id, null, 0, pending.album_id, contentHash);
+  const checks = await uploadChecks(env, { eventId: event.id, studioId: null, limitGuestId: null, since: 0, albumId: pending.album_id, contentHash });
   const upload = {
     id,
     contentType: pending.content_type,
     originalBytes: sizes.original,
+    copyBytes: sizes.thumb + sizes.display,
     contentHash,
     width: pending.width,
     height: pending.height,

@@ -2,7 +2,8 @@ import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
 import { takeEarlyFile } from "../../core/early-files/queries";
 import { eventHost } from "../../core/host-session";
-import { IS_PHOTO_SQL, roomTakenSql } from "../../core/photos";
+import { IS_PHOTO_SQL, roomTakenSql, studioBytesSql } from "../../core/photos";
+import { STUDIO_BYTES } from "../../core/studio-room";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
@@ -10,7 +11,7 @@ import type { ZipViewer } from "./zip-link";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
-export type UploadChecks = { recent: { n: number; eventPhotos: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
+export type UploadChecks = { recent: { n: number; eventPhotos: number; studioBytes: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
 
 export type NewPhoto = {
   id: string;
@@ -19,6 +20,7 @@ export type NewPhoto = {
   guestId: string;
   contentType: string;
   originalBytes: number;
+  copyBytes: number;
   albumId: number | null;
   pending: boolean;
   flag: Promise<Flag | null>;
@@ -28,7 +30,7 @@ export type NewPhoto = {
   takenAt: number | null;
 };
 // How many photos the event holds, or null for no limit. Direct uploads started after `since` take up room too.
-export type Room = { limit: number | null; since: number; eventDate: string };
+export type Room = { limit: number | null; since: number; eventDate: string; studioId: number | null };
 export type PhotoFiles = { original: File; thumb: File; display: File | null };
 
 // Nothing writes `clip` now, but deleting a video from when events took them still has to clear it.
@@ -127,22 +129,28 @@ export async function roomTaken(env: Env, eventId: number, since: number): Promi
   return Number(await env.DB.prepare(`SELECT ${roomTakenSql("?1", "?2")} AS taken`).bind(eventId, since).first("taken"));
 }
 
+export async function studioBytes(env: Env, studioId: number, now: number): Promise<number> {
+  return Number(await env.DB.prepare(`SELECT ${studioBytesSql("?1", "?2")} AS bytes`).bind(studioId, now).first("bytes"));
+}
+
 export async function countGuest(env: Env, eventId: number, guestId: string): Promise<void> {
   await env.DB.prepare("INSERT OR IGNORE INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, guestId, Date.now()).run();
 }
 
 // A NULL parameter makes a read match nothing, so all three always run in one batch.
 // eventPhotos includes photos still on their way straight to R2. It can be out of date by the time the photo is saved, so the inserts check for room again.
-export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
-  return readChecks(await env.DB.batch(checkStatements(env, eventId, limitGuestId, since, albumId, contentHash)));
+export async function uploadChecks(env: Env, photo: PhotoToCheck): Promise<UploadChecks> {
+  return readChecks(await env.DB.batch(checkStatements(env, photo)));
 }
 
-export function checkStatements(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): D1PreparedStatement[] {
+export type PhotoToCheck = { eventId: number; studioId: number | null; limitGuestId: string | null; since: number; albumId: number | null; contentHash: string | null };
+
+export function checkStatements(env: Env, { eventId, studioId, limitGuestId, since, albumId, contentHash }: PhotoToCheck): D1PreparedStatement[] {
   return [
     env.DB.prepare(
       `SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
-        ${roomTakenSql("?1", "?3")} AS eventPhotos`,
-    ).bind(eventId, limitGuestId, since),
+        ${roomTakenSql("?1", "?3")} AS eventPhotos, ${studioBytesSql("?4", "?5")} AS studioBytes`,
+    ).bind(eventId, limitGuestId, since, studioId, Date.now()),
     env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
   ];
@@ -185,14 +193,16 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
   try {
     const flag = await photo.flag;
     const isApproved = !photo.pending && flag === null;
-    const [inserted, , taken] = await env.DB.batch([
+    const countBytes = countBytesStatement(env, photo, source);
+    const [inserted, , , taken] = await env.DB.batch([
       env.DB.prepare(
-        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, flag)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14 WHERE (?17 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
-            AND (?15 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR ${roomTakenSql("?2", "?16")} < ?15)
+        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, flag, copy_bytes)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?21 WHERE (?17 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
+            AND (EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR (?15 IS NULL OR ${roomTakenSql("?2", "?16")} < ?15) AND ${studioBytesSql("?19", "?5")} < ?20)
             AND (SELECT event_date FROM events WHERE id = ?2) = ?18`,
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0, room.eventDate),
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0, room.eventDate, room.studioId, STUDIO_BYTES, photo.copyBytes),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
+      countBytes,
       ...(source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : []),
     ]);
     if (inserted!.meta.changes > 0) return null;
@@ -218,6 +228,12 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
     if (source === "just stored") await env.PHOTOS.delete(files);
     throw err;
   }
+}
+
+function countBytesStatement(env: Env, { id, eventId, originalBytes, copyBytes }: NewPhoto, source: "just stored" | "pending upload"): D1PreparedStatement {
+  return env.DB.prepare(
+    "UPDATE events SET photo_bytes = photo_bytes + ?3, copy_bytes = copy_bytes + ?5 WHERE id = ?2 AND EXISTS (SELECT 1 FROM photos WHERE id = ?1) AND (?4 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))",
+  ).bind(id, eventId, originalBytes, source === "pending upload" ? 1 : 0, copyBytes);
 }
 
 async function hasPhoto(env: Env, id: string): Promise<boolean> {

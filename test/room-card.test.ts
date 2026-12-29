@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasRoom, nextCheckMs, parseRoom, roomWords, type Room } from "../src/features/event-page/client/_room";
+import { studioFullMessage } from "../src/features/plans/limits";
 
 const UPGRADE = { price: "$19", left: 4_800 };
 const free = (left: number): Room => ({ left, upgrade: UPGRADE });
@@ -31,6 +32,22 @@ describe("what the page says when an event has no room for every photo", () => {
   it("asks nothing of a guest", () => {
     expect(roomWords(paid(0), 3, false)).toBe("This event is full, and 3 photos are waiting. Keep this page open, and they’re sent once the host makes room.");
     expect(roomWords(paid(2), 3, false)).toBe("3 photos to add, and this event has room for 2. Keep this page open, and the rest are sent once the host makes room.");
+  });
+});
+
+describe("what the page says when a Studio plan's storage is full", () => {
+  const room: Room = { left: 0, upgrade: null, fullBecause: studioFullMessage(true) };
+
+  it("says how many wait, how to make room, and that they carry on by themselves", () => {
+    const why = "Your Studio plan’s 200 GB is full. Delete an event or photos you don’t need to make room, or wait for an event to expire.";
+    expect(roomWords(room, 40, true)).toBe(`40 photos are waiting. ${why} Keep this page open, and they carry on once there is room.`);
+    expect(roomWords(room, 1, true)).toBe(`1 photo is waiting. ${why} Keep this page open, and it carries on once there is room.`);
+    expect(roomWords(room, 0, true)).toBeNull();
+  });
+
+  it("reads the server's reason, and nothing else in its place", () => {
+    expect(parseRoom(JSON.parse(JSON.stringify(room)))).toEqual(room);
+    expect(parseRoom({ ...room, fullBecause: 5 })).toBeNull();
   });
 });
 

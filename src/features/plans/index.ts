@@ -5,11 +5,12 @@ import { routes } from "./routes";
 import { planUse, planUseStatement } from "./host-page/queries";
 import { checkoutReturn, planComesFirst } from "./plan";
 import { currencyFor } from "./prices";
+import { recountStudioEvents } from "./studio/storage/queries";
 import { checkStudios } from "./studio/sync";
 import { PlanCard, RefundSheet, UPGRADE_CSS, UpgradeSheet } from "./views";
 
 export { findPackCredits, spendCreditOnEventJustInserted } from "./queries";
-export { emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, studioOverMessage } from "./limits";
+export { emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, studioFullMessage, studioOverMessage } from "./limits";
 export { canUpgrade, FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS, parsePlan, photoLimit, planName, prepaidLine } from "./plan";
 export { currencyFor, eventPrice, REFUND_DAYS, type Currency } from "./prices";
 export { PackPicker } from "./pack-picker";
@@ -49,6 +50,7 @@ export const plans: Feature = {
       },
     }),
   },
+  scheduled: (env) => recountStudioEvents(env),
   everyFiveMinutes: async (env) => {
     await checkStudios(env);
     await retryFailedLimitEmails(env);

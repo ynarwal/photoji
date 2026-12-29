@@ -59,6 +59,7 @@ describe("open event", () => {
       name: "Party",
       event_date: "2026-06-01",
       photos_so_far: 0,
+      studio_id: null,
       studio_until: null,
       end_date: null,
       share_token: "a".repeat(32),

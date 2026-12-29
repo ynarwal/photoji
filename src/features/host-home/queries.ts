@@ -22,8 +22,8 @@ export type NewEvent = { host: string; name: string; dates: EventDates; guestsCa
 
 function insertStatement(env: Env, plan: "free" | "paid", { host, name, dates, guestsCanAdd, site, booking }: NewEvent): D1PreparedStatement {
   return env.DB.prepare(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, faces_enabled, plan, site_id, end_date, booking_name, booking_shown, studio_id)
-      SELECT host, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, 1, plan, site, end_date, ?9, ?10, CASE WHEN plan = 'studio' THEN studio END
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, faces_enabled, plan, site_id, end_date, booking_name, booking_shown, studio_id, photo_bytes, copy_bytes)
+      SELECT host, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, 1, plan, site, end_date, ?9, ?10, CASE WHEN plan = 'studio' THEN studio END, 0, 0
         FROM (SELECT *, CASE WHEN asked_plan = 'free' AND site IS NULL AND studio IS NOT NULL THEN 'studio' ELSE asked_plan END AS plan
           FROM (SELECT ?1 AS host, ?3 AS event_date, ?8 AS end_date, ?5 AS created_at, ?11 AS asked_plan, ?7 AS site, 0 AS expires_at, NULL AS counted_last_day,
             (SELECT id FROM studios WHERE email = ?1 AND works_until > ?5) AS studio)) AS new_event

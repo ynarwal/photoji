@@ -13,6 +13,17 @@ export function roomTakenSql(eventId: string, since: string): string {
   return `((SELECT COUNT(*) FROM photos WHERE event_id = ${eventId} AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ${eventId} AND created_at > ${since} AND room_freed_at IS NULL))`;
 }
 
+// The original photos of a studio's running events, with the ones on their way.
+// Its smaller copies only count once they outweigh the originals, which no real photo's do.
+export function studioBytesSql(studioId: string, now: string): string {
+  const stored = (total: string, each: string) => `COALESCE(held.${total}, (SELECT COALESCE(SUM(${each}), 0) FROM photos WHERE event_id = held.id))`;
+  const onTheirWay = (each: string) =>
+    `(SELECT COALESCE(SUM(${each}), 0) FROM pending_uploads WHERE event_id = held.id AND created_at > ${now} - ${UPLOAD_LIMIT_WINDOW_MS} AND room_freed_at IS NULL)`;
+  const originals = `COALESCE(SUM(${stored("photo_bytes", "original_bytes")} + ${onTheirWay("declared_original_bytes")}), 0)`;
+  const copies = `COALESCE(SUM(${stored("copy_bytes", "copy_bytes")} + ${onTheirWay("declared_copy_bytes")}), 0)`;
+  return `(SELECT MAX(${originals}, ${copies}) FROM events AS held WHERE held.studio_id = ${studioId} AND held.plan = 'studio' AND held.expires_at > ${now})`;
+}
+
 // How many likes a row of photos has. Likes from before guest_likes are still in the likes table.
 export const LIKE_COUNT_SQL = "((SELECT COUNT(*) FROM guest_likes WHERE photo_id = photos.id) + (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id))";
 

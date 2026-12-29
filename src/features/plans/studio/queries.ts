@@ -65,6 +65,8 @@ export async function studioIdFor(env: Env, email: string): Promise<number> {
 export function moveFreeEvents(env: Env, now: number): D1PreparedStatement {
   return env.DB.prepare(
     `UPDATE events SET plan = 'studio', studio_id = studios.id,
+      photo_bytes = (SELECT COALESCE(SUM(original_bytes), 0) FROM photos WHERE event_id = events.id),
+      copy_bytes = (SELECT COALESCE(SUM(copy_bytes), 0) FROM photos WHERE event_id = events.id),
       expires_at = ${keptUntilSql("'studio'")},
       warned_60_at = CASE WHEN ${expiryMovesSql("'studio'")} THEN NULL ELSE warned_60_at END,
       warned_80_at = CASE WHEN ${expiryMovesSql("'studio'")} THEN NULL ELSE warned_80_at END

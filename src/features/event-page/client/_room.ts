@@ -1,6 +1,6 @@
 import { countedPhotos } from "../../../core/counted-photos";
 
-export type Room = { left: number | null; upgrade: { price: string; left: number } | null; notStarted?: string | undefined };
+export type Room = { left: number | null; upgrade: { price: string; left: number } | null; notStarted?: string | undefined; fullBecause?: string | undefined };
 
 const QUICK_CHECKS = 60;
 const QUICK_CHECK_MS = 10_000;
@@ -10,9 +10,11 @@ export function parseRoom(value: unknown): Room | null {
   if (typeof value !== "object" || value === null || !("left" in value) || !("upgrade" in value)) return null;
   const { left, upgrade } = value;
   const notStarted = "notStarted" in value ? value.notStarted : undefined;
+  const fullBecause = "fullBecause" in value ? value.fullBecause : undefined;
   if (left !== null && typeof left !== "number") return null;
   if (notStarted !== undefined && typeof notStarted !== "string") return null;
-  if (upgrade === null) return { left, upgrade, notStarted };
+  if (fullBecause !== undefined && typeof fullBecause !== "string") return null;
+  if (upgrade === null) return { left, upgrade, notStarted, fullBecause };
   if (typeof upgrade !== "object" || !("price" in upgrade) || !("left" in upgrade)) return null;
   const { price, left: leftAfter } = upgrade;
   return typeof price === "string" && typeof leftAfter === "number" ? { left, upgrade: { price, left: leftAfter } } : null;
@@ -41,9 +43,15 @@ function waitForStart(waiting: number, whyNotStarted: string): string {
   return `${countedPhotos(waiting)} have to wait. ${whyNotStarted} They’re sent once uploading opens and this page is open. If your browser hasn’t kept them by then, add them again.`;
 }
 
+function waitForStorage(waiting: number, fullBecause: string): string {
+  const [are, they] = waiting === 1 ? ["is", "it carries"] : ["are", "they carry"];
+  return `${countedPhotos(waiting)} ${are} waiting. ${fullBecause} Keep this page open, and ${they} on once there is room.`;
+}
+
 export function roomWords(room: Room, toAdd: number, isHost: boolean): string | null {
   if (room.left === null || toAdd <= room.left) return null;
   if (room.notStarted) return waitForStart(toAdd - room.left, room.notStarted);
+  if (room.fullBecause) return waitForStorage(toAdd, room.fullBecause);
   return `${situation(room, toAdd)} ${wayOut(room, toAdd, isHost)}`;
 }
 
