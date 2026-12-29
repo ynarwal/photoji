@@ -17,8 +17,9 @@ export async function holdRoom(env: Env, upload: PendingUpload, { room, guestId,
       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
       WHERE (?10 IS NULL OR ${roomTakenSql("?2", "?11")} < ?10)
         AND (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND guest_id = ?12 AND created_at > ?11) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND guest_id = ?12 AND created_at > ?11) + 1 <= ?13
-        AND NOT EXISTS (SELECT 1 FROM albums WHERE id = ?5 AND event_id <> ?2)`,
-  ).bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, Date.now(), room.limit, room.since, guestId, perHour);
+        AND NOT EXISTS (SELECT 1 FROM albums WHERE id = ?5 AND event_id <> ?2)
+        AND (SELECT event_date FROM events WHERE id = ?2) = ?14`,
+  ).bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, Date.now(), room.limit, room.since, guestId, perHour, room.eventDate);
   const results = await env.DB.batch([...statements, hold]);
   return { checks: readChecks(results), isHeld: (results.at(-1)?.meta.changes ?? 0) > 0 };
 }

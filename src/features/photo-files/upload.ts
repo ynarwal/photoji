@@ -79,10 +79,10 @@ export function refuseLateArrival(event: OpenEvent, sender: Sender): Response {
   return refuseForRoom(event, sender);
 }
 
-// The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early.
+// The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early. It is worked out from the event's date, so they take nothing once that has changed.
 export function roomFor(event: OpenEvent): Room {
   const limit = hasStarted(event) ? photoLimit(event.plan) : TRY_OUT_PHOTOS;
-  return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS };
+  return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS, eventDate: event.event_date };
 }
 
 export async function tellRoom(request: Request, env: Env, event: OpenEvent): Promise<Response> {
