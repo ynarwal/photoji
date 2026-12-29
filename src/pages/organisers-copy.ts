@@ -36,7 +36,6 @@ export const PHOTOGRAPHER = {
     },
   ],
   both: "An event has one sign-in, so the two of you can’t both run it.",
-  bothLink: "Need that? See company sites",
   guests: "Want other people’s photos as well? Whoever creates the event can switch on “Let guests add photos”. It’s off until they do.",
 };
 
@@ -74,13 +73,6 @@ export const COMPANY = {
   text: "Set your name, logo and colour once. They’re on the gallery, the printed cards and the emails guests get, for every event you create. If your photographer creates the event, the name on it is theirs to set.",
   legend: "Try a look",
   picture: "An example of a gallery, with the organiser’s name at the top and a button in their colour to take a selfie.",
-  site: {
-    title: "More than one of you?",
-    text: "On a company site, everyone on your list can manage every event, add photos and change settings. That goes for a photographer you add too. Once an event is paid for, it wears your company’s colours and fonts.",
-    terms: "We set it up for you. Events cost the same. Packs don’t include this.",
-    link: "Ask about a company site",
-    subject: "A company site for us",
-  },
 };
 
 export const buyPack = (onePrice: string) => ({

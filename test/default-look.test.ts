@@ -223,7 +223,7 @@ describe("what we promise", () => {
     }
   });
 
-  it("offers a company its own look only in the company section of the organisers page, apart from packs", async () => {
+  it("describes a look of your own only in one section of the organisers page, which offers no company look and ties none to packs", async () => {
     const page = await pageText("/organisers");
     const section = (name: string) => {
       const start = page.indexOf(`<section class="${name} `);
@@ -231,7 +231,9 @@ describe("what we promise", () => {
       return page.slice(start, page.indexOf("</section>", start) + "</section>".length);
     };
     const company = section("company");
-    expect(company).toContain("Packs don’t include this.");
+    const words = company.replace(/<[^>]*>/g, " ");
+    expect(words).toContain("Set your name, logo and colour once.");
+    expect(words).not.toMatch(/compan|\bpacks?\b|prepaid|\bfonts?\b|web address|white label/i);
     const rest = page.replace(company, "").replace(/<style>.*?<\/style>|<[^>]*>/gs, " ");
     expect(rest).toContain("Buy more events");
     expect(rest).not.toMatch(/your ([\w’]+ )?(colour|logo|name|web address)|our logo|branding|band colour|white label/i);

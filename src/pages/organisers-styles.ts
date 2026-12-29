@@ -27,13 +27,11 @@ export const ORGANISERS_CSS = `${PACK_PICKER_CSS}
 .organisers :is(.permission, .start) { align-items: start; }
 .permission p { font: 500 clamp(18px, 1.5vw, 22px)/1.45 var(--font); }
 .permission p + p { margin-top: 18px; }
-.landing main > .company { grid-template-rows: auto 1fr; row-gap: clamp(40px, 4vw, 64px); }
 .offer { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px clamp(28px, 5vw, 88px); }
 .offer-words > p { max-width: 36rem; margin-top: 24px; color: var(--muted); }
+.company .offer-words { display: flex; flex-direction: column; }
+.company .offer-words > p { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.45; }
 .offer .terms { margin-top: 20px; color: var(--muted); font-size: 15px; line-height: 1.5; }
-.company-site { max-width: 36rem; padding-top: 24px; border-top: 1px solid var(--hairline-strong); }
-.company-site p { margin-top: 12px; color: var(--muted); }
-.company-site .cta { margin-top: 24px; }
 .packs a.more { margin-top: 12px; }
 .organisers .picker { width: 100%; max-width: 520px; justify-self: end; }
 .organisers .picker .count-slider, .organisers .picker fieldset { margin-top: 0; }
@@ -46,9 +44,6 @@ export const ORGANISERS_CSS = `${PACK_PICKER_CSS}
   .landing .org-top .beside { grid-template-columns: minmax(0, 1fr); }
   .way dl div { grid-template-columns: minmax(0, 1fr); }
   .offer { grid-template-columns: minmax(0, 1fr); }
-  .landing main > .company { row-gap: 56px; }
-  .company-site { max-width: none; }
-  .company-site p { max-width: 36rem; }
   .organisers .picker { justify-self: start; }
 }
 @media (max-width: 760px) {

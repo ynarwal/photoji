@@ -79,8 +79,7 @@ describe("who does what", () => {
     expect(await hostPageStatus(event.id, photographer)).toBe(404);
   });
 
-  it("says everyone on a company site can manage and add photos to every event on it", async () => {
-    expect(await organisers()).toContain("On a company site, everyone on your list can manage every event, add photos and change settings. That goes for a photographer you add too.");
+  it("still lets everyone in a company manage and add photos to its events, which the page doesn't offer", async () => {
     const site = (await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', 0) RETURNING id").first<{ id: number }>())!;
     for (const email of ["organiser@example.com", "photographer@example.com"]) {
       await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, ?, 0)").bind(site.id, email).run();
@@ -161,6 +160,19 @@ describe("trying it on a small event", () => {
   it("says what a free event holds and that today's date opens it, as the pricing page does", async () => {
     expect(await organisers()).toContain("An event of up to 200 photos is free and kept for 30 days, with face search included. Give it today’s date, and you can add photos straight away.");
     expect(wordsOf(await read("/pricing"))).toContain("moving the date to today opens it straight away");
+  });
+});
+
+describe("company sites, while nobody can be given one", () => {
+  it("are offered on none of our public pages, their search descriptions or their links", async () => {
+    const listed = [...(await read("/sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url = ""]) => new URL(url).pathname);
+    expect(listed).toEqual(expect.arrayContaining(["/", "/pricing", "/organisers", "/terms", "/privacy", "/feedback", "/demo"]));
+    for (const path of [...listed, "/login", "/login?next=/host/new"]) {
+      const page = (await read(path)).replace(/<(style|script)\b.*?<\/\1>/gs, " ");
+      expect(decodeURIComponent(page.replace(/%(?![0-9a-f]{2})/gi, "")), path).not.toMatch(
+        /company[ -](site|version|plan|account|look|theme)|your (company|team|organisation)(’s)?\b|web address|own (address|domain)|custom domain|white.?label|set (it|one|this) up for you|more than one of you/i,
+      );
+    }
   });
 });
 

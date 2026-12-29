@@ -29,7 +29,6 @@ test("trying a look changes the name, the line across the top and the button", a
   await expect(phone).toContainText("Field Day", { useInnerText: true });
   await expect(phone).not.toContainText("Harbour Hall", { useInnerText: true });
   for (const part of [".line", ".key"]) await expect(phone.locator(part)).toHaveCSS("background-color", "rgb(47, 107, 47)");
-  await expect(company.getByRole("link", { name: "Ask about a company site" })).toHaveAttribute("href", /^mailto:[^?]+\?subject=/);
 });
 
 test("each phone's window shows a loop round the person it found", async ({ page }) => {
@@ -45,12 +44,6 @@ test("each phone's window shows a loop round the person it found", async ({ page
     expect(loop!.y, `phone ${i}`).toBeGreaterThan(words!.y + words!.height);
     expect(loop!.y + loop!.height, `phone ${i}`).toBeLessThan(window!.y + window!.height);
   }
-});
-
-test("the link to company sites goes to them", async ({ page }) => {
-  await page.goto("/organisers");
-  await page.getByRole("link", { name: "Need that? See company sites" }).click();
-  await expect(page.getByRole("heading", { name: "More than one of you?" })).toBeInViewport();
 });
 
 test("the page fits every screen width", async ({ page }) => {

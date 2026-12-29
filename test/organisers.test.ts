@@ -64,11 +64,13 @@ describe("packs on the organisers page", () => {
 });
 
 describe("the reader's own name on the organisers page", () => {
-  it("asks people who want a company site to email us, and names no price", async () => {
+  it("puts no price or link in the section, since the brand page comes with every account", async () => {
     const company = sectionOf(await pageFrom(), "company");
-    expect(company).toContain(`<a class="cta" href="mailto:${PRIVACY_CONTACT}?subject=A%20company%20site%20for%20us">Ask about a company site</a>`);
-    expect(wordsOf(company)).not.toMatch(/[$€£]\s?\d|free/i);
-    expect(wordsOf(company)).toContain("We set it up for you. Events cost the same.");
+    expect(wordsOf(company)).toContain("Put your name on it.");
+    expect(wordsOf(company)).not.toMatch(/[$€£]\s?\d|free|paid/i);
+    expect(company).not.toContain("<a ");
+    await signIn();
+    expect((await exports.default.fetch("https://example.com/host/brand", { headers: { cookie: HOST }, redirect: "manual" })).status).toBe(200);
   });
 
   it("tries on made-up organisers only, each with a rule that shows its name and colour without a script", async () => {
@@ -119,6 +121,13 @@ it("sends a visitor who wants an event through sign-in, and a signed-in host str
   expect((await pageFrom()).match(/<a class="cta" href="\/login\?next=\/host\/new">Create an event<\/a>/g)).toHaveLength(2);
   await signIn();
   expect((await pageFrom("US", HOST)).match(/<a class="cta" href="\/host\/new">Create an event<\/a>/g)).toHaveLength(2);
+});
+
+it("asks for questions by email at the end, and for nothing else", async () => {
+  const page = await pageFrom();
+  const start = sectionOf(page, "start");
+  expect(start).toContain(`<a class="more" href="mailto:${PRIVACY_CONTACT}?subject=A%20question%20about%20our%20event">Ask us a question</a>`);
+  expect(page.match(/href="mailto:[^"]+\?subject=/g)).toHaveLength(1);
 });
 
 it("has its own title, description, address and link preview", async () => {

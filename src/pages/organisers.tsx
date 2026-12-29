@@ -78,12 +78,7 @@ function Photographer() {
         ))}
       </div>
       <div class="after">
-        <p>
-          {PHOTOGRAPHER.both}{" "}
-          <a class="more" href="#company-site">
-            {PHOTOGRAPHER.bothLink}
-          </a>
-        </p>
+        <p>{PHOTOGRAPHER.both}</p>
         <p>{PHOTOGRAPHER.guests}</p>
       </div>
     </section>
@@ -123,7 +118,6 @@ function Permission() {
 }
 
 function CompanyName() {
-  const { site } = COMPANY;
   return (
     <section class="company offer on-black" aria-labelledby="company-title">
       <div class="offer-words">
@@ -132,14 +126,6 @@ function CompanyName() {
         <CompanyLooks legend={COMPANY.legend} />
       </div>
       <CompanyPhone picture={COMPANY.picture} />
-      <div class="company-site" id="company-site">
-        <h3>{site.title}</h3>
-        <p>{site.text}</p>
-        <p class="terms">{site.terms}</p>
-        <a class="cta" href={mailAbout(site.subject)}>
-          {site.link}
-        </a>
-      </div>
     </section>
   );
 }
