@@ -237,15 +237,15 @@ describe("the emails", () => {
     expect(mail.text).not.toContain("Private party");
   });
 
-  it("name the first 20 events and count the rest", async () => {
+  it("name every event with its new date when the plan ends, and say its extensions are gone", async () => {
     const email = "lots@example.com";
     for (let made = 0; made < 22; made++) await addEvent(email, { name: `Event ${made}` });
     const subscription = await startStudio(stripe, "lots", email);
     await sendWebhook(says.refunded(subscription.invoice.paymentIntent));
     const mail = stripe.mailsTo(email).at(-1)!;
     expect(mail.subject).toBe("Your Studio payment is refunded, and the plan has ended");
-    expect(mail.text.match(/^Event \d+: /gm)).toHaveLength(20);
-    expect(mail.text).toContain("And 2 more");
+    expect(mail.text.match(/^Event \d+: \w{3} \d+ \w{3}/gm)).toHaveLength(22);
+    expect(mail.text).toContain("Any days you added by extending an event ended with the plan.");
   });
 
   it("don't stop a message from Stripe being taken when they can't be sent", async () => {

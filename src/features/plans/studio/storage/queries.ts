@@ -1,3 +1,5 @@
+import type { StorageLevel } from "./usage";
+
 const EVENTS_AT_ONCE = 100;
 
 function bytesIn(row: Record<string, unknown>, column: string): number {
@@ -48,4 +50,43 @@ export async function recountStudioEvents(env: Env): Promise<void> {
     if (wrong.length > 0) await saveTotals(env, wrong.map(({ eventId }) => eventId));
     lastId = last.eventId;
   }
+}
+
+export type SubscriberStorage = { isRunning: boolean; usedBytes: number };
+
+// The signed-in host's plan, whether it runs or has ended, or null for a host who never had one.
+export async function findSubscriberStorage(env: Env, tokenHash: string): Promise<SubscriberStorage | null> {
+  const row = await env.DB.prepare(
+    `SELECT works_until > ?2 AS is_running, (SELECT COALESCE(SUM(photo_bytes), 0) FROM events WHERE studio_id = studios.id AND plan = 'studio' AND expires_at > ?2) AS used
+      FROM studios WHERE subscription_id IS NOT NULL AND email = (SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?2)`,
+  ).bind(tokenHash, Date.now()).first();
+  return row ? { isRunning: row.is_running === 1, usedBytes: bytesIn(row, "used") } : null;
+}
+
+export async function findUsedBytes(env: Env, studioId: number, now: number): Promise<number> {
+  const row = await env.DB.prepare("SELECT COALESCE(SUM(photo_bytes), 0) AS used FROM events WHERE studio_id = ?1 AND plan = 'studio' AND expires_at > ?2").bind(studioId, now).first();
+  return bytesIn(row ?? {}, "used");
+}
+
+export type StudioUsage = { id: number; email: string; told: StorageLevel; usedBytes: number };
+
+const LEVELS: readonly StorageLevel[] = ["nothing", "nearly full", "full"];
+
+function parseUsage(row: Record<string, unknown>): StudioUsage {
+  const told = LEVELS.find((level) => level === row.storage_told);
+  if (!told || typeof row.email !== "string") throw new Error(`Studio ${String(row.id)} has a storage level this version can't read`);
+  return { id: bytesIn(row, "id"), email: row.email, told, usedBytes: bytesIn(row, "used") };
+}
+
+export async function runningStudioUsage(env: Env, now: number): Promise<StudioUsage[]> {
+  const rows = await env.DB.prepare(
+    `SELECT id, email, storage_told, (SELECT COALESCE(SUM(photo_bytes), 0) FROM events WHERE studio_id = studios.id AND plan = 'studio' AND expires_at > ?1) AS used
+      FROM studios WHERE works_until > ?1 ORDER BY id`,
+  ).bind(now).all();
+  return rows.results.map(parseUsage);
+}
+
+export async function changeToldLevel(env: Env, studioId: number, from: StorageLevel, to: StorageLevel): Promise<boolean> {
+  const changed = await env.DB.prepare("UPDATE studios SET storage_told = ?3 WHERE id = ?1 AND storage_told = ?2").bind(studioId, from, to).run();
+  return changed.meta.changes === 1;
 }

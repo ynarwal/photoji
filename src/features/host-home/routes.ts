@@ -4,7 +4,7 @@ import { keepOutOfCache } from "../../core/html";
 import { sessionEmail, sessionHash } from "../../core/host-session";
 import { findHostEvents, type HostEventListing } from "../../core/queries";
 import { type Booking, bookingOf } from "../leads";
-import { findPackCredits, hasSubscription, isStudioOn, prepaidLine } from "../plans";
+import { findPackCredits, findSubscriberStorage, isStudioOn, prepaidLine } from "../plans";
 import { findMemberSites, insertFreeEvent, insertPrepaidEvent, type MemberSite } from "./queries";
 import { parseEventDates } from "./event-dates";
 import { activeFreeEvents, isAtFreeLimit, type FreeLimit } from "./free-limit";
@@ -33,11 +33,12 @@ async function signedInMember(request: Request, env: Env): Promise<Member | null
 async function hostHome(request: Request, env: Env): Promise<Response> {
   const tokenHash = await sessionHash(request);
   if (tokenHash === null) return toLogin(request);
-  const [host, events, credits] = await Promise.all([signedInMember(request, env), findHostEvents(env, tokenHash), findPackCredits(env, tokenHash)]);
+  const [host, events, credits, storage] = await Promise.all([signedInMember(request, env), findHostEvents(env, tokenHash), findPackCredits(env, tokenHash), findSubscriberStorage(env, tokenHash)]);
   if (!host) return toLogin(request);
   const { email, sites } = host;
-  const hasStudioLink = isStudioOn(env) || (await hasSubscription(env, email));
-  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.left), sites, hasStudioLink });
+  const hasStudioLink = isStudioOn(env) || storage !== null;
+  const usedBytes = storage?.isRunning ? storage.usedBytes : null;
+  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.left), sites, hasStudioLink, usedBytes });
   keepOutOfCache(page);
   return page;
 }

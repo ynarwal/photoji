@@ -3,7 +3,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage } from "../../core/layout";
 import { isStudioOver, type EventRow, type Plan } from "../../core/event";
 import { daysLeft } from "../expiry";
-import { canBuy, planName, STUDIO_PATH } from "../plans";
+import { canBuy, planName, StorageBar, STORAGE_CSS, STUDIO_PATH } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
@@ -151,13 +151,13 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-type HostHomeProps = { email: string; events: EventCard[]; prepaidLeft: string | null; sites: Company[]; hasStudioLink: boolean };
+type HostHomeProps = { email: string; events: EventCard[]; prepaidLeft: string | null; sites: Company[]; hasStudioLink: boolean; usedBytes: number | null };
 
 export function hostHomePage(props: HostHomeProps): Promise<Response> {
   return renderPage(<HostHomePage {...props} />);
 }
 
-function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink }: HostHomeProps) {
+function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink, usedBytes }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const barActions = (
     <>
@@ -174,7 +174,7 @@ function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink }: Host
     </>
   );
   return (
-    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS} bodyClass="host">
+    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={usedBytes === null ? HOST_HOME_CSS : HOST_HOME_CSS + STORAGE_CSS} bodyClass="host">
       <AppBar title="Your events" right={barActions} />
       <HostMain>
         <p class="who" title={`Signed in as ${email}`}>
@@ -189,6 +189,7 @@ function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink }: Host
             </a>
           ) : null}
         </div>
+        {usedBytes === null ? null : <StorageBar usedBytes={usedBytes} />}
         {events.length ? (
           <>
             <EventGroup title="Upcoming" className="upcoming" coverCopy="display" events={upcoming} />

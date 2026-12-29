@@ -10,6 +10,7 @@ import { studioPage } from "./page";
 import { findCheckoutOf, findRefundableMonth, findStudioEvents, findStudioOf, hadRefund, hasSubscription } from "./queries";
 import { isRunning } from "./state";
 import { openCustomerPage } from "./stripe";
+import { findUsedBytes } from "./storage/queries";
 import { applyStudioRefund, startStudioCheckout } from "./sync";
 
 const BACK_TO_STUDIO = { path: STUDIO_PATH, label: "Back to your Studio plan" };
@@ -43,9 +44,10 @@ async function showStudio({ request, env, email, isOnSale }: Host): Promise<Resp
   const params = new URL(request.url).searchParams;
   const now = Date.now();
   const studio = await findStudioOf(env, email);
-  const [checkout, events, refundable, wasRefunded] = await Promise.all([
+  const [checkout, events, usedBytes, refundable, wasRefunded] = await Promise.all([
     studio ? findCheckoutOf(env, studio.id) : null,
     studio ? findStudioEvents(env, studio.id, now) : [],
+    studio && isRunning(studio) ? findUsedBytes(env, studio.id, now) : 0,
     findRefundableMonth(env, email, now),
     hadRefund(env, email),
   ]);
@@ -55,6 +57,7 @@ async function showStudio({ request, env, email, isOnSale }: Host): Promise<Resp
     currency: currencyFor(requestCountry(request)),
     studio,
     events,
+    usedBytes,
     refundable,
     hadRefund: wasRefunded,
     isConfirming,
