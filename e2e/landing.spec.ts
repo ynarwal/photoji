@@ -153,7 +153,7 @@ test("the footer opens the privacy page, which says what is stored and when it i
   await page.locator("body > footer").getByRole("link", { name: "Privacy" }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "How long we keep it" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How long we keep things" })).toBeVisible();
   expect(await fitsTheWidth(page)).toBe(true);
 });
 
@@ -174,7 +174,7 @@ function headerLinks(page: Page): Promise<HeaderLink[]> {
       range.selectNodeContents(link);
       const words = range.getBoundingClientRect();
       const { left, right, height } = link.getBoundingClientRect();
-      const lines = Math.round(words.height / parseFloat(getComputedStyle(link).fontSize));
+      const lines = Math.round(words.height / parseFloat(getComputedStyle(link.querySelector(".photoji") ?? link).fontSize));
       return { name: link.textContent ?? "", left, right, height, wordsEnd: words.right, lines };
     }),
   );

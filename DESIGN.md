@@ -50,11 +50,11 @@ Four things carry it. Our own pages stand on Photoji yellow with near-black ink.
 
 Inside a gallery the yellow steps back, because there the photos and the photographer's colour lead.
 
-PRODUCT.md wins over this file. Above all, a guest gets from scanning the QR code to the photos in under 30 seconds.
+PRODUCT.md wins over this file. Above all, a guest gets from scanning the QR code to seeing their own photos in under 30 seconds.
 
 ## What wears it today
 
-The new look is on the home page, `/pricing`, `/organisers`, `/feedback`, `/privacy` and `/terms`, and the new wordmark, app icon and link preview are everywhere.
+The new look is on the home page, `/pricing`, `/organisers`, `/feedback`, `/privacy` and `/terms`, and the new wordmark, app icon and link preview are everywhere but in emails, where mail apps would not draw the loop.
 
 These still wear the old look, and are restyled next:
 
@@ -89,7 +89,7 @@ A section of our own pages takes one of three grounds as a class. The class sets
 
 Yellow is a ground or a button, never text on white, where its contrast is 1.5:1. All text reaches 4.5:1 on its ground, and `test/marketing-stylesheet.test.ts` checks each pair. No tints, gradients or other colours: a drawing is grey, and the only colour in it is the loop.
 
-**Dark mode.** Our own pages keep their yellow, black and white in light and dark mode. The colours are the brand, and a dark copy of a yellow page is a different page. Everything else follows the device: signed-in pages, guest pages, sign-in, and the not-found, error and offline pages.
+**Dark mode.** Our own pages keep their yellow, black and white in light and dark mode. The colours are the brand, and a dark copy of a yellow page is a different page. Two of them are for reading, `/privacy` and `/terms`: only their yellow header and black footer are fixed, and the text between follows the device. Everything else follows the device too: signed-in pages, guest pages, sign-in, and the not-found, error and offline pages.
 
 **Someone else's colour.** An event has no colour of its own. A photographer's colour replaces the ink in the accent only: a line across the top and the main button. It must reach 4.5:1 on the page in each mode, else that mode gets the nearest shade that does. A paid company event wears its company's theme instead. Our yellow is never on either.
 

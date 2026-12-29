@@ -71,7 +71,7 @@ test("with the largest text, each discount of an event pack keeps to its own pla
 
 test("with the largest text, both plans on Pricing show all of their words", async ({ page }) => {
   await openWithLargestText(page, "/pricing");
-  const words = page.locator(".plan :is(h2, h3, p)");
+  const words = page.locator(".plan :is(p, a)");
   await expect(words).toHaveCount(6);
   for (const line of await words.all()) expect(await wordsPastEdge(line)).toBeLessThanOrEqual(0.5);
 });
