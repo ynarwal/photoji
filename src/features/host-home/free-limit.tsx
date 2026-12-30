@@ -47,9 +47,14 @@ function FreeEventRow({ event: { id, name, expires_at }, isStudioSold }: { event
 function limitWords(held: number, isStudioSold: boolean): { title: string; waysOn: string } {
   const rule = `You can have ${FREE_EVENTS} free events at a time.`;
   const toFree = held - FREE_EVENTS + 1;
-  if (toFree <= 1) return { title: `All ${FREE_EVENTS} of your free events are in use`, waysOn: `${rule} To make another, ${isStudioSold ? "start the monthly plan" : "upgrade one"}, delete one, or wait for one to expire.` };
-  const upgradeOrDelete = isStudioSold ? "start the monthly plan, delete" : "upgrade or delete";
-  return { title: `You have ${held} free events`, waysOn: `${rule} You keep the ones you have. To make another, ${upgradeOrDelete} ${toFree} of them, or wait for ${toFree} to expire.` };
+  if (toFree <= 1) {
+    const waysOn = isStudioSold ? "To make another, start the monthly plan, delete one, or wait for one to expire." : "To make another, upgrade one, delete one, or wait for one to expire.";
+    return { title: `All ${FREE_EVENTS} of your free events are in use`, waysOn: `${rule} ${waysOn}` };
+  }
+  const waysOn = isStudioSold
+    ? `You keep the ones you have. To make another, start the monthly plan, delete ${toFree} of them, or wait for ${toFree} to expire.`
+    : `You keep the ones you have. To make another, upgrade or delete ${toFree} of them, or wait for ${toFree} to expire.`;
+  return { title: `You have ${held} free events`, waysOn: `${rule} ${waysOn}` };
 }
 
 export function FreeLimitCard({ limit: { events, prepaidLeft, isStudioSold, isRefusal }, isInCompany }: { limit: FreeLimit; isInCompany: boolean }) {

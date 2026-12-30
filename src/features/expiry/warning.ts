@@ -5,8 +5,9 @@ import type { OnSale } from "../../core/studio-sale";
 import type { ExpiringEvent } from "./queries";
 
 function whyItCannotBeKept(event: ExpiringEvent, now: number): string {
-  if (isStudioOver(event, now)) return "Your plan has ended";
-  return event.extended > 0 ? "You have already extended it" : "A free event can’t be extended";
+  if (isStudioOver(event, now)) return "Your plan has ended, so download every photo you want to keep before then.";
+  if (event.extended > 0) return "You have already extended it, so download every photo you want to keep before then.";
+  return "A free event can’t be extended, so download every photo you want to keep before then.";
 }
 
 function howOften(event: ExpiringEvent): string {
@@ -54,7 +55,7 @@ export function warningWords(event: ExpiringEvent, { expires, expiryDay, zip, no
   }
   return {
     preheader: `Download the photos from ${event.name} before ${expiryDay}`,
-    paragraphs: [expires, `${whyItCannotBeKept(event, now)}, so download every photo you want to keep before then.`],
+    paragraphs: [expires, whyItCannotBeKept(event, now)],
     button: { label: "Download a zip", url: zip },
     secondary: isStudioOver(event, now) ? comeBack(event, onSale) : null,
   };

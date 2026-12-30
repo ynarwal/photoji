@@ -54,7 +54,7 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
 }
 
 const FREE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept for ${FREE_KEPT_DAYS} days after its last day.`;
-const UPGRADE_NOTE = `${FREE_NOTE} Upgrade for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days.`;
+const UPGRADE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept for ${FREE_KEPT_DAYS} days after its last day. Upgrade for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days.`;
 
 const STUDIO_NOTE = "Your monthly plan covers this event, with every feature.";
 const PLAN_OFFER_NOTE = `${FREE_NOTE} Start the plan for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days, in every event.`;
@@ -74,8 +74,9 @@ function takesPhotosAgain(wayUp: WayUp | null): string {
 
 function roomNote(wayUp: WayUp | null): string {
   if (wayUp === null) return "To make room, open your event and delete photos you don’t need.";
-  const more = wayUp === "plan" ? "Start the plan" : "Upgrade";
-  return `${more} for room for ${formatCount(PAID_PHOTOS)}, or open your event and delete photos you don’t need.`;
+  const room = formatCount(PAID_PHOTOS);
+  if (wayUp === "plan") return `Start the plan for room for ${room}, or open your event and delete photos you don’t need.`;
+  return `Upgrade for room for ${room}, or open your event and delete photos you don’t need.`;
 }
 
 function growOr(wayUp: WayUp | null): string {

@@ -9,7 +9,7 @@ import { isStudioOn, onSaleFor, type OnSale } from "../../core/studio-sale";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
 import { releasePhotoLimitEmail, takeFailedLimitEmails } from "./limit-retry/queries";
 import { claimPhotoLimitEmail, type PhotoLimitEvent } from "./photo-limit/queries";
-import { canUpgrade, nearPhotoLimit, PAID_PHOTOS, photoLimit } from "./plan";
+import { canUpgrade, FREE_PHOTOS, nearPhotoLimit, PAID_PHOTOS, photoLimit } from "./plan";
 
 export function studioOverMessage(isHost: boolean, isStudioSold: boolean): string {
   if (!isHost) return "This event has stopped taking new photos.";
@@ -24,16 +24,17 @@ export function studioFullMessage(isHost: boolean): string {
   return `${STUDIO_FULL}. Delete an event or photos you don’t need to make room, or wait for an event to expire.`;
 }
 
-const ROOM_IN_FREE_EVENT: Record<OnSale, string> = {
-  event: `Upgrade it for room for ${formatCount(PAID_PHOTOS)}, or delete photos you don’t need.`,
-  plan: `Start the monthly plan for room for ${formatCount(PAID_PHOTOS)} in each event, or delete photos you don’t need.`,
-  nothing: "To add more, delete photos you don’t need.",
+const FREE_ROOM = formatCount(FREE_PHOTOS);
+const FREE_EVENT_FULL: Record<OnSale, string> = {
+  event: `This event is full. A free event has room for ${FREE_ROOM} photos. Upgrade it for room for ${formatCount(PAID_PHOTOS)}, or delete photos you don’t need.`,
+  plan: `This event is full. A free event has room for ${FREE_ROOM} photos. Start the monthly plan for room for ${formatCount(PAID_PHOTOS)} in each event, or delete photos you don’t need.`,
+  nothing: `This event is full. A free event has room for ${FREE_ROOM} photos. To add more, delete photos you don’t need.`,
 };
 
 // What to tell someone adding a photo to an event with no room for it. Only a host hears how to make room.
 export function fullEventMessage(plan: Plan, isHost: boolean, onSale: OnSale): string {
   if (!isHost) return GUEST_FULL;
-  if (canUpgrade(plan)) return `This event is full. A free event has room for ${formatCount(photoLimit(plan) ?? 0)} photos. ${ROOM_IN_FREE_EVENT[onSale]}`;
+  if (canUpgrade(plan)) return FREE_EVENT_FULL[onSale];
   return `This event is full. A paid event has room for ${formatCount(PAID_PHOTOS)} photos. To add more, delete photos you don’t need.`;
 }
 

@@ -35,9 +35,11 @@ function wayOut({ left, upgrade }: Room, toAdd: number, isHost: boolean): string
   const isFull = left === 0;
   if (!isHost) return `Keep this page open, and ${isFull ? "they’re" : "the rest are"} sent once the host makes room.`;
   if (!upgrade) return `Put ${isFull ? "them" : "the others"} in another event, or delete photos you don’t need.`;
-  const how = upgrade.isMonthly ? "Start the plan" : "Upgrade once";
-  if (toAdd <= upgrade.left) return `${how}, and the rest carry on by themselves.`;
-  return `${how}, and it has room for ${upgrade.left.toLocaleString("en")} of them. Put the others in another event.`;
+  const room = upgrade.left.toLocaleString("en");
+  if (toAdd <= upgrade.left) return upgrade.isMonthly ? "Start the plan, and the rest carry on by themselves." : "Upgrade once, and the rest carry on by themselves.";
+  return upgrade.isMonthly
+    ? `Start the plan, and it has room for ${room} of them. Put the others in another event.`
+    : `Upgrade once, and it has room for ${room} of them. Put the others in another event.`;
 }
 
 function waitForStart(waiting: number, whyNotStarted: string): string {

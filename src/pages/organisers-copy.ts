@@ -59,7 +59,7 @@ export const organisersPrivacy = (isStudioSold: boolean) => ({
       answer: "Yes, for the whole event, at any time. The face data is deleted straight away, though locked copies stay in our backups for up to 30 days. Turn it off before the photos go in, and none is made.",
     },
     { question: "“Please take that one down.”", answer: "Delete it, and it’s gone from the gallery. If the link has reached the wrong people, replace it, and the old link and code stop working." },
-    { question: "“How long will they be online?”", answer: `${isStudioSold ? "An event on the plan" : "A paid event"} and its photos are deleted for good ${PAID_KEPT_DAYS} days after its last day, and a free one after ${FREE_KEPT_DAYS}. You can delete it sooner.` },
+    { question: "“How long will they be online?”", answer: `${isStudioSold ? "An event on the plan and its photos are deleted for good" : "A paid event and its photos are deleted for good"} ${PAID_KEPT_DAYS} days after its last day, and a free one after ${FREE_KEPT_DAYS}. You can delete it sooner.` },
   ],
   link: "What we store, and what we can’t see",
 });
