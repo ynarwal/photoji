@@ -4,7 +4,8 @@ import { keepOutOfCache } from "../../core/html";
 import { sessionEmail, sessionHash } from "../../core/host-session";
 import { findHostEvents, type HostEventListing } from "../../core/queries";
 import { type Booking, bookingOf } from "../leads";
-import { findPackCredits, findSubscriberStorage, isStudioOn, prepaidLine } from "../plans";
+import { isStudioOn } from "../../core/studio-sale";
+import { findPackCredits, findSubscriberStorage, prepaidLine } from "../plans";
 import { findMemberSites, insertFreeEvent, insertPrepaidEvent, type MemberSite } from "./queries";
 import { parseEventDates } from "./event-dates";
 import { activeFreeEvents, isAtFreeLimit, type FreeLimit } from "./free-limit";
@@ -36,9 +37,10 @@ async function hostHome(request: Request, env: Env): Promise<Response> {
   const [host, events, credits, storage] = await Promise.all([signedInMember(request, env), findHostEvents(env, tokenHash), findPackCredits(env, tokenHash), findSubscriberStorage(env, tokenHash)]);
   if (!host) return toLogin(request);
   const { email, sites } = host;
-  const hasStudioLink = isStudioOn(env) || storage !== null;
+  const isStudioSold = isStudioOn(env);
+  const hasStudioLink = isStudioSold || storage !== null;
   const usedBytes = storage?.isRunning ? storage.usedBytes : null;
-  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.left), sites, hasStudioLink, usedBytes });
+  const page = await hostHomePage({ email, events, prepaidLeft: prepaidLine(credits.left), sites, isStudioSold, hasStudioLink, usedBytes });
   keepOutOfCache(page);
   return page;
 }
@@ -54,7 +56,7 @@ async function newEventForm(request: Request, env: Env): Promise<Response> {
 
 async function findFreeLimit(env: Env, tokenHash: string): Promise<FreeLimit> {
   const [events, credits] = await Promise.all([findHostEvents(env, tokenHash), findPackCredits(env, tokenHash)]);
-  return { events: activeFreeEvents(events), prepaidLeft: credits.left, isRefusal: false };
+  return { events: activeFreeEvents(events), prepaidLeft: credits.left, isStudioSold: isStudioOn(env), isRefusal: false };
 }
 
 async function notCreated(env: Env, tokenHash: string, isPrepaid: boolean, form: Pick<NewEventForm, "values" | "sites">): Promise<Response> {

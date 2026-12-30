@@ -13,11 +13,11 @@ const OPEN_EVENTS = { label: "Open your events", url: `${SHARE_ORIGIN}/host` };
 function nearlyFullEmail(usedBytes: number): StorageEmail {
   return {
     kind: "studio-storage-near",
-    subject: `Your Studio plan’s ${STUDIO_GB} GB is nearly full`,
+    subject: `Your plan’s ${STUDIO_GB} GB is nearly full`,
     content: {
       preheader: "Once it’s full, new uploads wait until there is room",
       paragraphs: [
-        `Your events hold ${gigabytes(usedBytes)} GB of original photos, and your Studio plan has room for ${STUDIO_GB} GB.`,
+        `Your events hold ${gigabytes(usedBytes)} GB of original photos, and your plan has room for ${STUDIO_GB} GB.`,
         "Once it’s full, new uploads wait until there is room. The photos you already have are safe.",
         HOW_TO_MAKE_ROOM,
       ],

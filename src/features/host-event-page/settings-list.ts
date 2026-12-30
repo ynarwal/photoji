@@ -1,7 +1,7 @@
 import { CHECK_CIRCLE_ICON, COMMENT_ICON, DELETE_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
 import { formatEventDates } from "../../core/html";
 import type { OwnedEvent } from "../../core/host-session";
-import type { HostEventPageParts } from "../../core/feature";
+import type { HostEventPageParts, WayUp } from "../../core/feature";
 import type { Setting } from "../../core/setting";
 import { canExtend, hasPaidFeatures } from "../../core/event";
 import { EXTENSION_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
@@ -54,6 +54,11 @@ const KEEP_LONGER: Setting = {
   edit: { in: "more", group: "event" },
 };
 
+const KEEP_LONGER_ON_PLAN: Setting = {
+  ...KEEP_LONGER,
+  hint: `With the monthly plan it’s kept for ${PAID_KEPT_DAYS} days after its last day, and you can extend it as often as you like.`,
+};
+
 const PAID_CONTROLS: Setting = {
   sheet: "upgrade-sheet",
   icon: LOCK_ICON,
@@ -65,10 +70,15 @@ const PAID_CONTROLS: Setting = {
   edit: { in: "more", group: "join" },
 };
 
-function keptSetting(event: OwnedEvent): Setting | null {
+export function canUpgradeToKeep(event: OwnedEvent, wayUp: WayUp | null): boolean {
+  if (wayUp === "plan") return true;
+  return wayUp !== null && event.plan !== "studio" && event.extended === 0;
+}
+
+function keptSetting(event: OwnedEvent, wayUp: WayUp | null): Setting | null {
   if (canExtend(event)) return event.plan === "studio" ? { ...EXTEND, value: "" } : EXTEND;
-  const canUpgradeToKeep = event.plan !== "studio" && !event.extended;
-  return canUpgradeToKeep ? KEEP_LONGER : null;
+  if (!canUpgradeToKeep(event, wayUp)) return null;
+  return wayUp === "plan" ? KEEP_LONGER_ON_PLAN : KEEP_LONGER;
 }
 
 function detailsSetting(event: OwnedEvent): Setting {
@@ -154,14 +164,14 @@ export function canSetApproval(event: OwnedEvent): boolean {
   return isOffered && event.just_me !== 1;
 }
 
-export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[]): EventSettings {
+export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[], wayUp: WayUp | null): EventSettings {
   const settings = [
     detailsSetting(event),
-    keptSetting(event),
+    keptSetting(event, wayUp),
     canSetWhoJoins(event) ? joinSetting(event) : null,
     ...parts.map((part) => part.settingAfterJoin?.(event)),
     canSetApproval(event) ? approvalSetting(event) : null,
-    hasPaidFeatures(event.plan) ? null : PAID_CONTROLS,
+    hasPaidFeatures(event.plan) || wayUp === null ? null : PAID_CONTROLS,
     ...parts.map((part) => part.settingBeforeJustMe?.(event)),
     reactionsSetting(event),
     justMeSetting(event),

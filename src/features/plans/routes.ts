@@ -10,10 +10,11 @@ import { emailHostAboutRefund } from "./refund-email";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
 import { packCost, parsePackCount, START_COUNT } from "./packs";
 import { canBuy, PAID_PHOTOS } from "./plan";
-import { currencyFor, EVENT_PRICES, price, REFUND_DAYS } from "./prices";
+import { currencyFor, EVENT_PRICES, price, REFUND_DAYS, type Currency } from "./prices";
 import { packsPage } from "./packs-page";
-import { isStudioOn, STUDIO_PATH } from "./studio/flag";
+import { isStudioOn, onSaleFor, STUDIO_PATH } from "../../core/studio-sale";
 import { routes as studioRoutes } from "./studio/routes";
+import { goToPlanCheckout } from "./studio/start";
 import { applyStudioMessage, applyStudioRefund, type SyncOutcome } from "./studio/sync";
 import { parseStudioMessage } from "./studio/stripe";
 
@@ -35,12 +36,30 @@ function seeOther(location: string): Response {
   return new Response(null, { status: 303, headers: { location } });
 }
 
-// The plan changes later, when Stripe's signed webhook confirms payment.
+const eventPath = ({ id }: OwnedEvent) => `/host/events/${id}`;
+const backToPrice = (event: OwnedEvent) => ({ path: `${eventPath(event)}/upgrade`, label: "Back to the price" });
+
 async function startCheckout(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (!canBuy(event)) return badRequest("This event is already paid for.");
-  const currency = checkoutCurrency(await readForm(request), request);
+  const onSale = onSaleFor(event, isStudioOn(env));
+  if (onSale === "nothing") return badRequest("Paid events for companies aren’t sold for now.", 403);
+  const form = await readForm(request);
+  const shownOffer = form?.get("buy") === "plan" ? "plan" : "event";
+  if (shownOffer !== onSale) return seeOther(backToPrice(event).path);
+  const currency = checkoutCurrency(form, request);
   if (!currency) return unknownCurrency();
-  const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
+  return onSale === "plan" ? buyPlan(request, env, event, currency) : buyEvent(request, env, event, currency);
+}
+
+function buyPlan(request: Request, env: Env, event: OwnedEvent, currency: Currency): Promise<Response> {
+  const cancelled = eventPath(event);
+  const paid = `${cancelled}?checkout=plan`;
+  return goToPlanCheckout(request, env, { email: event.signed_in_email, currency }, { paid, cancelled, alreadyRunning: paid, failed: backToPrice(event) });
+}
+
+// The plan changes later, when Stripe's signed webhook confirms payment.
+async function buyEvent(request: Request, env: Env, event: OwnedEvent, currency: Currency): Promise<Response> {
+  const eventUrl = new URL(request.url).origin + eventPath(event);
   const checkoutUrl = await openCheckout(env, {
     email: event.signed_in_email,
     cents: EVENT_PRICES[currency],
@@ -51,24 +70,23 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
     metadata: eventMetadata(event.id),
     reference: String(event.id),
   });
-  return toCheckout(checkoutUrl, { path: `/host/events/${event.id}/upgrade`, label: "Back to the price" });
+  return toCheckout(checkoutUrl, backToPrice(event));
 }
 
 async function usePrepaidEvent(env: Env, event: OwnedEvent): Promise<Response> {
   if (!canBuy(event)) return badRequest("This event is already paid for.");
   const outcome = await spendPackCredit(env, event.id, event.signed_in_email);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
-  return seeOther(`/host/events/${event.id}?checkout=prepaid`);
+  return seeOther(`${eventPath(event)}?checkout=prepaid`);
 }
 
 async function refundEvent(env: Env, event: OwnedEvent): Promise<Response> {
   const payment = await findRefundablePayment(env, event.id, Date.now());
   if (!payment) return badRequest(`This event can’t be refunded. An event is refunded only within ${REFUND_DAYS} days of paying for it.`);
   const paymentIntent = await refundCheckout(env, payment.sessionId, payment.paymentIntent);
-  const eventPath = `/host/events/${event.id}`;
-  if (!paymentIntent) return refundFailed("your event", "Your event is still paid for.", { path: eventPath, label: "Back to your event" });
+  if (!paymentIntent) return refundFailed("your event", "Your event is still paid for.", { path: eventPath(event), label: "Back to your event" });
   await reportEventRefund(env, await refundEventPayment(env, paymentIntent));
-  return seeOther(`${eventPath}?refunded`);
+  return seeOther(`${eventPath(event)}?refunded`);
 }
 
 async function showPacks(request: Request, env: Env): Promise<Response> {
@@ -109,7 +127,7 @@ async function refundPack(request: Request, env: Env): Promise<Response> {
 }
 
 async function buyPack(request: Request, env: Env): Promise<Response> {
-  if (isStudioOn(env)) return badRequest("Event packs are no longer sold. The Studio plan covers every event you make for one price a month.", 403);
+  if (isStudioOn(env)) return badRequest("Event packs are no longer sold. The monthly plan covers every event you shoot, for one price.", 403);
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
   const form = await readForm(request);

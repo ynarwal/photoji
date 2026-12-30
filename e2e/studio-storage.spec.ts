@@ -7,7 +7,7 @@ import { distinct, runSql } from "./worker";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const RUN = randomBytes(4).toString("hex");
 const DAY_MS = 86_400_000;
-const FULL_BYTES = 200 * 1000 ** 3;
+const FULL_BYTES = 100 * 1000 ** 3;
 const ROOM_IS_NOTICED = { timeout: 25_000 };
 
 const pngs = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
@@ -32,7 +32,7 @@ test("a guest's photos wait while the photographer's plan is full, and are sent 
   await expect(card).not.toContainText("GB");
 
   await host.goto("/host");
-  await expect(host.locator(".storage")).toContainText("200 of 200 GB used");
+  await expect(host.locator(".storage")).toContainText("100 of 100 GB used");
   await expect(host.locator(".storage")).toContainText("Full, so new uploads wait. Nothing is deleted to make room.");
   expect(await fitsWidth(host)).toBe(true);
   await host.getByRole("link", { name: "Manage Last spring" }).click();
@@ -42,7 +42,7 @@ test("a guest's photos wait while the photographer's plan is full, and are sent 
   await expect(card).toBeHidden(ROOM_IS_NOTICED);
   await expect(page.locator("#status")).toHaveText("All 3 uploaded", ROOM_IS_NOTICED);
   await host.goto("/host");
-  await expect(host.locator(".storage")).toContainText("0.1 of 200 GB used");
+  await expect(host.locator(".storage")).toContainText("0.1 of 100 GB used");
 });
 
 test("the photographer reads why their photos wait, and what to do", async ({ browser }) => {
@@ -51,7 +51,7 @@ test("the photographer reads why their photos wait, and what to do", async ({ br
   await host.goto(path);
   await host.locator("#pick").setInputFiles(pngs(2));
   const card = host.locator("#room");
-  await expect(card).toContainText("2 photos are waiting. Your Studio plan’s 200 GB is full. Delete an event or photos you don’t need to make room, or wait for an event to expire. Keep this page open, and they carry on once there is room.");
+  await expect(card).toContainText("2 photos are waiting. Your plan’s 100 GB is full. Delete an event or photos you don’t need to make room, or wait for an event to expire. Keep this page open, and they carry on once there is room.");
   await expect(card.getByRole("link")).toBeHidden();
   expect(await fitsWidth(host)).toBe(true);
   runSql(`UPDATE events SET photo_bytes = 0 WHERE name = 'Last spring' AND studio_id = (SELECT studio_id FROM events WHERE id = ${id})`);

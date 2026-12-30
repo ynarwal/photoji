@@ -195,7 +195,7 @@ describe("photos", () => {
     const guest = await send(token);
     expect([guest.status, await guest.text()]).toEqual([403, "This event has stopped taking new photos."]);
     const host = await send(token, email);
-    expect([host.status, await host.text()]).toEqual([403, expect.stringContaining("Your Studio plan has ended")]);
+    expect([host.status, await host.text()]).toEqual([403, expect.stringContaining("Your plan has ended")]);
     expect(await photosOf(id)).toBe(1);
     const page = await (await open(`/e/${token}`, token)).text();
     expect(page).toContain('id="closed"');
@@ -227,7 +227,7 @@ describe("keeping an event longer", () => {
     await sendWebhook(says.deleted(subscription));
     expect(await eventRow(id)).toMatchObject({ expires_at: usual, extended: 0 });
     const refused = await extend(id, email);
-    expect([refused.status, await refused.text()]).toEqual([403, expect.stringContaining("Your Studio plan has ended")]);
+    expect([refused.status, await refused.text()]).toEqual([403, expect.stringContaining("Your plan has ended")]);
     expect(await expiryOf(id)).toBe(usual);
   });
 
@@ -258,19 +258,19 @@ describe("the host's own page for a studio event", () => {
     const { id } = await addEvent(email);
     await startStudio(stripe, "words", email);
     const page = await hostPage(id, email);
-    expect(page).toContain("Studio plan</h2>");
-    expect(page).toContain("Your Studio plan covers this event, with every paid feature.");
+    expect(page).toContain("Monthly plan</h2>");
+    expect(page).toContain("Your monthly plan covers this event, with every feature.");
     expect(page).not.toContain('data-sheet="upgrade-sheet"');
     expect(page).not.toContain('data-sheet="refund-sheet"');
     const settings = await hostPage(id, email, "/settings");
     expect(settings).toContain('data-sheet="extend-sheet"');
-    expect(settings).toContain("as often as you like while you have the Studio plan");
+    expect(settings).toContain("as often as you like while you have the monthly plan");
     expect(settings).not.toContain("What you paid for this event");
     await extend(id, email);
     const extended = await hostPage(id, email, "/settings");
     expect(extended).toContain('data-sheet="extend-sheet"');
     expect(extended).not.toContain("Keep photos longer");
-    expect(await (await visit("/host", email, { flag: null })).text()).toContain("Studio");
+    expect(await (await visit("/host", email, { flag: null })).text()).toContain('<small class="plan">Monthly</small>');
   });
 
   it("says it takes no more photos once the plan is over, and stops offering to keep it", async () => {
@@ -281,7 +281,7 @@ describe("the host's own page for a studio event", () => {
     await sendWebhook(says.refunded(subscription.invoice.paymentIntent));
     await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() + 3 * DAY, id).run();
     const page = await hostPage(id, email);
-    expect(page).toContain("Your Studio plan has ended, so this event takes no new photos.");
+    expect(page).toContain("Your plan has ended, so this event takes no new photos.");
     expect(page).not.toContain('id="not-started"');
     expect(page).not.toContain('<button type="button" class="extend-soon"');
     const settings = await hostPage(id, email, "/settings");
@@ -298,8 +298,8 @@ describe("the host's own page for a studio event", () => {
     for (const { id } of events) await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() + 5 * DAY, id).run();
     await runExpiry(env);
     const warning = (email: string) => stripe.mailsTo(email).at(-1)!.text;
-    expect(warning(running)).toContain("another 30 days, as often as you like while you have the Studio plan");
-    expect(warning(ended)).toContain("Your Studio plan has ended, so download every photo you want to keep before then.");
+    expect(warning(running)).toContain("another 30 days, as often as you like while you have the monthly plan");
+    expect(warning(ended)).toContain("Your plan has ended, so download every photo you want to keep before then.");
   });
 });
 

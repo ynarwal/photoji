@@ -25,7 +25,7 @@ export function setUpRoomCard({ token, waiting, carryOn }: Queue): { check(): Pr
     if (words.textContent !== message) words.textContent = message;
     if (!upgrade) return;
     upgrade.hidden = room.upgrade === null;
-    if (room.upgrade) upgrade.textContent = `Upgrade for ${room.upgrade.price}`;
+    if (room.upgrade) upgrade.textContent = `${room.upgrade.isMonthly ? "Start the plan" : "Upgrade"} for ${room.upgrade.price}`;
   }
 
   function finish(): void {

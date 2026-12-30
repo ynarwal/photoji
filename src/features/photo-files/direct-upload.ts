@@ -67,7 +67,7 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
   const { contentType, sizes, albumId, width, height, takenAt } = details;
   const upload = { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, declared_original_bytes: sizes.original, declared_copy_bytes: sizes.thumb + sizes.display };
   const { checks, isHeld } = await holdRoom(env, upload, { room: roomFor(event), guestId: sender.isHost ? null : sender.existingGuestId, perHour: UPLOAD_LIMIT });
-  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event, sender);
+  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(env, checks, event, sender);
   if (refusal) return refusal;
   if (!isHeld) return refuseLateArrival(env, event, sender);
   const keys = photoKeys(event.id, id);

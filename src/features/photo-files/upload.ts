@@ -6,8 +6,9 @@ import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, requestCountry } from "../../core/html";
 import { downloadName, IMAGE_TYPES, UPLOAD_LIMIT_WINDOW_MS } from "../../core/photos";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
-import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit, studioFullMessage, studioOverMessage } from "../plans";
+import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEventMessage, isNearPhotoLimit, PAID_PHOTOS, photoLimit, studioFullMessage, studioMonth, studioOverMessage } from "../plans";
 import { STUDIO_BYTES } from "../../core/studio-room";
+import { isStudioOn, onSaleFor } from "../../core/studio-sale";
 import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
 import { addUploader, countGuest, findCopy, freeRoom, roomTaken, storeNewPhoto, studioBytes, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
@@ -64,17 +65,17 @@ export function refuseOverLimit(checks: UploadChecks): Response | null {
   return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
 }
 
-function refuseForRoom(event: OpenEvent, { isHost }: Sender): Response {
-  if (isStudioOver(event)) return badRequest(studioOverMessage(isHost), 403);
-  return badRequest(hasStarted(event) ? fullEventMessage(event.plan, isHost) : triedOutMessage(event, isHost), 403);
+function refuseForRoom(env: Env, event: OpenEvent, { isHost }: Sender): Response {
+  if (isStudioOver(event)) return badRequest(studioOverMessage(isHost, isStudioOn(env)), 403);
+  return badRequest(hasStarted(event) ? fullEventMessage(event.plan, isHost, onSaleFor(event, isStudioOn(env))) : triedOutMessage(event, isHost), 403);
 }
 
 // A photo the event already has takes no more room, so it still goes in.
-export function refuseFullEvent(checks: UploadChecks, event: OpenEvent, sender: Sender): Response | null {
+export function refuseFullEvent(env: Env, checks: UploadChecks, event: OpenEvent, sender: Sender): Response | null {
   if (checks.copy !== undefined) return null;
   const { limit } = roomFor(event);
   const hasRoomInEvent = limit === null || checks.recent.eventPhotos < limit;
-  if (!hasRoomInEvent) return refuseForRoom(event, sender);
+  if (!hasRoomInEvent) return refuseForRoom(env, event, sender);
   return checks.recent.studioBytes < STUDIO_BYTES ? null : refuseForStorage(sender);
 }
 
@@ -84,7 +85,7 @@ function refuseForStorage({ isHost }: Sender): Response {
 
 // For a photo that passed the check above, but found the last room taken when it was saved.
 export async function refuseLateArrival(env: Env, event: OpenEvent, sender: Sender): Promise<Response> {
-  return (await isStudioFull(env, event)) ? refuseForStorage(sender) : refuseForRoom(event, sender);
+  return (await isStudioFull(env, event)) ? refuseForStorage(sender) : refuseForRoom(env, event, sender);
 }
 
 function studioOf(event: OpenEvent): number | null {
@@ -117,8 +118,18 @@ export async function tellRoom(request: Request, env: Env, event: OpenEvent): Pr
   const taken = await roomTaken(env, event.id, since);
   const left = Math.max(0, limit - taken);
   if (!hasStarted(event)) return Response.json({ left, upgrade: null, notStarted: triedOutMessage(event, isHost) }, { headers });
-  const upgrade = isHost && canUpgrade(event.plan) ? { price: eventPrice(currencyFor(requestCountry(request))), left: Math.max(0, PAID_PHOTOS - taken) } : null;
+  const upgrade = isHost && canUpgrade(event.plan) ? upgradeFor(request, env, event, taken) : null;
   return Response.json({ left, upgrade }, { headers });
+}
+
+type Upgrade = { price: string; left: number; isMonthly: boolean };
+
+function upgradeFor(request: Request, env: Env, event: OpenEvent, taken: number): Upgrade | null {
+  const onSale = onSaleFor(event, isStudioOn(env));
+  if (onSale === "nothing") return null;
+  const currency = currencyFor(requestCountry(request));
+  const isMonthly = onSale === "plan";
+  return { price: isMonthly ? studioMonth(currency) : eventPrice(currency), left: Math.max(0, PAID_PHOTOS - taken), isMonthly };
 }
 
 export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {
@@ -159,7 +170,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
   if (!(await filesLookLikeImages([original, thumb, display]))) return badRequest("Only images are allowed.", 415);
 
-  const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event, sender);
+  const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(env, checks, event, sender);
   if (refusal) return refusal;
 
   const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, copyBytes: thumb.size + (display?.size ?? 0), contentHash, width, height, takenAt, readCopies: async () => [thumb, display ?? original] };

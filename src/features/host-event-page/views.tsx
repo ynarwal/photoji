@@ -7,7 +7,7 @@ import { EventLinks, MissingKeyNote } from "../../core/face-key-parts";
 import { Layout, SheetHeader } from "../../core/layout";
 import { daysLeft } from "../expiry";
 import type { OwnedEvent } from "../../core/host-session";
-import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
+import { wayUpIn, type HostEventPageParts, type HostEventPageSpots, type WayUp } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventCounts, type EventStats } from "../stats";
 import { canExtend, hasPaidFeatures, isStudioOver } from "../../core/event";
@@ -17,7 +17,7 @@ import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/
 import { HOST_EVENT_CSS } from "./styles";
 import { HOST_PAGES, hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
-import { eventSettings } from "./settings-list";
+import { canUpgradeToKeep, eventSettings } from "./settings-list";
 import { SettingsSheets } from "./settings-sheets";
 import { CoverSheet } from "./cover-sheet";
 
@@ -73,11 +73,11 @@ function KeepLongerButton({ event }: { event: OwnedEvent }) {
   );
 }
 
-function EventHeader({ event, counts }: { event: OwnedEvent; counts: EventCounts }) {
+function EventHeader({ event, counts, wayUp }: { event: OwnedEvent; counts: EventCounts; wayUp: WayUp | null }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = counts.guests === 1 ? `1 ${unit}` : `${formatCount(counts.guests)} ${unit}s`;
   const isClose = daysLeft(event.expires_at).soon;
-  const canBeKept = event.plan === "studio" ? canExtend(event) : event.extended === 0;
+  const canBeKept = canExtend(event) || canUpgradeToKeep(event, wayUp);
   return (
     <div class="event-header">
       {isClose && canBeKept ? <KeepLongerButton event={event} /> : null}
@@ -100,7 +100,14 @@ function NotStartedCard({ event }: { event: OwnedEvent }) {
   );
 }
 
-function ShareGroup({ event }: { event: OwnedEvent }) {
+function ShareGroup({ event, wayUp }: { event: OwnedEvent; wayUp: WayUp | null }) {
+  const lockedSlideshow = wayUp === null ? null : (
+    <button type="button" class="secondary action paid-only" data-sheet="upgrade-sheet" id="paid-features">
+      {raw(SLIDESHOW_ICON)}
+      <span>Slideshow</span>
+      <span class="plan-stamp">Paid plan</span>
+    </button>
+  );
   const link = `${originFor(event)}/e/${event.share_token}`;
   return (
     <div class="sharecard" id="share">
@@ -139,13 +146,7 @@ function ShareGroup({ event }: { event: OwnedEvent }) {
             {raw(SLIDESHOW_ICON)}
             Slideshow
           </button>
-        ) : (
-          <button type="button" class="secondary action paid-only" data-sheet="upgrade-sheet" id="paid-features">
-            {raw(SLIDESHOW_ICON)}
-            <span>Slideshow</span>
-            <span class="plan-stamp">Paid plan</span>
-          </button>
-        )}
+        ) : lockedSlideshow}
         <a class="secondary action" id="manage-photos" href={`/e/${event.share_token}`}>
           {raw(ALBUM_ICON)}
           Manage photos
@@ -241,10 +242,11 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
 }
 
 function PageContent({ event, page, counts, stats, hasPhotos, url, country, parts, spots }: HostEventProps) {
-  if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts).look} notes={parts.map((part) => [part.guestPageNote?.(event), part.guestPageLink?.(event)])} />;
+  const wayUp = wayUpIn(spots);
+  if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts, wayUp).look} notes={parts.map((part) => [part.guestPageNote?.(event), part.guestPageLink?.(event)])} />;
   if (stats) return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
-    const { settings, danger } = eventSettings(event, parts);
+    const { settings, danger } = eventSettings(event, parts, wayUp);
     return (
       <>
         <SettingsGroup settings={settings} />
@@ -254,10 +256,10 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
   }
   return (
     <>
-      <EventHeader event={event} counts={counts} />
+      <EventHeader event={event} counts={counts} wayUp={wayUp} />
       {spots.map((spot) => spot.cardAfterHeader)}
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, spots))}
-      <ShareGroup event={event} />
+      <ShareGroup event={event} wayUp={wayUp} />
       {spots.map((spot) => spot.cardAfterShare)}
       <NotStartedCard event={event} />
       <Checklist event={event} hasPhotos={hasPhotos} />

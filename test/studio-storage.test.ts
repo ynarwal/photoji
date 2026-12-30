@@ -8,10 +8,10 @@ import { addEvent, quiet, signIn } from "./stripe-events";
 import { clearStudios, FakeStripe, moveTime, startStudio, visit } from "./studio-stripe";
 
 const GB = 1000 ** 3;
-const LIMIT = 200 * GB;
+const LIMIT = 100 * GB;
 const HOUR = 60 * 60 * 1000;
 const DIRECT: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "https://account.r2.example/bucket", R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
-const HOST_FULL = "Your Studio plan’s 200 GB is full. Delete an event or photos you don’t need to make room, or wait for an event to expire.";
+const HOST_FULL = "Your plan’s 100 GB is full. Delete an event or photos you don’t need to make room, or wait for an event to expire.";
 const GUEST_FULL = "This event is full. The host can make room for more photos.";
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
 const BOB = "bbbbbbbb-2222-2222-2222-222222222222";
@@ -242,14 +242,14 @@ describe("an event's total is the sum of its photos", () => {
   });
 });
 
-describe("200 GB of original photos", () => {
+describe("100 GB of original photos", () => {
   const refusal = async (response: Response) => [response.status, await response.text()];
 
   it("is shared by all of a studio's events, and turns the next photo away in words for each reader", async () => {
     const first = await studioEvent("full");
     const second = await newEvent(first.email);
-    await fill(first, 150 * GB);
-    await fill(second, 50 * GB - 1);
+    await fill(first, 75 * GB);
+    await fill(second, 25 * GB - 1);
     expect((await upload(second, await guest(second))).status).toBe(201);
     for (const event of [first, second]) {
       expect(await refusal(await upload(event, await guest(event)))).toEqual([403, GUEST_FULL]);
@@ -262,8 +262,8 @@ describe("200 GB of original photos", () => {
   it("deletes nothing, and takes photos again as soon as there is room", async () => {
     const event = await studioEvent("room-again");
     const other = await newEvent(event.email);
-    await fill(event, 10 * GB);
-    await fill(other, 190 * GB);
+    await fill(event, 5 * GB);
+    await fill(other, 95 * GB);
     expect((await upload(event, await guest(event))).status).toBe(403);
     expect([await countOf(event.id), await countOf(other.id)]).toEqual([1, 1]);
     await visit(`/host/events/${other.id}/delete`, event.email, { method: "POST", form: { confirm_name: "Shoot" }, flag: null });
@@ -335,7 +335,7 @@ describe("200 GB of original photos", () => {
     expect((await start(event, cookie, 2000)).status).toBe(201);
   });
 
-  it("also ends when the smaller copies outweigh 200 GB, which real photos never do", async () => {
+  it("also ends when the smaller copies outweigh 100 GB, which real photos never do", async () => {
     const event = await studioEvent("copies");
     await env.DB.prepare("UPDATE events SET copy_bytes = ? WHERE id = ?").bind(LIMIT, event.id).run();
     expect((await upload(event, await guest(event))).status).toBe(403);
@@ -409,13 +409,13 @@ describe("with 50,600 photos in eleven events", () => {
     for (const { id } of events) {
       await env.DB.prepare(
         `WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 4600)
-          INSERT INTO photos (id, event_id, guest_name, content_type, created_at, original_bytes, copy_bytes) SELECT lower(hex(randomblob(16))), ?, 'Zoe', 'image/jpeg', 1, 3900000, 700000 FROM seq`,
+          INSERT INTO photos (id, event_id, guest_name, content_type, created_at, original_bytes, copy_bytes) SELECT lower(hex(randomblob(16))), ?, 'Zoe', 'image/jpeg', 1, 1900000, 350000 FROM seq`,
       ).bind(id).run();
     }
     await worker.scheduled({ cron: "0 3 * * *", scheduledTime: Date.now(), noRetry() {} }, DIRECT);
     const studioId = await env.DB.prepare("SELECT studio_id FROM events WHERE id = ?").bind(first.id).first<number>("studio_id");
     const { results, meta } = await env.DB.prepare(`SELECT ${studioBytesSql("?1", "?2")} AS bytes`).bind(studioId, Date.now()).run();
-    expect(results).toEqual([{ bytes: 50_600 * 3_900_000 }]);
+    expect(results).toEqual([{ bytes: 50_600 * 1_900_000 }]);
     expect(meta.rows_read).toBeLessThan(100);
     expect((await upload(first, await guest(first))).status).toBe(201);
     expect((await start(first, await guest(first), 5_000_000)).status).toBe(201);

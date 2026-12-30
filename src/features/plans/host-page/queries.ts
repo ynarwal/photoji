@@ -19,7 +19,7 @@ export function planUseStatement(env: Env, eventId: number, hostEmail: string): 
   ).bind(eventId, refundCutoff(now), hostEmail, now, REFUND_NOTICE_MS);
 }
 
-export function planUse(result: D1Result): PlanUse {
+export function planUse(result: D1Result): Omit<PlanUse, "wayUp"> {
   const { photos, prepaid, refundable_since: paidAt, plan_before: planBefore, free_again_expiry: freeAgain, studio_again_expiry: studioAgain } = Object(result.results[0]);
   const goesBackTo = planBefore === "studio" ? "studio" : "free";
   return {
