@@ -3,7 +3,7 @@ import { TRY_OUT_PHOTOS } from "../core/event-start";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "29 Dec 2026";
+export const PRIVACY_UPDATED = "30 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 const STUDIO_KEPT = ` An event on the Studio plan is kept like a paid one, and its host can extend it as often as they like while the plan runs. Once the plan ends, it is deleted ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ended if that is later. If its first payment is refunded, that is ${FREE_KEPT_DAYS} days after the event’s last day or after the refund, whichever is later, and never later than the date it already had.`;
