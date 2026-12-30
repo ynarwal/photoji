@@ -49,6 +49,7 @@ describe("the storage bar", () => {
     const { email } = await studioHolding("bar", 42.4);
     const html = await page(path, email);
     expect(html).toContain("<b>42</b> of 100 GB used");
+    expect(html).toContain('<section class="storage" aria-label="Storage on your plan">');
     expect(html).not.toContain('class="storage-advice"');
   });
 

@@ -59,6 +59,12 @@ describe("the pricing page while the plan is on sale", () => {
     expect(pricingPage(true, undefined, "usd", true)).toContain('<a class="cta yellow" href="/host/studio">Start the plan</a>');
   });
 
+  it("gives the home page's price section the plan's title, and the layout of two choices", () => {
+    const section = /<section class="price on-white" id="price".*?<\/section>/s.exec(landingPage(false, undefined, "usd", true))![0];
+    expect(wordsOf(section)).toContain("Every event. One price.");
+    expect(section).not.toMatch(/by the event|three-plans/i);
+  });
+
   it("has a description of a length search engines show", () => {
     const description = /<meta name="description" content="([^"]*)">/.exec(pricingPage(false, undefined, "aud", true))![1]!;
     expect(description).toContain("A$14 a month for every event you shoot");
@@ -91,6 +97,11 @@ describe("the plan's layout", () => {
     expect(lastRule(rulesAt(PRICING_CSS, 761), ".price-plans")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     expect(rulesAt(PRICING_CSS, 760)).toContain(":is(.price-plans, .price-includes .lists, .price-questions .answers) { grid-template-columns: minmax(0, 1fr); }");
     expect(lastRule(rulesAt(HOME_CSS, 760), ".price")).toContain("grid-template-columns: minmax(0, 1fr)");
+  });
+
+  it("sends no styles for a third choice", () => {
+    expect(HOME_CSS).not.toContain("three-plans");
+    expect(PRICING_CSS).not.toContain("three-plans");
   });
 
   it("starts the organisers section's words level with its title, at a width that reads well", () => {
