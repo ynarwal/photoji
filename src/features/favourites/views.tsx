@@ -9,7 +9,7 @@ import { CHEVRON_ICON } from "../../icons";
 import { namesForLightroom, type FileNames } from "./lightroom";
 
 export type Person = { key: string; name: string; photos: number };
-type Favourite = { id: string; fileName: string | null };
+export type Favourite = { id: string; fileName: string | null };
 export type Favourites = { name: string; photos: Favourite[] };
 
 export const FAVOURITES_CARD_ID = "favourites";
@@ -123,7 +123,7 @@ function FileNamesToCopy({ names }: { names: FileNames }) {
           <button type="button" id="copy-names" data-copied={`Copied ${formatCount(names.copied)} file ${names.copied === 1 ? "name" : "names"}`}>
             Copy file names
           </button>
-          <textarea id="names" aria-label="File names" readonly hidden>
+          <textarea id="names" aria-label="File names" autocomplete="off" readonly hidden>
             {names.copyText}
           </textarea>
           <p>In Lightroom Classic, open the Library Filter above the photos. Choose Text, Filename and Contains (not Contains All), then paste.</p>

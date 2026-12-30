@@ -80,6 +80,8 @@ function valueFor(atom: string, random: Random): Generated {
   const isNumber = atom === "\\d+" || atom === "[0-9]+";
   if (isNumber) return secret(String(integer(random, 0, 1_000_000_000)));
   if (atom === "[0-9a-f-]{36}") return secret(uuid(random));
+  // The start of a guest's id.
+  if (atom === "[0-9a-f-]{13}") return secret(uuid(random).slice(0, 13));
   if (atom === "[0-9a-f]{32}") return secret(hex(random, 32));
   // Asset file names and content hashes are public: every page links to them.
   if (atom === "[0-9a-f]+") return { text: hex(random, integer(random, 1, 16)), secrets: [] };

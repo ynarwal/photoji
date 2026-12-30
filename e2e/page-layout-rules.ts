@@ -52,6 +52,8 @@ const hostPages = (event: EventKind): Screen[] => [
   ...["guest-page", "settings", "stats"].map((page): Screen => ({ name: `the host's ${page} for a ${event} event`, route: HOST_PAGE, path: ({ id }) => `/host/events/${id}/${page}`, as: "host", event, shows: "#section-nav" })),
 ];
 const cards = (event: EventKind): Screen => ({ name: `the print kit of a ${event} event`, route: `${HOST_EVENT}/cards`, path: ({ id }) => `/host/events/${id}/cards`, as: "host", event, shows: "#kit-line-input" });
+export const LIKER_ID = "11111111-0000-4000-8000-000000000001";
+const favouritesOf = (event: EventKind): Screen => ({ name: `one person's favourites in a ${event} event`, route: `${HOST_EVENT}/favourites/:person{[0-9a-f-]{13}}`, path: ({ id }) => `/host/events/${id}/favourites/${LIKER_ID.slice(0, 13)}`, as: "host", event, shows: ".liked img" });
 
 export const HOST_SCREENS: Screen[] = [
   ...hostPages("new"),
@@ -59,6 +61,7 @@ export const HOST_SCREENS: Screen[] = [
   ...hostPages("long words"),
   cards("busy"),
   cards("long words"),
+  favouritesOf("long words"),
   { name: "Upgrade", route: `${HOST_EVENT}/upgrade`, path: ({ id }) => `/host/events/${id}/upgrade`, landsOn: ({ id }) => `/host/events/${id}`, as: "host", event: "new", shows: "#upgrade-sheet[open]" },
   { name: "the host's events", route: "GET /host", path: () => "/host", as: "host", event: "long words", shows: "main h2" },
   { name: "the host's first visit", route: "GET /host", path: () => "/host", as: "host", shows: "#empty-title" },
@@ -121,7 +124,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
   },
   {
     reason: "Fetched by a script on a page that is checked.",
-    routes: [`${EVENT}/albums`, `${EVENT}/faces`, `${EVENT}/face-records`, `${EVENT}/slideshow/photos`, `${EVENT}/photos/room`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/comments`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/like`, `${HOST_EVENT}/cover-photos`, `${HOST_EVENT}/face-records`, `${HOST_EVENT}/edit`],
+    routes: [`${EVENT}/albums`, `${EVENT}/faces`, `${EVENT}/face-records`, `${EVENT}/slideshow/photos`, `${EVENT}/photos/room`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/comments`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/like`, `${HOST_EVENT}/cover-photos`, `${HOST_EVENT}/face-records`, `${HOST_EVENT}/edit`, `${HOST_EVENT}/favourites`],
   },
   { reason: "The sample event's photos and answers. Its page is /demo.", routes: ["ALL /e/demo/*"] },
   { reason: "Not on sale yet, so it answers 404 until FEATURE_FLAG_STUDIO is on.", routes: ["GET /host/studio", "GET /host/studio/manage"] },
