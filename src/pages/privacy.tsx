@@ -42,7 +42,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false, 
             files. Each name is deleted with its photo.
           </li>
           <li>Face data for the photos, locked so that we cannot read it, while the host lets guests find the photos they’re in. “Finding photos you’re in” below says how.</li>
-          <li>Likes and comments.</li>
+          <li>Likes and comments. The host can see which photos each guest liked.</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
           {hasStudioPlan ? (
             <li>

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { layoutProblems } from "./page-layout";
 import type { Change } from "./page-layout-changes";
-import { type EventKind, newProblems, type Place, type Screen, type Visitor } from "./page-layout-rules";
+import { type EventKind, LIKER_ID, newProblems, type Place, type Screen, type Visitor } from "./page-layout-rules";
 import { type Browser, devices, expect, type Page } from "./test";
 import { ADMIN_EMAIL, runSql, type TestServer } from "./worker";
 
@@ -82,7 +82,8 @@ function makeEvent(kind: EventKind, { host, guest }: People, server: TestServer)
     );
     if (!talk || i % 3 !== 0) continue;
     statements.push(
-      `INSERT INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES ('${id}', 'guest-2', '${LONG_NAME}', ${at})`,
+      `INSERT INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES ('${id}', '${LIKER_ID}', '${LONG_NAME}', ${at})`,
+      `UPDATE photos SET original_name = '${LONG_WORD}${i % 2 === 0 ? "_0412" : " (1)"}.jpg' WHERE id = '${id}'`,
       `INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES ('${id}', '${LONG_NAME}', 'What a day! ${"So good. ".repeat(12)}', ${at})`,
     );
   }

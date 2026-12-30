@@ -129,6 +129,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 
 - `css`: rules for the host event page.
 - `cardAfterChecklist`: the last card on Share, under the extras that are switched on, given the same things as `cardAfterHeader`.
+- `cardAfterShare`: a card after the "Share with guests" group and the loaded cards there, for one that needs no data of its own. It gets how many approved photos the event has.
 - `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL and the visitor's country too. Every filled spot comes last, for a card that shows loaded data.
 - `guestPageNote`: a line at the top of the Look group that isn't a setting, such as the company theme's.
 - `guestPageLink`: a row after that line that leads to another page, such as the photographer's brand. Edit event leaves it out.

@@ -237,6 +237,7 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
       <AddPhotos event={event} />
       <ShareGroup event={event} />
       {spots.map((spot) => spot.cardAfterShare)}
+      {parts.map((part) => part.cardAfterShare?.(event, counts.photos))}
       <NotStartedCard event={event} />
       <SwitchedOn settings={settings.filter((setting) => setting.isExtraOn)} />
       {parts.map((part) => part.cardAfterChecklist?.(event, url, country, spots))}
