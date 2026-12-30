@@ -7,6 +7,7 @@ import { Layout, lookLogo } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { AppBar, HostMain } from "../../core/host-layout";
 import { lineColours, type EventLook } from "../../core/brand";
+import { PAPER } from "../../pages/tokens";
 
 export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
 export type CardLayout = keyof typeof CARD_LAYOUTS;
@@ -22,6 +23,7 @@ const PAGE_ASPECT: Record<Paper, Record<CardLayout, string>> = {
 };
 const SHORT_LINK_TOKEN_CHARS = 6;
 export const LONG_NAME_CHARS = 32;
+const LONG_WORD_CHARS = 16;
 export const KIT_LINE_MAX = 60;
 
 // The sheet's colours, stripe and the mark beside the event's name: ours, with no stripe or mark, a company's theme or a photographer's brand.
@@ -29,13 +31,13 @@ type SheetLook = { paper: string; ink: string; muted: string; fill: string | nul
 
 // Paper is white, so a company event prints in its theme's light colours, which the theme's parser checked together.
 function sheetLook(event: OwnedEvent, look: EventLook | null): SheetLook {
-  if (!look) return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: null, mark: null };
+  if (!look) return { paper: PAPER.ground, ink: PAPER.ink, muted: PAPER.quiet, fill: null, mark: null };
   const { theme } = look;
   const { background, text, mutedText } = theme.colours.light;
   const logo = lookLogo(look, event.share_token);
   const nameClass = look.siteId === null ? "logo app-name brand-name" : "logo app-name";
   const mark = logo ? <img class="logo" {...logo} alt={theme.appName} /> : <span class={nameClass}>{theme.appName}</span>;
-  const paper = look.siteId === null ? "#fff" : background;
+  const paper = look.siteId === null ? PAPER.ground : background;
   return { paper, ink: text, muted: mutedText, fill: lineColours(look)?.light ?? null, mark };
 }
 
@@ -64,11 +66,11 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .sheet.a4 { max-width: 30rem; }
 .face { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; padding: 6cqw; }
 .face.flip { transform: rotate(180deg); }
-.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: ${look.ink}; max-width: calc(100% + 1em); margin: 0 -0.5em; padding: 0 0.5em; overflow-wrap: break-word; text-wrap: balance; }
-.face h2.long { font-size: 4.2cqw; }
+.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 700 7cqw/1.04 var(--font-head); letter-spacing: -0.036em; color: ${look.ink}; max-width: calc(100% + 1em); margin: 0 -0.5em -0.14em; padding: 0 0.5em 0.14em; overflow-wrap: break-word; text-wrap: balance; }
+.face h2.long { font-size: 5cqw; -webkit-line-clamp: 3; }
 .face p { margin: 1cqw 0; line-height: 1.4; }
-.face .when { order: -1; font-size: 3.2cqw; color: ${look.muted}; }
-.face .qr { flex: none; width: 64cqw; margin: 3cqw auto; line-height: 0; background: #fff; }
+.face .when { font-size: 3.2cqw; color: ${look.muted}; }
+.face .qr { flex: none; width: 64cqw; margin: 3cqw auto; line-height: 0; background: ${PAPER.ground}; }
 .face .qr svg { width: 100%; height: auto; }
 .face .how { font-size: 3.8cqw; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .face .pw { font-size: 3.2cqw; }
@@ -76,12 +78,12 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }
 .face .url.full .or { display: block; font: 400 2.6cqw/1.4 var(--font); color: ${look.muted}; }
 .face .url .origin { color: ${look.muted}; }
-.sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }
+.sheet.tent .face + .face { border-top: 1px dashed ${PAPER.rule}; }
 ${faceStripe}.sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw 6cqw; text-align: left; }
 .sheet.tent .face .qr { flex: none; width: 26cqw; margin: 0; }
 .sheet.tent .face .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sheet.tent .face h2 { -webkit-line-clamp: 2; font: 300 4.4cqw/1.04 var(--font-display); letter-spacing: 0; }
-.sheet.tent .face h2.long { font-size: 3.6cqw; }
+.sheet.tent .face h2 { font-size: 4cqw; }
+.sheet.tent .face h2.long { font-size: 2.8cqw; }
 .sheet.tent .face p { margin: 0.5cqw 0; }
 .sheet.tent .face .when, .sheet.tent .face .how { font-size: 2.4cqw; }
 .sheet.tent .face .pw { font-size: 1.8cqw; }
@@ -98,12 +100,12 @@ ${faceStripe}.sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw
 .sheet.a4 .logo { max-width: 24cqw; max-height: 7cqw; }
 .sheet .logo.app-name { max-width: none; max-height: none; font: 700 3.6cqw/1.2 var(--font); letter-spacing: -0.01em; }
 .sheet .logo.brand-name { max-width: 100%; font-size: 3.2cqw; overflow-wrap: anywhere; text-wrap: balance; }
-.sheet.tent .face .title:has(.brand-name) { flex-direction: column; align-items: stretch; gap: 0.6cqw; }
-.sheet.tent .logo.brand-name { font-size: 2.4cqw; }
+.sheet.tent .face .title:has(.app-name) { flex-direction: column; align-items: stretch; gap: 0.6cqw; }
+.sheet.tent .logo.app-name { font-size: 2.4cqw; }
 .sheet.a4 .band:has(.brand-name) { flex-direction: column; gap: 1cqw; }
 .sheet.a4 .face { justify-content: space-evenly; padding: 4cqw 8cqw 6cqw; }
-.sheet.a4 .face h2 { font: 300 12cqw/1.04 var(--font-display); letter-spacing: 0; }
-.sheet.a4 .face h2.long { font-size: 9cqw; }
+.sheet.a4 .face h2 { font-size: 10.4cqw; line-height: 1; }
+.sheet.a4 .face h2.long { font-size: 6.2cqw; }
 .sheet.a4 .face .how { font-size: 4cqw; }
 .sheet.a4 .face .url.full { font-size: 3cqw; }
 .sheet.a4 .face .url.full .or { font-size: 2.4cqw; }
@@ -111,12 +113,17 @@ ${faceStripe}.sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw
 @page { size: ${PAGE_SIZE[paper][layout]}; margin: 0; }
 @media print {
   html, body.host { height: 100%; }
-  body.host { padding: 0; background: #fff; }
+  body.host { padding: 0; background: ${PAPER.ground}; }
   .noprint, .appbar, .skip-link { display: none !important; }
   body.host > #main { height: 100%; margin: 0; }
   body.host main > .sheet { width: 100%; max-width: none; height: 100vh; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; break-inside: avoid; break-after: avoid; }
 }
 `;
+}
+
+export function isLongName(name: string): boolean {
+  const longestWord = Math.max(...name.split(/\s+/).map((word) => Array.from(word).length));
+  return Array.from(name).length > LONG_NAME_CHARS || longestWord > LONG_WORD_CHARS;
 }
 
 function howLine(event: OwnedEvent): string {
@@ -128,13 +135,12 @@ function howLine(event: OwnedEvent): string {
 
 type CardFaceProps = { event: OwnedEvent; link: string; layout: CardLayout; logo: Child; flip?: boolean };
 
-// The cards stack the logo above the name and the tent sets it beside the name; the welcome sign has it in its band instead.
+// The cards stack the logo above the name. The tent does so only with a written name, and the sign has it in its band.
 function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
   const { host } = new URL(link);
   const isFullLink = layout !== "a6";
   const isTent = layout === "tent";
-  const isLongName = Array.from(event.name).length > LONG_NAME_CHARS;
-  const name = <h2 class={isLongName ? "long" : undefined}>{event.name}</h2>;
+  const name = <h2 class={isLongName(event.name) ? "long" : undefined}>{event.name}</h2>;
   const faceLogo = layout === "a4" ? null : logo;
   const title = isTent && faceLogo ? <div class="title">{faceLogo}{name}</div> : <>{faceLogo}{name}</>;
   const faceClass = ["face", flip ? "flip" : "", faceLogo ? "has-logo" : ""].filter(Boolean).join(" ");

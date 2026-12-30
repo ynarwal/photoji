@@ -45,6 +45,7 @@ describe("privacy page", () => {
     for (const words of ["we email them to the photographer", "the company’s current members can read them too", "Other guests never see them.", "we delete our copy with the event", "for two days at most"]) {
       expect(section).toContain(words);
     }
+    expect(section, "the name the photographer's own page gives them").toMatch(/^Booking requests<\/h2>/);
     const whatWeStore = page.split("<h2>What we store</h2>")[1]?.split("</ul>")[0];
     expect(whatWeStore).toContain("A guest’s request to book the photographer, if they send one.");
     expect(whatWeStore).toContain("and the photographer’s business name if they add one.");

@@ -66,7 +66,7 @@ body.host.signin { --pad: 0px; display: grid; grid-template: "mark wall" auto "a
 .signin > header { grid-area: mark; padding: calc(20px + env(safe-area-inset-top)) clamp(20px, 5vw, 72px) 0 calc(clamp(20px, 5vw, 72px) + env(safe-area-inset-left)); }
 .signin .wordmark { color: var(--fg); }
 body.host.signin > main { grid-area: ask; box-sizing: border-box; width: 100%; max-width: 420px; margin: auto; padding: 24px 20px calc(64px + env(safe-area-inset-bottom)); }
-.signin h1 { margin: 0; color: var(--fg); font: 300 clamp(44px, 4.4vw, 64px)/1 var(--font-display); letter-spacing: normal; text-wrap: balance; }
+.signin h1 { margin: 0; color: var(--fg); font: 700 clamp(38px, 4.4vw, 60px)/0.98 var(--font-head); letter-spacing: -0.036em; text-wrap: balance; }
 .signin .lead { margin: 14px 0 0; color: var(--muted); font: 400 17px/1.5 var(--font); text-wrap: pretty; }
 .signin .sent-to { margin: 20px 0 0; padding: 14px; border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg); font: 500 16px/1.4 var(--mono); overflow-wrap: anywhere; }
 .signin form { margin: 28px 0 0; }

@@ -42,7 +42,7 @@ export function themeFonts({ headingFont, bodyFont }: Theme, siteId: number): { 
 function fontCss(theme: Theme, siteId: number): string {
   const fonts = themeFonts(theme, siteId);
   const body = theme.bodyFont ? `html:root { --font: ${fonts.body}; }\n` : "";
-  const heading = theme.headingFont ? `html:root { --font-display: ${fonts.heading}; --font-head: ${fonts.heading}; }\nhtml body.event #top h1 { font-family: var(--font-display); }\n` : "";
+  const heading = theme.headingFont ? `html:root { --font-head: ${fonts.heading}; }\nhtml body.event #top h1 { font-family: var(--font-head); }\n` : "";
   return `${fonts.faces}${body}${heading}`;
 }
 

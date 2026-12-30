@@ -12,7 +12,7 @@ export const PHOTO_REVIEW_CSS = `
 #review-link { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 48px; margin: 0 0 var(--space-md); padding: 8px 20px; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: none; }
 #review-link svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
 .pending-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--hairline); font: 600 15px/1.3 var(--font); }
-.pending-photo img { width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; }
+.pending-photo img { width: 56px; height: 56px; border-radius: var(--radius-mark); object-fit: cover; }
 .pending-photo span { flex: 1 1 calc(100% - 68px); min-width: 0; }
 .pending-photo small { display: block; color: var(--muted); font: 400 13px/1.5 var(--font); }
 .pending-photo form { flex: 1; }

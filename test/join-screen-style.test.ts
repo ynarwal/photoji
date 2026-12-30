@@ -49,7 +49,8 @@ it("shows a join error as a danger field error under the input", async () => {
 });
 
 it("puts the name sheet's error under its field in danger and keeps the title in Title type", () => {
-  expect(EVENT_PAGE_CSS).toContain("#name-sheet h2 { line-height: 1.2; }");
+  expect(SHARED_CSS).toContain("dialog.sheet h2, #delete-title, body.host :is(main .section-label, .card h2) { margin: 0 0 var(--space-sm); color: inherit; font: 700 24px/1.1 var(--font-head); letter-spacing: -0.03em; }");
+  expect(EVENT_PAGE_CSS).not.toContain("#name-sheet h2");
   expect(EVENT_PAGE_CSS).toContain("#name-sheet #name-error { order: 1; margin: 8px 0 0; font-size: 13px; line-height: 1.45; }");
   expect(EVENT_PAGE_CSS).toContain("#name-form:has(> #name-error:not([hidden])) input { border-color: var(--danger-text); }");
 });

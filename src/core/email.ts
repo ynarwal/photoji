@@ -1,15 +1,11 @@
 import { APP_NAME, SHARE_ORIGIN, escapeHtml } from "./html";
 import { brandFileUrl, eventLook, lineColours, type Brand } from "./brand";
 import { RADII, type SiteTheme, type Theme } from "./theme";
+import { EMAIL } from "../pages/tokens";
 
 const THUMB_SIZE = 130;
 const MAX_THUMBS = 4;
-const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const INK = "#1b1b1b";
-const MUTED = "#585858";
-const HAIRLINE = "#e4e4e4";
-const GOLD = "#ffba00";
-const CARD_RADIUS = "3px";
+const HEADING = "font-size:28px;line-height:32px;font-weight:700;letter-spacing:-0.03em;";
 const LOGO_HEIGHT = 32;
 const CARD_WIDTH = 600;
 const WIDE_RATIO = 1.2;
@@ -40,9 +36,11 @@ export type EmailContent = {
   code?: { intro: string; digits: string };
 };
 
-type Look = { page: string; card: string; ink: string; muted: string; buttonFill: string; buttonText: string; buttonRadius: string; sender: string };
+type Corners = { buttonRadius: string; cardRadius: string; boxRadius: string };
+type Look = Corners & { page: string; card: string; ink: string; muted: string; buttonFill: string; buttonText: string; sender: string };
 
-const OUR_LOOK: Look = { page: "#f8f8f8", card: "#ffffff", ink: INK, muted: MUTED, buttonFill: INK, buttonText: "#ffffff", buttonRadius: "3px", sender: APP_NAME };
+const OUR_CORNERS: Corners = { buttonRadius: EMAIL.buttonRadius, cardRadius: EMAIL.cardRadius, boxRadius: EMAIL.boxRadius };
+const OUR_LOOK: Look = { ...OUR_CORNERS, page: EMAIL.page, card: EMAIL.card, ink: EMAIL.ink, muted: EMAIL.muted, buttonFill: EMAIL.ink, buttonText: EMAIL.card, sender: APP_NAME };
 
 export function emailCompany(event: { site_theme: SiteTheme | null; site_origin: string | null }): EmailCompany | null {
   const theme = event.site_theme?.theme;
@@ -67,11 +65,13 @@ export function guestEmailLook(event: { site_theme: SiteTheme | null; site_origi
 function companyLook({ theme, photographer }: EmailCompany): Look {
   const { background, text, mutedText, brand, onBrand } = theme.colours.light;
   const card = photographer ? OUR_LOOK.card : background;
-  return { page: background, card, ink: text, muted: mutedText, buttonFill: brand, buttonText: onBrand, buttonRadius: RADII[theme.corners].button, sender: photographer?.sender ?? theme.appName };
+  const { button, control, sheet } = RADII[theme.corners];
+  const corners = photographer ? OUR_CORNERS : { buttonRadius: button, cardRadius: sheet, boxRadius: control };
+  return { ...corners, page: background, card, ink: text, muted: mutedText, buttonFill: brand, buttonText: onBrand, sender: photographer?.sender ?? theme.appName };
 }
 
 function paragraph(text: string, look: Look): string {
-  return `<tr><td style="padding:0 24px 16px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${look.ink};">${escapeHtml(text)}</td></tr>`;
+  return `<tr><td style="padding:0 24px 16px 24px;font-family:${EMAIL.font};font-size:16px;line-height:24px;color:${look.ink};">${escapeHtml(text)}</td></tr>`;
 }
 
 const CELL_PERCENT = 100 / MAX_THUMBS;
@@ -91,12 +91,12 @@ function thumbRow(urls: string[], eventName: string): string {
 
 function buttonRow(label: string, url: string, look: Look): string {
   const { buttonFill, buttonText, buttonRadius } = look;
-  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;border-radius:${buttonRadius};background:${buttonFill};color:${buttonText};font-family:${FONT};font-size:16px;font-weight:600;line-height:20px;text-decoration:none;">${escapeHtml(label)}</a>`;
+  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;border-radius:${buttonRadius};background:${buttonFill};color:${buttonText};font-family:${EMAIL.font};font-size:16px;font-weight:600;line-height:20px;text-decoration:none;">${escapeHtml(label)}</a>`;
   return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${buttonFill}" style="border-radius:${buttonRadius};">${link}</td></tr></table></td></tr>`;
 }
 
 function headingRow(name: string): string {
-  return `<tr><td style="padding:24px 24px 0 24px;font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:${INK};">${name}</td></tr>`;
+  return `<tr><td style="padding:24px 24px 0 24px;font-family:${EMAIL.font};${HEADING}color:${EMAIL.ink};">${name}</td></tr>`;
 }
 
 // The size goes in attributes as well as styles, because Outlook ignores the styles and Gmail can't crop.
@@ -106,59 +106,62 @@ function coverBox({ width, height }: PhotoSize): PhotoSize {
   return { width: Math.max(1, Math.round((UPRIGHT_COVER_HEIGHT * width) / height)), height: UPRIGHT_COVER_HEIGHT };
 }
 
-function coverRow({ url, size }: EmailCover, eventName: string): string {
-  const { width, height } = coverBox(size);
-  const alt = escapeHtml(`Cover photo of ${eventName}`);
-  return `<tr><td align="center" bgcolor="${HAIRLINE}" style="background:${HAIRLINE};border-radius:2px 2px 0 0;"><img src="${escapeHtml(url)}" width="${width}" height="${height}" alt="${alt}" style="display:block;width:100%;max-width:${width}px;height:auto;margin:0 auto;border:0;border-radius:2px 2px 0 0;font-family:${FONT};font-size:16px;line-height:24px;color:${MUTED};"></td></tr>`;
+function innerTopCorners({ cardRadius }: Look): string {
+  const radius = Math.max(0, parseInt(cardRadius, 10) - 1);
+  return `border-radius:${radius}px ${radius}px 0 0;`;
 }
 
-function emailWordmark(): string {
-  const dot = `<span style="color:${GOLD};">.</span>`;
-  return `<span style="font-size:17px;letter-spacing:-0.02em;">${APP_NAME.split(".").map(escapeHtml).join(dot)}</span>`;
+function coverRow({ url, size }: EmailCover, eventName: string, look: Look): string {
+  const { width, height } = coverBox(size);
+  const corners = innerTopCorners(look);
+  const pictureCorners = width === CARD_WIDTH ? corners : "";
+  const alt = escapeHtml(`Cover photo of ${eventName}`);
+  return `<tr><td align="center" bgcolor="${EMAIL.hairline}" style="background:${EMAIL.hairline};${corners}"><img src="${escapeHtml(url)}" width="${width}" height="${height}" alt="${alt}" style="display:block;width:100%;max-width:${width}px;height:auto;margin:0 auto;border:0;${pictureCorners}font-family:${EMAIL.font};font-size:16px;line-height:24px;color:${EMAIL.muted};"></td></tr>`;
 }
 
 function codeRow({ intro, digits }: NonNullable<EmailContent["code"]>, look: Look): string {
-  const digitsCell = `<td style="padding:12px 16px;font-family:${FONT};font-size:32px;line-height:40px;font-weight:600;letter-spacing:4px;color:${look.ink};-webkit-user-select:all;user-select:all;">${escapeHtml(digits)}</td>`;
-  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:${look.page};border:1px solid ${HAIRLINE};border-radius:${CARD_RADIUS};"><tr>${digitsCell}</tr></table>`;
-  return `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${look.ink};"><div style="margin:0 0 8px 0;">${escapeHtml(intro)}</div>${box}</td></tr>`;
+  const digitsCell = `<td style="padding:12px 16px;font-family:${EMAIL.font};font-size:32px;line-height:40px;font-weight:600;letter-spacing:4px;color:${look.ink};-webkit-user-select:all;user-select:all;">${escapeHtml(digits)}</td>`;
+  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:${look.page};border:1px solid ${EMAIL.hairline};border-radius:${look.boxRadius};"><tr>${digitsCell}</tr></table>`;
+  return `<tr><td style="padding:0 24px 24px 24px;font-family:${EMAIL.font};font-size:16px;line-height:24px;color:${look.ink};"><div style="margin:0 0 8px 0;">${escapeHtml(intro)}</div>${box}</td></tr>`;
 }
 
 // A filled header takes the brand colour, as on the company's pages, and so does an image one, without its image; a
 // ruled one sits on the background over a brand line.
-function companyBand(company: EmailCompany, name: string): string {
+function companyBand(company: EmailCompany, name: string, isFirst: boolean): string {
   const { theme, logoUrl, photographer } = company;
   const { text, brand, onBrand } = theme.colours.light;
   const isFilled = theme.header !== "rule";
-  const fill = isFilled ? brand : companyLook(company).card;
+  const look = companyLook(company);
+  const fill = isFilled ? brand : look.card;
+  const corners = isFirst ? innerTopCorners(look) : "";
   const ink = isFilled ? onBrand : text;
   const line = photographer ? photographer.line : brand;
   const rule = isFilled || line === null ? "" : `border-bottom:4px solid ${line};`;
   const appName = escapeHtml(theme.appName);
   const mark = logoUrl
     ? `<img src="${escapeHtml(logoUrl)}" height="${LOGO_HEIGHT}" alt="${appName}" style="display:block;height:${LOGO_HEIGHT}px;width:auto;max-width:240px;margin:0 0 12px 0;border:0;">`
-    : `<div style="margin:0 0 8px 0;font-size:15px;line-height:20px;">${appName}</div>`;
-  return `<tr><td bgcolor="${fill}" style="background:${fill};padding:24px;${rule}font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:${ink};">${mark}${name}</td></tr>`;
+    : `<div style="margin:0 0 8px 0;font-size:15px;line-height:20px;letter-spacing:0;">${appName}</div>`;
+  return `<tr><td bgcolor="${fill}" style="background:${fill};padding:24px;${rule}${corners}font-family:${EMAIL.font};${HEADING}color:${ink};">${mark}${name}</td></tr>`;
 }
 
 export function emailHtml(content: EmailContent): string {
   const { company } = content;
   const look = company ? companyLook(company) : OUR_LOOK;
   const name = escapeHtml(content.eventName ?? look.sender);
-  const heading = content.eventName === undefined ? emailWordmark() : name;
-  const band = company ? companyBand(company, name) : headingRow(heading);
-  const cover = content.cover ? coverRow(content.cover, content.eventName ?? look.sender) : "";
+  const band = company ? companyBand(company, name, !content.cover) : headingRow(name);
+  const cover = content.cover ? coverRow(content.cover, content.eventName ?? look.sender, look) : "";
   const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(content.preheader)}</div>`;
   const rows = content.paragraphs.map((text) => paragraph(text, look)).join("");
   const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls, content.eventName ?? look.sender) : "";
   const secondary = content.secondary
-    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${look.ink};">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${look.ink};text-decoration:underline;">${escapeHtml(content.secondary.label)}</a></td></tr>`
+    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${EMAIL.font};font-size:16px;line-height:24px;color:${look.ink};">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${look.ink};text-decoration:underline;">${escapeHtml(content.secondary.label)}</a></td></tr>`
     : "";
   const code = content.code ? codeRow(content.code, look) : "";
   const unsubscribe = content.unsubscribeUrl
     ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:${look.muted};">Unsubscribe</a>`
     : "";
-  const footer = `<tr><td style="padding:16px 24px;border-top:1px solid ${HAIRLINE};font-family:${FONT};font-size:13px;line-height:20px;color:${look.muted};">Sent by ${escapeHtml(look.sender)}.${unsubscribe}</td></tr>`;
-  const card = `<table role="presentation" width="${CARD_WIDTH}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${CARD_WIDTH}px;background:${look.card};border:1px solid ${HAIRLINE};border-radius:${CARD_RADIUS};">${cover}${band}<tr><td height="16" style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr>${code}${rows}${thumbs}${buttonRow(content.button.label, content.button.url, look)}${secondary}${footer}</table>`;
+  const footer = `<tr><td style="padding:16px 24px;border-top:1px solid ${EMAIL.hairline};font-family:${EMAIL.font};font-size:13px;line-height:20px;color:${look.muted};">Sent by ${escapeHtml(look.sender)}.${unsubscribe}</td></tr>`;
+  const card = `<table role="presentation" width="${CARD_WIDTH}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${CARD_WIDTH}px;background:${look.card};border:1px solid ${EMAIL.hairline};border-radius:${look.cardRadius};">${cover}${band}<tr><td height="16" style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr>${code}${rows}${thumbs}${buttonRow(content.button.label, content.button.url, look)}${secondary}${footer}</table>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${name}</title></head><body style="margin:0;padding:0;background:${look.page};">${preheader}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:24px 12px;">${card}</td></tr></table></body></html>`;
 }
 

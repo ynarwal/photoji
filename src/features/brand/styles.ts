@@ -4,17 +4,18 @@ export const BRAND_CSS = `
 .previews { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 var(--space-lg); }
 .preview { min-width: 0; }
 .preview figcaption { margin-top: var(--space-sm); color: var(--faint); font: 400 13px/1.5 var(--font); text-align: center; }
-.preview .screen { overflow: hidden; border-radius: var(--radius-control); background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--hairline-strong); }
-.preview .top { padding: 12px; border-top: 4px solid var(--preview-line); border-bottom: 1px solid var(--hairline); }
-.preview .top img { display: block; width: auto; height: auto; max-width: 80%; max-height: 28px; margin: 0 0 8px; border-radius: var(--radius-button); }
-.preview strong { display: block; font: 600 15px/1.3 var(--font); overflow-wrap: anywhere; }
-.preview small { display: block; color: var(--muted); font: 400 12px/1.45 var(--font); overflow-wrap: anywhere; }
-.preview .who { padding: 10px 12px 0; }
-.preview .who strong { font-size: 14px; }
-.preview .who .shown-website { color: var(--fg); text-decoration: underline; }
-.preview .find { padding: 20px 12px 14px; text-align: center; }
-.preview .find b { display: block; margin: 0 0 12px; font: 300 28px/1.04 var(--font-display); text-wrap: balance; }
-.preview .find em { display: block; padding: 12px 8px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 14px/1.2 var(--font); }
+.preview .screen { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-control); background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--hairline-strong); }
+.preview .top { padding: 10px 12px 0; border-top: 4px solid var(--preview-line); }
+.preview .top img { display: block; width: auto; height: auto; max-width: 80%; max-height: 28px; margin: 0 0 var(--space-xs); border-radius: var(--radius-mark); }
+.preview small { display: block; color: var(--muted); font: 400 11px/1.4 var(--font); overflow-wrap: anywhere; }
+.preview .from strong { color: var(--fg); font: 700 16px/1.15 var(--font-head); letter-spacing: -0.02em; }
+.preview .top img:not([hidden]) + .from strong { font: 600 11px/1.4 var(--font); letter-spacing: 0; }
+.preview .top .shown-website { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+.preview .top b { display: block; margin-top: 6px; font: 600 13px/1.3 var(--font); }
+.preview .find { padding: 14px 12px 12px; }
+.preview .find b { display: block; font: 700 clamp(28px, 8.6vw, 36px)/0.92 var(--font-head); letter-spacing: -0.04em; }
+.preview .find img { display: block; width: calc(100% + 24px); max-width: none; height: 96px; margin: 10px -12px 12px; object-fit: cover; object-position: 38% 0; }
+.preview .find em { display: block; padding: 12px 8px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 14px/1.2 var(--font); text-align: center; }
 .field { margin: 0 0 var(--space-lg); }
 .field label:not(.remove) { margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); }
 .field .note { margin: 2px 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
@@ -22,7 +23,7 @@ export const BRAND_CSS = `
 .field [aria-invalid="true"] { border-color: var(--danger-text); }
 .field label.remove { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; margin: 0; color: var(--fg); font: 400 15px/1.4 var(--font); cursor: pointer; }
 .field label.remove input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--fg); }
-#logo-now { display: block; width: auto; height: auto; max-width: min(240px, 100%); max-height: 96px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); box-shadow: 0 0 0 1px var(--hairline); }
+#logo-now { display: block; width: auto; height: auto; max-width: min(240px, 100%); max-height: 96px; margin: var(--space-md) 0 0; border-radius: var(--radius-mark); box-shadow: 0 0 0 1px var(--hairline); }
 #logo-pick { padding-inline: 0; color: var(--muted); }
 #logo-pick::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 16px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-button); background: var(--raised); color: var(--fg); font: 600 15px/1 var(--font); cursor: pointer; }
 .colour-row { display: flex; align-items: center; gap: 12px; margin-top: var(--space-sm); }

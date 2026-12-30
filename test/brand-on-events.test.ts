@@ -53,6 +53,23 @@ describe("a guest's page of a branded event", () => {
     expect(page).not.toContain(`/e/${branded.token}/theme/`);
   });
 
+  it("looks the way the preview on the brand page showed it: whose photos, the event, the headline, the crowd, the button", async () => {
+    const withFaces = await makeEvent(VERA, { faces_enabled: 1, just_me: 1, plan: "event" });
+    await addPhoto(withFaces.id);
+    const page = await guestPage(withFaces);
+    const { text: brandPage } = await open("/host/brand", vera);
+    const preview = brandPage.split('data-mode="light"')[1]!.split("</figure>")[0]!;
+    const inOrder = [/<img[^>]+brand-logos/, /Photos from <strong[^>]*>Vera Lind Photography<\/strong>/, /veralind\.com</, /Find your photos/, /<img[^>]+\/assets\/crowd\.[^>]+>/, />\s*Take a selfie\s*</];
+    for (const [where, html] of [["preview", preview], ["guest page", page]] as const) {
+      const places = inOrder.map((part) => html.search(part));
+      expect(places, where).not.toContain(-1);
+      expect(places, where).toEqual([...places].sort((a, b) => a - b));
+    }
+    expect(brandPage).not.toContain("Your photographer");
+    expect(brandPage).toContain(".preview .top img:not([hidden]) + .from strong { font: 600 11px/1.4 var(--font); letter-spacing: 0; }");
+    expect(brandPage).toContain("#logo-now { display: block; width: auto; height: auto; max-width: min(240px, 100%); max-height: 96px; margin: var(--space-md) 0 0; border-radius: var(--radius-mark);");
+  });
+
   it("puts the photographer above the event's name, so the page opens as theirs", async () => {
     const page = await guestPage(branded);
     expect(page.indexOf('<body class="event')).toBeLessThan(page.indexOf('id="book"'));

@@ -33,7 +33,7 @@ button.edit-part[data-round] { border-radius: 50%; }
 #edit-look button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); flex: 1 1 140px; width: auto; min-height: 44px; margin: 0; padding: 0 12px; border: var(--outline); border-radius: var(--radius-control); background: transparent; box-shadow: none; color: var(--fg); font: 600 14px/1.2 var(--font); }
 #edit-look svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
 #edit-look p { flex: 1 0 100%; margin: 0; color: var(--muted); font: 400 14px/1.4 var(--font); }
-.edit-row .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); }
+.edit-row .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--yellow); color: var(--on-yellow); font: 600 12px/1 var(--font); }
 button.edit-gap { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); min-height: 60px; margin: 4px 8px 8px; padding: 10px 14px; border: var(--outline); border-radius: var(--radius-control); background: transparent; box-shadow: none; color: var(--fg); text-align: left; }
 button.edit-gap svg { flex: none; width: 22px; height: 22px; color: var(--muted); }
 .edit-words { display: grid; gap: 2px; min-width: 0; }
@@ -44,7 +44,7 @@ button.edit-gap svg { flex: none; width: 22px; height: 22px; color: var(--muted)
 #edit-bar { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; padding: 10px var(--space-md) calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--hairline); }
 #edit-bar button { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 28rem; min-height: 56px; margin: 0 auto; padding: 8px var(--space-md); border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); text-align: left; }
 #edit-bar svg { flex: none; width: 22px; height: 22px; }
-#edit-more-sheet h3 { margin: 20px 0 var(--space-sm); color: var(--fg); font: 600 15px/1.3 var(--font); }
+#edit-more-sheet h3 { margin: 20px 0 var(--space-sm); color: var(--fg); font: 700 20px/1.15 var(--font-head); letter-spacing: -0.025em; }
 #edit-more-sheet .sheet-header + h3 { margin-top: var(--space-xs); }
 .edit-group { border-radius: var(--radius-control); background: var(--bg); overflow: hidden; }
 #edit-more-sheet .edit-group form { margin: 0; }

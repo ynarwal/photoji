@@ -48,7 +48,7 @@ ${KIND_NAMES.map((kind) => `.feedback form:has([value="${kind}"]:checked) .openi
 .feedback button { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-pill); font: 600 17px/1.2 var(--font); }
 .feedback #listeners:has(#sent) { padding-block: 48px clamp(72px, 8vw, 120px); }
 .feedback .camera { display: block; width: 240px; margin: 0 0 var(--space-xl); color: var(--fg); fill: currentColor; }
-.feedback .camera .lens { fill: var(--gold); transform-box: fill-box; transform-origin: center; }
+.feedback .camera .lens { fill: var(--yellow); transform-box: fill-box; transform-origin: center; }
 .feedback .camera.gathering circle { opacity: 0; }
 .feedback .camera.lit .lens { animation: lens-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes lens-pop { from { transform: scale(0); } }

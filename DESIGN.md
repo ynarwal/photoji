@@ -24,9 +24,6 @@ colors:
   ink-4-light: "#929292"
   line-dark: "#303030"
   line-light: "#e4e4e4"
-  gold: "#ffba00"
-  gold-lit: "#ffc700"
-  on-gold: "#0b0903"
   live: "#0fb6ac"
   live-ink-dark: "#8ed3cc"
   live-ink-light: "#035d57"
@@ -54,21 +51,21 @@ PRODUCT.md wins over this file. Above all, a guest gets from scanning the QR cod
 
 ## What wears it today
 
-The new look is on our own pages (the home page, `/pricing`, `/organisers`, `/feedback`, `/privacy` and `/terms`) and on everything a guest sees: the event page, the viewer, the join, password and invite screens, `/demo`, the slideshow and the not-found, error and offline pages. The new wordmark, app icon and link preview are everywhere but in emails, where mail apps would not draw the loop.
+Everything: our own pages, a guest's pages, the photographer's pages, the print kit and our emails. The wordmark in an email is plain text, because mail apps would not draw the loop.
 
-The photographer's pages still wear the old look, and are restyled next: sign-in, "Create your event", the event list, the event page and its sheets, packs, the Studio page, the brand page and the preview of a gallery on it, the print kit and our emails.
-
-The old look is thin Alumni Sans headings, grey surfaces, gold for adding photos and 3px corners. Until a page is restyled, a small change to it follows the code around it rather than mixing the two. The old look's own description is in this file's history, up to commit `46302d4`. A change that restyles a page moves it out of this list, and the last one takes Alumni Sans and the gold tokens with it.
+The look before it, with thin headings, gold and 3px corners, is described in this file's history, up to commit `46302d4`.
 
 ## Where to change it
 
 A new look should touch few places, so each decision is written once:
 
-- **Colours, fonts, corners, spacing and timing** are custom properties in `src/pages/tokens.ts`.
+- **Colours, fonts, corners, spacing and timing** are custom properties in `src/pages/tokens.ts`. Paper and emails can't use custom properties, so their values are `PAPER` and `EMAIL` in the same file.
 - **The three grounds, the header, the footer, headings and buttons** of our own pages are in `src/pages/site-styles.ts`, with their markup in `src/pages/site-frame.ts`.
 - **The wordmark** is `wordmark()` in `src/core/wordmark.ts`, and `src/app-icon.ts` draws the icon from the same loop.
 - **The loop** is `loopMark()` in `src/drawn/loop.ts`.
 - **A guest's first screen and the photos found** are in `src/features/faces/found-styles.ts`, the selfie on screen while the phone looks is in `looking-styles.ts` beside it, and the photographer's line above them is in `src/features/leads/views.tsx`.
+- **The photographer's headings, tabs and quiet buttons** are in `src/pages/styles.ts`, under `body.host`.
+- **The cards, the tent and the sign** are in `src/features/print-kit/views.tsx`, and every email is laid out by `src/core/email.ts`.
 - **The crowd, the contact sheet and the selfie** are in `src/drawn/`.
 
 There is no theming system, and one isn't needed.
@@ -93,7 +90,7 @@ The app's tokens are plain hex: dark values on `:root`, light ones under `prefer
 
 ## Typography
 
-**Bricolage Grotesque** at weight 700 is for headlines on our own pages and a guest's, the event's name, the wordmark and prices. **Albert Sans** is for everything else. **JetBrains Mono** is for counts, times and links that are typed out. **Alumni Sans** stays only for pages that still wear the old look. All are under the SIL Open Font License, are served by us from `public/fonts/`, and have their licence beside them.
+**Bricolage Grotesque** at weight 700 is for headlines, the event's name, the wordmark and prices. **Albert Sans** is for everything else. **JetBrains Mono** is for counts, times and links that are typed out. All are under the SIL Open Font License, are served by us from `public/fonts/`, and have their licence beside them.
 
 | Role | Font | Size |
 | --- | --- | --- |
@@ -102,7 +99,10 @@ The app's tokens are plain hex: dark values on `:root`, light ones under `prefer
 | Guest's headline: "Find your photos", "There you are.", a password screen | Bricolage 700 | 40 to 104px by the width and height of the screen, line height 0.9 to 1.1 |
 | Photographer's name on their gallery | Bricolage 700 | 20px, and 13px Albert Sans 600 under a logo |
 | Event's name on its page | Bricolage 700 | 18px, and 16px Albert Sans 600 under a photographer's name |
-| Small heading, step, question, sheet | Bricolage 700 | 24 to 26px, line height 1.1 |
+| Photographer's page title | Bricolage 700 | `clamp(32px, 4vw, 44px)`, line height 1.02, and up to 44px on sign-in |
+| Event's name on paper | Bricolage 700 | 7% of a card's width, 4% of the tent's and 10.4% of the sign's. Smaller, on up to three lines, when the name is long (`isLongName`) |
+| Heading of an email | the reader's system font, 700 | 28px, line height 32px |
+| Small heading, step, question, sheet, card | Bricolage 700 | 24 to 26px, line height 1.1 |
 | Pitch | Albert Sans 500 | 18 to 24px |
 | Body | Albert Sans 400 | 18px on our own pages, 15px in the app and on `/privacy` and `/terms` |
 | Button | Albert Sans 600 | 18px on our own pages and a guest's first button, 15px elsewhere in the app |
@@ -150,9 +150,12 @@ Every page works from 320px wide without scrolling sideways, and at twice the te
 
 ## Components
 
-- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent. A section has one, except where someone chooses between the plans. On a guest's page it is a pill too, 58px tall on the first screen and at least 44px elsewhere. On the photographer's pages it is still 44px tall with 3px corners.
+- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent. A section has one, except where someone chooses between the plans. On a guest's page it is a pill too, 58px tall on the first screen and at least 44px elsewhere. On the photographer's pages it is a 44px pill in ink.
+- **Quiet button:** on the photographer's pages, a flat pill with a thin line round it. A page with one main action has one filled button, so everything beside it is quiet.
 - **Second link:** underlined text in the ground's ink, with a 44px tap target.
-- **Tabs:** on a guest's page plain words, with the chosen one in an ink pill. The photographer's pages keep the sunken track.
+- **Tabs:** plain words, with the chosen one in an ink pill.
+- **Corners:** pills for buttons and tags, 16px for inputs, boxes and the cards on a page, 28px for sheets and an email's card, and 4px for a small photo or logo. A company's theme sets its own.
+- **Tag:** black on yellow, on a photographer's pages only.
 - **Header:** the wordmark, How it works, Pricing, and "Sign in" or "Your events". How it works goes away on phones.
 - **Footer:** on black, with every other link.
 - **Plan:** two columns, or three while the Studio plan is on sale, each under a 3px ink rule: the price in Bricolage, one or two sentences and a button. The paid event's button is yellow and the others are ink, which is the only thing that sets them apart. Prices always come from `src/features/plans/prices.ts`.
@@ -191,11 +194,25 @@ The gallery belongs to whoever the photos are from. Their name or logo is the fi
 
 **Nothing is drawn over photos.** In the grid, the found photos and the viewer there is no loop, badge, caption, tint or gradient on a guest's real photo. Only a state the guest needs may sit on a tile: the tick while they select, the clock on a photo that waits for approval, and the progress of their own upload. The buttons for the next photo and the credit and QR code of the slideshow float over the edge of the screen, as they did before. The contact sheet on the home page is a drawing, so its loop stays.
 
-## Part 3
+## A photographer's pages
 
-**On photographer pages** the wordmark is already the new one. Headlines move to Bricolage Grotesque on neutral grounds that follow the device. How much yellow they get is not decided: the owner is still collecting examples they like.
+These are working screens, used on a phone at an event, so clear and fast beats decorative. The ground is neutral and follows the device. There is no crowd, except in the preview on the brand page, which shows a guest's first screen as it really is.
 
-### What a restyle keeps
+**Yellow is one small tag**: a setting that is part of a paid plan, or an event whose photos will be deleted soon. Beyond that and the loop in the wordmark, how much yellow these pages get is not settled: the owner is still collecting examples they like. The main button is ink. Teal means something is live or switched on, and red means something went wrong or can't be undone.
+
+**Nothing about an upload is hidden.** A photo that isn't up yet stays in the grid in grey under a cloud, and the cloud turns red and is struck through when it failed. A line by the Add photos button says how many: "Uploading 1 of 3", "3 photos waiting for signal" or "3 didn’t upload, tap to retry". A restyle never makes these smaller or paler.
+
+## Paper
+
+The cards, the tent and the sign are ink on white, because most are printed at home. The event's name leads, then the date, the QR code and one line that says what to do. The code keeps its size and its white margin whatever the name is, so a long name gets smaller and never pushes the typed link off the sheet. A photographer's name or logo goes first, with their colour as a line across the top. A company's event uses its theme's light colours.
+
+## Emails
+
+An email is one white card on a pale ground: the cover, the event's name, a few sentences and one button. It uses the reader's own system font, sizes and colours written on each element, and tables for layout, because many mail apps drop web fonts and stylesheets. Outlook ignores the round corners and shows the same card with square ones. The button's colour is on its table cell too, so it is still a button there. Every email also goes out as plain text.
+
+A photographer's guests get the photographer's name, colour and line with our corners. A company's guests get the company's own.
+
+## What a restyle keeps
 
 A restyle changes how things look and nothing they do. When a test pins an old colour, font or size, it gets the new value, asserted just as exactly. These stay:
 
@@ -203,11 +220,11 @@ A restyle changes how things look and nothing they do. When a test pins an old c
 - The Add photos button stays a 72px circle with its words under it, centred on phones within 2px, with the name and Download all buttons level with it and the camera button between it and Download all at 320px and 360px wide without sideways scrolling. From 900px it floats bottom right and the camera button is hidden. On a phone on its side it floats there with the camera button beside it, and the tabs and the welcome note keep the space above them clear.
 - Press feedback: `#add` scales to 0.94 and darkens to 85%, without scaling under reduced motion; grid tiles darken to 80%; buttons scale to 0.97 only when motion is allowed.
 - Grid: 3, 4, 5 and 6 columns at the widths above, square tiles, 2px gaps, edge to edge.
-- The event's name clamps to two lines, one when the header is compact, with an ellipsis when it is longer. A word breaks only when it is too long for a line of its own.
+- The event's name clamps to two lines on a guest's page, one when the header is compact, and to three on the photographer's, with an ellipsis when it is longer. A word breaks only when it is too long for a line of its own.
 - `vh` before `dvh` on full-height screens; inputs at 16px; tap targets at least 44px.
-- Sheets from 600px are centred, at most 28rem wide, with 28px corners on a guest's page and 20px on a photographer's; phone sheets reach the bottom and show the grabber.
+- Sheets from 600px are centred, at most 28rem wide, with 28px corners; phone sheets reach the bottom and show the grabber.
 - The tab row's end fades out; forced-colours mode keeps the Add photos button and the selected tab visible with system colours.
 - A company's line is the `--brand-line` custom property, in the theme's `--wrapper-cobalt`. Only a theme's stylesheet or a photographer's brand sets either, so without one there is no line.
-- `/fonts/wrapper-800.woff2`, `/fonts/geist-variable.woff2` and `/fonts/geist-mono-500.woff2` stay served (the route list in the tests includes them) even when no page uses them.
+- `/fonts/alumni-sans-variable.woff2`, `/fonts/wrapper-800.woff2`, `/fonts/geist-variable.woff2` and `/fonts/geist-mono-500.woff2` stay served (the route list in the tests includes them) even when no page uses them.
 - The names `--bg`, `--fg`, `--muted`, `--line`, `--raised`, `--accent`, `--accent-fg`, `--link` and `--danger-text` stay, because the contrast tests read them.
 - A guest can't tell a revoked link, an expired event and a link that never existed apart: all three get the same page.

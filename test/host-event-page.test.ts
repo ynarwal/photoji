@@ -236,7 +236,7 @@ describe("host event header", () => {
     expect(body).toContain("body.host .sharecard, body.host .card.stats { margin: 0 0 var(--space-md); padding: 20px; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }");
     expect(servedStylesheet().css).toContain("button.secondary, button.copy, button.share { background: var(--raised); color: var(--fg); border-color: var(--hairline); box-shadow: var(--shadow-key); }");
     expect(body).toContain(".sharecard .action { min-height: 56px; padding: 0; box-shadow: none; color: var(--fg); font: 600 14px/1.3 var(--font); }");
-    expect(body).toContain(".paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 0; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }");
+    expect(body).toContain(".paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--yellow); color: var(--on-yellow); font: 600 12px/1 var(--font); }");
     expect(body).toContain(".qr .tile { background: #fff; border-radius: var(--radius-control); padding: 6px;");
   });
 
@@ -256,7 +256,7 @@ describe("host event header", () => {
     expect(body).toContain("#qr-sheet .link .link-host { color: var(--faint); }");
   });
 
-  it("draws the cover as a 40px circle in a 48px tap area, and makes Open event the primary button", async () => {
+  it("draws the cover as a 40px circle in a 48px tap area, and makes Open event a quiet pill beside the chosen tab", async () => {
     const { id, cookie } = await eventWithCover("hdr-studio@example.com", "tok-hdr-studio", false);
     const body = await (await page(id, cookie)).text();
     expect(body).toContain("#cover-change-hero img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }");
@@ -265,9 +265,9 @@ describe("host event header", () => {
     expect(body).toContain('#cover-change-hero::after { content: ""; position: absolute; inset: -4px; }');
     expect(body).toMatch(/#cover-change-hero \.badge \{[^}]*width: 20px; height: 20px; border-radius: 50%; background: var\(--fg\); color: var\(--bg\); \}/);
     expect(body).toMatch(/\.event-header \.guest-count \{[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\); font-variant-numeric: tabular-nums; \}/);
-    expect(body).toMatch(/#section-nav a\.pill \{[^}]*border-radius: var\(--radius-button\); background: var\(--accent\);/);
-    expect(servedStylesheet().css).toContain("body.host a.pill { color: var(--accent-fg); }");
-    expect(body).toMatch(/\.event-header \.extend-soon \{[^}]*min-height: 44px;[^}]*border-radius: var\(--radius-button\); background: var\(--raised\); box-shadow: var\(--shadow-key\); color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
+    expect(body).toMatch(/#section-nav a\.pill \{[^}]*min-height: 44px;[^}]*border: 1px solid var\(--hairline-strong\); background: var\(--raised\); color: var\(--fg\);/);
+    expect(servedStylesheet().css).not.toContain("body.host a.pill");
+    expect(body).toMatch(/\.event-header \.extend-soon \{[^}]*min-height: 44px;[^}]*border: 1px solid var\(--hairline-strong\); background: var\(--raised\); color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
   });
 
   it("offers to add a cover beside the event's name when there are photos but no cover", async () => {
