@@ -500,6 +500,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
 - `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads (all, a selection, or the photos someone is in), the short-lived zip links for an iPhone's Home Screen app.
 - `src/features/photo-files/upload.ts`: receiving an uploaded photo, recording it however its files reached R2, and recognising a file already uploaded.
+- `src/features/photo-files/original-name.ts`: reads the name a photo had on the host's computer: no folders, no hidden characters, or null when it can't be used.
 - `src/features/photo-files/image-bytes.ts`: whether a file's opening bytes match the image type it was sent as.
 - `src/features/photo-files/direct-upload.ts`: photos the browser sends straight to R2: handing out the links, and recording the photo once its files are there.
 - `src/features/photo-files/presign.ts`: the `FEATURE_FLAG_PRESIGNED_URLS` flag and the signed five-minute links to read or write one file in R2.

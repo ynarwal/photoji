@@ -18,6 +18,7 @@ export type SendWatch = {
 export function photoDetails({ prepared, album, details }: Photo): FormData {
   const form = new FormData();
   form.append("album", album);
+  form.append("original_name", prepared.originalName);
   form.append("width", String(prepared.width));
   form.append("height", String(prepared.height));
   if (details.takenAt !== null) form.append("taken_at", String(details.takenAt));

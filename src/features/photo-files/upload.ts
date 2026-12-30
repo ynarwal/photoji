@@ -10,6 +10,7 @@ import { canUpgrade, currencyFor, emailHostNearPhotoLimit, eventPrice, fullEvent
 import { STUDIO_BYTES } from "../../core/studio-room";
 import { isStudioOn, onSaleFor } from "../../core/studio-sale";
 import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
+import { parseOriginalName, type OriginalName } from "./original-name";
 import { addUploader, countGuest, findCopy, freeRoom, roomTaken, storeNewPhoto, studioBytes, uploadChecks, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
@@ -52,6 +53,11 @@ export async function parseSender(request: Request, env: Env, event: OpenEvent):
   // The event page gives every guest a signed id, so a sender without one never opened it, or made their id up.
   if (!isHost && !existingGuestId) return badRequest(NO_GUEST_ID_MESSAGE, 403);
   return { isHost, name, existingGuestId };
+}
+
+// Only the photographer looks for a photo by its file name, so a guest's file name is never kept.
+export function nameToKeep({ isHost }: Sender, value: unknown): OriginalName | null {
+  return isHost ? parseOriginalName(value) : null;
 }
 
 // The phone names its uploads straight to storage that failed, so a photo sent again doesn't hold two places.
@@ -173,7 +179,9 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(env, checks, event, sender);
   if (refusal) return refusal;
 
-  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, copyBytes: thumb.size + (display?.size ?? 0), contentHash, width, height, takenAt, readCopies: async () => [thumb, display ?? original] };
+  // Browsers write a quote mark in a file's own name as %22, so the page sends the name on its own too.
+  const originalName = nameToKeep(sender, form.get("original_name") ?? original.name);
+  const upload: Upload = { id: crypto.randomUUID(), originalName, contentType: original.type, originalBytes: original.size, copyBytes: thumb.size + (display?.size ?? 0), contentHash, width, height, takenAt, readCopies: async () => [thumb, display ?? original] };
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
 
@@ -183,7 +191,7 @@ async function filesLookLikeImages(files: (Blob | null)[]): Promise<boolean> {
   return (await Promise.all(checks)).every(Boolean);
 }
 
-export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "copyBytes" | "contentHash" | "width" | "height" | "takenAt"> & {
+export type Upload = Pick<NewPhoto, "id" | "originalName" | "contentType" | "originalBytes" | "copyBytes" | "contentHash" | "width" | "height" | "takenAt"> & {
   // What the AI check looks at: the thumbnail and what opens full size.
   readCopies: () => Promise<Blob[]>;
 };
@@ -211,7 +219,7 @@ export async function recordPhoto(
   const [stored] = await Promise.all([checks.copy ?? store(photo), isHost ? null : countGuest(env, event.id, gid).catch(logGuestCountFailure)]);
   if (stored === "full") return refuseLateArrival(env, event, sender);
   if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
-  const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
+  const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, { albumId, originalName: upload.originalName }) : albumId;
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
   const id = stored?.id ?? upload.id;
@@ -237,12 +245,13 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   if (typeof hash !== "string" || !SHA256_HEX_PATTERN.test(hash)) return badRequest("Missing photo hash.");
   const album = data && typeof data === "object" && "album" in data ? data.album : null;
   const albumId = typeof album === "string" && /^\d{1,15}$/.test(album) ? Number(album) : null;
+  const originalName = nameToKeep(sender, data && typeof data === "object" && "originalName" in data ? data.originalName : null);
 
   const copy = await findCopy(env, event.id, hash);
   if (!copy) return Response.json({ known: false });
 
   const gid = existingGuestId ?? crypto.randomUUID();
-  const [filedIn] = await Promise.all([addUploader(env, copy.id, event.id, gid, albumId), isHost ? null : countGuest(env, event.id, gid)]);
+  const [filedIn] = await Promise.all([addUploader(env, copy.id, event.id, gid, { albumId, originalName }), isHost ? null : countGuest(env, event.id, gid)]);
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type), ...inAlbum(filedIn) });
   if (!existingGuestId) found.headers.append("set-cookie", await guestIdSetCookie(env, event, gid));
   return found;

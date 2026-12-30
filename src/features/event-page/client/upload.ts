@@ -110,7 +110,7 @@ function addUnsent(picked: Picked): Item {
 const getNextReady = createReadyPhotos<Item>({
   unsent,
   makeCopies: async (item) => (await kept.copiesOf(item)) ?? (await prepare(item.file)),
-  findKnown: async (item, original) => (refusalMessage(item.file, maxBytes) ? null : findKnown(token, original, item.album)),
+  findKnown: async (item, prepared) => (refusalMessage(item.file, maxBytes) ? null : findKnown(token, prepared, item.album)),
   onPrepared: (item) => {
     kept.keepCopies(item);
     showThumb(item);

@@ -89,7 +89,7 @@ it("a photo that finishes on its way to storage after the date moved isn't recor
   for (const kind of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${event.id}/${id}/${kind}`, imageBytes("image/png", [1]));
   const room = { limit: 5_000, since: Date.now() - 60 * 60_000, eventDate: dayFromNow(0), studioId: null, countsBytes: false };
   await saveDate(event, dayFromNow(600));
-  const photo: NewPhoto = { id, eventId: event.id, guestName: "Maya", guestId: "g", contentType: "image/png", originalBytes: 1, copyBytes: 2, albumId: null, pending: false, flag: Promise.resolve(null), contentHash: null, width: null, height: null, takenAt: null };
+  const photo: NewPhoto = { id, eventId: event.id, guestName: "Maya", guestId: "g", originalName: null, contentType: "image/png", originalBytes: 1, copyBytes: 2, albumId: null, pending: false, flag: Promise.resolve(null), contentHash: null, width: null, height: null, takenAt: null };
   await expect(recordPendingUpload(env, photo, room)).rejects.toThrow("or to a new event date");
   expect([await photosOf(event.id), await filesOf(event.id)]).toEqual([10, 0]);
 });

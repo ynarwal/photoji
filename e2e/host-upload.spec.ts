@@ -36,7 +36,17 @@ test("the host uploads to their own event without typing a name", async ({ brows
   await page.reload();
   await expect(page.locator("button.open")).toHaveCount(1);
   expect(await dataAttributes(page)).toEqual(added);
+  expect(namesKept(email)).toEqual(["a.png"]);
+
+  runSql(`UPDATE photos SET original_name = NULL WHERE event_id IN (SELECT id FROM events WHERE host_email = '${email}')`);
+  await page.locator("#pick").setInputFiles([{ name: "DSC_0412.png", mimeType: "image/png", buffer: PNG }]);
+  await expect.poll(() => namesKept(email)).toEqual(["DSC_0412.png"]);
 });
+
+function namesKept(email: string): (string | null)[] {
+  const [found] = JSON.parse(runSql(`SELECT original_name FROM photos JOIN events ON events.id = photos.event_id WHERE events.host_email = '${email}'`)) as { results: { original_name: string | null }[] }[];
+  return found!.results.map((photo) => photo.original_name);
+}
 
 async function dataAttributes(page: Page) {
   return page.locator("#grid figure").evaluate((figure) => {

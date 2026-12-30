@@ -254,6 +254,7 @@ describe("a direct upload", () => {
       id,
       eventId,
       guestName: "Ann",
+      originalName: null,
       guestId: ANN,
       contentType: "image/png",
       originalBytes: ORIGINAL.length,

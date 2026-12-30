@@ -13,6 +13,7 @@ import {
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT,
   freeGivenUpRoom,
+  nameToKeep,
   parseSender,
   pixelCount,
   recordPhoto,
@@ -65,7 +66,7 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
   const id = crypto.randomUUID();
   const gid = sender.existingGuestId ?? crypto.randomUUID();
   const { contentType, sizes, albumId, width, height, takenAt } = details;
-  const upload = { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, declared_original_bytes: sizes.original, declared_copy_bytes: sizes.thumb + sizes.display };
+  const upload = { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, original_name: nameToKeep(sender, form.get("original_name")), declared_original_bytes: sizes.original, declared_copy_bytes: sizes.thumb + sizes.display };
   const { checks, isHeld } = await holdRoom(env, upload, { room: roomFor(event), guestId: sender.isHost ? null : sender.existingGuestId, perHour: UPLOAD_LIMIT });
   const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(env, checks, event, sender);
   if (refusal) return refusal;
@@ -110,6 +111,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
   const checks = await uploadChecks(env, { eventId: event.id, studioId: null, limitGuestId: null, since: 0, albumId: pending.album_id, contentHash });
   const upload = {
     id,
+    originalName: nameToKeep(sender, pending.original_name),
     contentType: pending.content_type,
     originalBytes: sizes.original,
     copyBytes: sizes.thumb + sizes.display,

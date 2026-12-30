@@ -282,6 +282,7 @@ export type PendingUploadsRow = {
   clip_upload_id: string | null;
   room_freed_at: number | null;
   declared_copy_bytes: number | null;
+  original_name: string | null;
 };
 
 export type PhotoReportsRow = {
@@ -328,6 +329,7 @@ export type PhotosRow = {
   shared_at: number | null;
   duration_ms: number | null;
   copy_bytes: number | null;
+  original_name: string | null;
 };
 
 export type PushSubscriptionsRow = {
