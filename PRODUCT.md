@@ -1,8 +1,17 @@
 # Product
 
-Photo delivery for event photographers. The photographer creates an event, uploads the photos and shares a QR code. A guest scans it, takes one selfie and sees the photos they are in. No app to install, no account for guests.
+Photoji saves event photographers time after a shoot. They drop in a folder, share one QR code, and guests find their own photos with a selfie. No app to install, no account for guests.
 
-The photographer is the customer and pays for each event, or by the month for every event they shoot. Guests never pay.
+A photographer needs four things from it, and nothing more:
+
+1. Get the photos off the laptop: drop in a folder and walk away.
+2. Get each photo to the right person, so nobody has to message the photographer for it.
+3. Get the next booking: their name on the gallery and a button to book them.
+4. Find out which photos the client wants, as file names they can find in Lightroom.
+
+**The test for every feature: does an event take under five minutes of the photographer's own time?** If a feature doesn't help with that, it stays out, or it waits under "More options".
+
+The photographer is the customer. Guests never pay.
 
 This file says what to build. It wins over every other input. Only the owner changes it; CI fails anyone else's pull request that edits it.
 
@@ -14,45 +23,43 @@ This file says what to build. It wins over every other input. Only the owner cha
 - Photos belong to the event's people. Never make them visible outside the event.
 - The photographer's name comes first. Galleries carry their brand and a way to book them. Ours stays small.
 - A photographer goes from signing in to a printed QR code in two minutes, with nothing to install.
-- One price for each event, and one price a month for every event, both shown before sign-up. The monthly plan holds 200 GB and shows how much is used, so nobody has to do sums.
-- Each paid event covers its own hosting cost many times over. A new paid service needs a cost against income case first.
+- One plan at one low price, shown before sign-up. Photoji should cost a photographer less than the time it saves on a single event.
+- The plan covers its own hosting cost, also for someone who pays for one month and leaves. A new paid service needs a cost against income case first.
 
 ## Who uploads
 
-The photographer uploads. That is the default for a new event. The photographer can also let guests add their own photos, which then work as they did before: guests type a name once, upload from their camera roll and see everyone's photos.
+The photographer uploads. That is the default for a new event. Under "More options" the photographer can also let guests add their own photos, which then work as they did before: guests type a name once, upload from their camera roll and see everyone's photos.
 
 ## Pricing
 
-One price for each event, by how many photos it holds. Guests are never counted and never pay.
+Free to try, then one monthly plan. Guests are never counted and never pay.
 
 - Free: up to 200 photos, kept for 30 days. A photographer can have 5 free events at a time.
-- Paid: $19, £15, €17 or A$29 for each event, up to 5,000 photos, kept for 90 days.
+- The plan: $9, £7, €8 or A$14 a month for every event they shoot, up to 5,000 photos in each, kept for 90 days. It holds 100 GB, and there is no yearly price.
 
 Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency.
 
-The slideshow, approval of guest uploads, the AI check, passwords, invite-only events and the reveal time come with a paid event. Everything else, including finding your photos with a selfie, the photographer's own brand and the button to book them, is on every event.
+The slideshow, approval of guest uploads, the AI check, passwords, invite-only events and the reveal time come with the plan. Everything else, including finding your photos with a selfie, the photographer's own brand and the button to book them, is on every event.
 
-A free event's page also invites its guests to create an event of their own with us. A paid event's page doesn't.
+A free event's page also invites its guests to create an event of their own with us. An event on the plan doesn't.
 
-An event takes photos until it is full, whoever adds them. The photographer is told before an upload that won't fit. The photos that don't fit wait, and carry on by themselves once the photographer pays. Photos an event already has stay until it expires.
+An event takes photos until it is full, whoever adds them. The photographer is told before an upload that won't fit. The photos that don't fit wait, and carry on by themselves once the photographer starts the plan. Photos an event already has stay until it expires.
 
-A paid event is refunded in full within 14 days if the photographer asks, with a button on the event's page. It goes back to free, takes no new photos until it holds fewer than 200 or is paid for again, and is kept like a free event: 30 days after its last day, or after the refund if that is later, but never longer than the date it already had. The refund itself deletes no photo. The photographer is emailed the new date and how to keep the photos, and gets the free event's warnings before it. Paying again brings back the paid time.
+The 5 free events are the ones that haven't expired. Events on the plan, paid events and events from before there were prices don't count. A photographer who has 5 can start the plan, delete one or wait for one to expire. Nobody loses an event for having more than 5.
 
-The 5 free events are the ones on this site that haven't expired. Paid events, company events and events from before there were prices don't count. A photographer who has 5 can upgrade one, delete one, wait for one to expire, or create a paid event with one of their prepaid events. Nobody loses an event for having more than 5, for example after a refund.
+While the plan runs, every event they make has every paid feature, and they can keep an event 30 days longer as often as they like. The free events they already have move to the plan. The plan belongs to one sign-in email.
 
-Photographers who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 paid events, paid once. Each event costs the usual price less a discount, rounded down to the cent: 30% off from 3 events, 43% off from 5, 45% off from 10 and 50% off from 20. Prepaid events belong to the photographer's sign-in email and never expire. A pack with none of its events used is refunded in full within 14 days. Packs stop being sold once the Studio plan is on sale. The ones already bought keep working, on the same terms.
+The plan holds 100 GB, counting only the original photos in its events that haven't expired. The photographer sees how much is used in GB, and is emailed at 80% and when it is full. When it is full, new uploads wait and carry on once there is room. Nothing is deleted to make room.
 
-A photographer who shoots often can take the Studio plan instead: $19, £15, €17 or A$29 a month, with no yearly price. While it runs, every personal event they make has every paid feature, room for 5,000 photos and 90 days, and they can keep an event 30 days longer as often as they like. The free events they already have move to the plan. Company events aren't covered, and the plan belongs to one sign-in email.
+The photographer can cancel at any time, and the plan runs to the end of the month they paid for. After a failed payment everything works for 14 days, then the plan ends. Once it has ended, its events take no new photos until the plan is started again. Each one is deleted 90 days after its last day, but no sooner than 30 days and no later than 90 days after the plan ended. The days added by extending it are dropped. The photographer is told this before they extend and before they cancel, and is emailed each event's new date.
 
-The plan holds 200 GB, counting only the original photos in its events that haven't expired. The photographer sees how much is used in GB, and is emailed at 80% and when it is full. When it is full, new uploads wait and carry on once there is room. Nothing is deleted to make room.
+The first monthly payment is refunded in full within 14 days, once for each photographer, from a button. The plan then ends at once, and each of its events is deleted 30 days after its last day, or 30 days after the refund if that is later, but never later than the date it already had. Later months aren't refunded.
 
-The photographer can cancel at any time, and the plan runs to the end of the month they paid for. After a failed payment everything works for 14 days, then the plan ends. Once it has ended, its events take no new photos. Each one is deleted 90 days after its last day, or 30 days after the plan ended if that is later, and the days added by extending it are dropped. The photographer is told this before they extend and before they cancel, and emailed each event's new date. An event can then be bought on its own at the usual price, and takes photos again. The first monthly payment is refunded in full within 14 days, once for each photographer, from a button. The plan then ends at once, and each of its events is deleted 30 days after its last day, or 30 days after the refund if that is later, but never later than the date it already had. Later months aren't refunded.
+Until the plan is on sale, one event costs $19, £15, €17 or A$29, and packs of events are sold at a discount. Both stop being sold the day the plan starts. Anything already bought keeps working, on the terms it was sold with, including its refund.
 
-Refunding an event bought after the plan ended puts it back on the ended plan, with no new photos and the date it had before paying. It leaves at least 7 days to download the photos, unless the event had less than that left while paid. If photos were added after paying, the event is deleted no later than 30 days after its last day, or 30 days after the refund if that is later.
+Company sites aren't offered for now, and the plan doesn't cover their events.
 
-Events and packs bought at the old prices, by number of guests, count as paid events. Events from before there were prices have no limit.
-
-Payments go through Stripe's hosted Checkout page, so the app never sees a card number. Stripe charges us per payment, with no monthly fee, and a little more for the monthly plan.
+Payments go through Stripe's hosted Checkout page, so the app never sees a card number. Stripe charges us for each payment, and a little more for a monthly plan.
 
 ## What is built
 
@@ -67,24 +74,23 @@ Photoji started from a working guest photo-sharing app, so much already exists:
 - A reveal time, so the photographer can publish the gallery when the edit is ready.
 - Approval of guest uploads, an AI check for inappropriate photos, passwords and invite-only events.
 - Company sites: a studio runs its events under its own name and address, such as photos.acme.com.
-- One price for each event, packs, refunds from the event's page, local currencies, expiry warnings and the morning-after email.
+- The monthly plan, refunds from a button, local currencies, expiry warnings and the morning-after email.
 
-A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Once an event holds more than 10 photos, a new date changes what guests see and leaves its expiry alone. Expired events and their photos are deleted for good.
+A free event is kept for 30 days and an event on the plan for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A free event can't be extended. The photographer gets warning emails 30 and 10 days before an event on the plan expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Once an event holds more than 10 photos, a new date changes what guests see and leaves its expiry alone. Expired events and their photos are deleted for good.
 
-Until the day before it starts, every event holds up to 10 photos, whoever adds them, so that nobody pays once and stores a gallery for years. More photos wait, and changing the date to today or earlier opens uploading at once. Events that held more than 10 photos before this rule keep them, with the expiry they had.
+Until the day before it starts, every event holds up to 10 photos, whoever adds them, so that nobody pays for one month and stores a gallery for years. More photos wait, and changing the date to today or earlier opens uploading at once. Events that held more than 10 photos before this rule keep them, with the expiry they had.
 
 ## Roadmap
 
 In this order:
 
-1. Photographer upload as the default. A new event takes photos from the photographer only. The photographer drags in a folder of thousands of photos, closes the laptop, comes back and it carries on. Letting guests add photos is a switch.
-2. Face search that is fast at any size. Built, as described above. Still to check: that finding your photos in a 2,000-photo event takes under 10 seconds on a mid-range phone, which has only been timed on a laptop.
-3. Your photos first. After the selfie the guest lands on their own photos, with "download all" and the phone's share sheet. Everyone's photos are one tap away when the photographer allows it.
-4. The photographer's brand. Logo, name and colours on the gallery, the QR cards and the emails, for every photographer and not only company sites.
-5. Book this photographer. A button on the gallery that sends the guest's name, contact and message to the photographer, who sees the requests for each event. Built.
-6. The new pricing, as above, with the pricing page and the refund promise. Built.
-7. A landing page for photographers that sells it in five seconds: what it does, that the selfie stays on the phone, and the price.
-8. Ten real photographers using it free, in exchange for feedback. What they ask for decides what comes next.
+1. Keep the photographer's own file names, so that client favourites can list them.
+2. The one plan, as above, in place of single events and packs.
+3. A simpler app. An event's page shows adding photos, sharing them, bookings and favourites. Guest uploads, the slideshow, the reveal time, approval, and passwords and invites wait under "More options". Anything switched on stays in view.
+4. Client favourites. The photographer sends the client their own link. The client taps the photos they want and presses "Done". The photographer gets the list of file names, ready to find in Lightroom.
+5. One real photographer on one real event, timed against the five-minute test. Then ten, using it free in exchange for feedback. What they ask for decides what comes next.
+
+Still to check: that finding your photos in a 2,000-photo event takes under 10 seconds on a mid-range phone, which has only been timed on a laptop.
 
 ## Out of scope
 
@@ -92,6 +98,6 @@ Native mobile apps. Public or discoverable events.
 
 Face matching on a server, or across events.
 
-Bundled tools that are not delivery: culling, editing, album design, a client database, invitations. Photographers already have tools for these.
+Tools that don't pass the five-minute test: sorting, editing, album design, a client database, contracts, invoices. Photographers already have tools for these.
 
-For now, until customers ask: upload straight from the camera, a WhatsApp bot, video.
+For now, until photographers ask: upload straight from the camera, WhatsApp messages, video, a host inviting a photographer to their event.
