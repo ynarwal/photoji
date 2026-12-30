@@ -186,6 +186,7 @@ ${SETTING_SHEET_CSS.trim()}
 a.pill { justify-content: center; width: 100%; margin-top: 8px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font-weight: 600; text-decoration: none; }
 #add-photos { display: flex; align-items: center; gap: var(--space-sm); min-height: 52px; box-sizing: border-box; margin: 0 0 var(--space-md); color: var(--accent-fg); font: 600 17px/1.2 var(--font); }
 #add-photos svg { flex: none; width: 20px; height: 20px; }
+@media (max-height: 700px) { .event-header { margin-bottom: 8px; } #add-photos { min-height: 44px; margin-bottom: 12px; } }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--hairline); border-radius: var(--radius-button); font-weight: 600; text-decoration: none; margin-top: 8px; }
 @media print {
   body > *:not(#qr-sheet) { display: none; }

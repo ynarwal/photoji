@@ -150,7 +150,7 @@ Every page works from 320px wide without scrolling sideways, and at twice the te
 
 ## Components
 
-- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent. A section has one, except where someone chooses between the plans. On a guest's page it is a pill too, 58px tall on the first screen and at least 44px elsewhere. On the photographer's pages it is a pill in ink, 52px tall for the page's one main job, such as Add photos or Create event, and 44px elsewhere.
+- **Main button:** on our own pages a pill at least 56px tall, filled with the ground's accent. A section has one, except where someone chooses between the plans. On a guest's page it is a pill too, 58px tall on the first screen and at least 44px elsewhere. On the photographer's pages it is a pill in ink, 52px tall for the page's one main job, such as Add photos or Create event, and 44px elsewhere. On a short phone Add photos is 44px too, so the message about a new event doesn't cover the ways to share it.
 - **Quiet button:** on the photographer's pages, a flat pill with a thin line round it. A page with one main action has one filled button, so everything beside it is quiet.
 - **Second link:** underlined text in the ground's ink, with a 44px tap target.
 - **Tabs:** plain words, with the chosen one in an ink pill.
