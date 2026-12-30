@@ -1,7 +1,7 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, DAY_MS, keptDays } from "../../core/event";
 import { areDatesFixed, DATES_FIXED_MESSAGE, isExpiryHeld, TRY_OUT_PHOTOS } from "../../core/event-start";
-import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
+import { EXTENSION_DAYS, KEPT_AFTER_PLAN } from "../../core/kept-days";
 import { formatEventDate, raw } from "../../core/html";
 import { SHOW_PASSWORD_BUTTON } from "../../core/show-password";
 import { expiryDate } from "../expiry";
@@ -141,7 +141,7 @@ export function PasswordForm({ event }: { event: OwnedEvent }) {
   );
 }
 
-const STUDIO_EXTEND_NOTE = `You can do this as often as you like while you have the Studio plan. If the plan ends, the days you add are gone: the event goes back to ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ends if that is later.`;
+const STUDIO_EXTEND_NOTE = `You can do this as often as you like while you have the monthly plan. If the plan ends, the days you add are gone, and the event is deleted ${KEPT_AFTER_PLAN}.`;
 
 export function ExtendForm({ event }: { event: OwnedEvent }) {
   const extendedUntil = formatEventDate(new Date(event.expires_at + EXTENSION_DAYS * DAY_MS).toISOString().slice(0, 10));

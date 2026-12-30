@@ -57,6 +57,7 @@ export type PageProps = {
   welcome: { note: string | null; signature: string | null; cover: string | null };
   viewOnly: boolean;
   isClosed: boolean;
+  isStudioSold: boolean;
   // For a guest until the event starts, else null: whether it still has room to try it out, and when it starts.
   beforeStart: { stage: "trying" | "waiting"; words: string } | null;
   sendsDirect: boolean;

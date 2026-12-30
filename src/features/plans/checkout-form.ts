@@ -17,7 +17,7 @@ export function unknownCurrency(): Response {
   return badRequest("We can’t take payment in that currency. Please reload the page and try again.");
 }
 
-type WayBack = { path: string; label: string };
+export type WayBack = { path: string; label: string };
 
 function paymentFailed(heading: string, explanation: string, back: WayBack): Response {
   const action = `<a class="home" href="${back.path}">${back.label}</a>`;

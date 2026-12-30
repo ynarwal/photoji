@@ -1,6 +1,6 @@
 import { countedPhotos } from "../../../core/counted-photos";
 
-export type Room = { left: number | null; upgrade: { price: string; left: number } | null; notStarted?: string | undefined; fullBecause?: string | undefined };
+export type Room = { left: number | null; upgrade: { price: string; left: number; isMonthly: boolean } | null; notStarted?: string | undefined; fullBecause?: string | undefined };
 
 const QUICK_CHECKS = 60;
 const QUICK_CHECK_MS = 10_000;
@@ -17,7 +17,8 @@ export function parseRoom(value: unknown): Room | null {
   if (upgrade === null) return { left, upgrade, notStarted, fullBecause };
   if (typeof upgrade !== "object" || !("price" in upgrade) || !("left" in upgrade)) return null;
   const { price, left: leftAfter } = upgrade;
-  return typeof price === "string" && typeof leftAfter === "number" ? { left, upgrade: { price, left: leftAfter } } : null;
+  const isMonthly = "isMonthly" in upgrade && upgrade.isMonthly === true;
+  return typeof price === "string" && typeof leftAfter === "number" ? { left, upgrade: { price, left: leftAfter, isMonthly } } : null;
 }
 
 export function hasRoom({ left }: Room): boolean {
@@ -34,8 +35,11 @@ function wayOut({ left, upgrade }: Room, toAdd: number, isHost: boolean): string
   const isFull = left === 0;
   if (!isHost) return `Keep this page open, and ${isFull ? "they’re" : "the rest are"} sent once the host makes room.`;
   if (!upgrade) return `Put ${isFull ? "them" : "the others"} in another event, or delete photos you don’t need.`;
-  if (toAdd <= upgrade.left) return "Upgrade once, and the rest carry on by themselves.";
-  return `Upgrade once, and it has room for ${upgrade.left.toLocaleString("en")} of them. Put the others in another event.`;
+  const room = upgrade.left.toLocaleString("en");
+  if (toAdd <= upgrade.left) return upgrade.isMonthly ? "Start the plan, and the rest carry on by themselves." : "Upgrade once, and the rest carry on by themselves.";
+  return upgrade.isMonthly
+    ? `Start the plan, and it has room for ${room} of them. Put the others in another event.`
+    : `Upgrade once, and it has room for ${room} of them. Put the others in another event.`;
 }
 
 function waitForStart(waiting: number, whyNotStarted: string): string {

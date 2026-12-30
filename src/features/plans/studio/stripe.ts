@@ -125,16 +125,16 @@ export async function readCheckout(env: Env, sessionId: string): Promise<Checkou
   return answer.status === "expired" ? { kind: "closed" } : { kind: "open" };
 }
 
-type StudioOrder = { email: string; currency: Currency; pageUrl: string; closesAt: number };
+type StudioOrder = { email: string; currency: Currency; paidUrl: string; backUrl: string; closesAt: number };
 
-export function openStudioCheckout(env: Env, { email, currency, pageUrl, closesAt }: StudioOrder): Promise<OpenedCheckout | null> {
+export function openStudioCheckout(env: Env, { email, currency, paidUrl, backUrl, closesAt }: StudioOrder): Promise<OpenedCheckout | null> {
   const order = {
     email,
     cents: STUDIO_PRICES[currency],
     currency,
-    name: "Studio plan, every event you shoot",
-    successUrl: `${pageUrl}?checkout=done`,
-    cancelUrl: pageUrl,
+    name: "Monthly plan, every event you shoot",
+    successUrl: paidUrl,
+    cancelUrl: backUrl,
     metadata: { kind: STUDIO_KIND, host_email: email },
   };
   return openMonthlyCheckout(env, order, closesAt);

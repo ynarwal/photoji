@@ -136,7 +136,7 @@ describe("later messages", () => {
     subscription.status = "past_due";
     expect(await sendAll([says.invoice("payment_failed", subscription), says.changed(subscription), says.invoice("payment_failed", subscription)])).toEqual([204, 204, 204]);
     expect(await studioOf("late@example.com")).toMatchObject({ state: "late", works_until: firstMonth + 14 * DAY });
-    expect(stripe.mailsTo("late@example.com").map(({ subject }) => subject)).toEqual(["Your Studio plan has started", expect.stringContaining("Your Studio payment failed")]);
+    expect(stripe.mailsTo("late@example.com").map(({ subject }) => subject)).toEqual(["Your plan has started", expect.stringContaining("Your payment failed")]);
     subscription.status = "active";
     subscription.invoice.status = "paid";
     expect(await sendWebhook(says.invoice("paid", subscription))).toBe(204);

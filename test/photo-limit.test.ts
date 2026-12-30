@@ -165,7 +165,7 @@ describe("how many photos an event can hold", () => {
     const bytes = imageBytes("image/jpeg", [7, 7, 7]);
     expect((await upload(bytes)).status).toBe(403);
     expect(await room()).toEqual({ left: 0, upgrade: null });
-    expect(await room(await hostCookie())).toEqual({ left: 0, upgrade: { price: "$19", left: 4_800 } });
+    expect(await room(await hostCookie())).toEqual({ left: 0, upgrade: { price: "$19", left: 4_800, isMonthly: false } });
     await setPlan("paid");
     expect(await room(await hostCookie())).toEqual({ left: 4_800, upgrade: null });
     expect((await upload(bytes)).status).toBe(201);

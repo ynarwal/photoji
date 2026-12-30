@@ -7,7 +7,7 @@ import { SELFIE, SELFIE_FACE } from "../drawn/selfie";
 import type { Currency } from "../features/plans";
 import { CLOSING_TITLE, GALLERY, HERO, HOW, LANDING_DESCRIPTION, LANDING_TITLE, PRICE, SELFIE_PROMISE } from "./landing-copy";
 import { pricePlans } from "./price-plans";
-import { BY_EVENT_OR_MONTH, studioHref } from "./studio-copy";
+import { ONE_PLAN_TITLE, studioHref } from "./studio-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar, siteFooter } from "./site-frame";
 import { marketingStylesheetLinks } from "./stylesheet";
@@ -81,8 +81,8 @@ function promiseSection(): string {
 }
 
 function priceSection(currency: Currency, createHref: string, studio: string | null): string {
-  return `<section class="price${studio ? " three-plans" : ""} on-white" id="price" aria-labelledby="price-title">
-<div><h2 id="price-title">${studio ? BY_EVENT_OR_MONTH : PRICE.title}</h2><a class="more" href="/pricing">${PRICE.link}</a></div>
+  return `<section class="price on-white" id="price" aria-labelledby="price-title">
+<div><h2 id="price-title">${studio ? ONE_PLAN_TITLE : PRICE.title}</h2><a class="more" href="/pricing">${PRICE.link}</a></div>
 ${pricePlans(currency, createHref, studio)}
 </section>`;
 }

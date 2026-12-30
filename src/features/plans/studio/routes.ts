@@ -2,18 +2,19 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../../core/feature";
 import { sessionEmail } from "../../../core/host-session";
 import { badRequest, keepOutOfCache, notFound, requestCountry } from "../../../core/html";
-import { checkoutCurrency, portalFailed, readForm, refundFailed, toCheckout, unknownCurrency } from "../checkout-form";
+import { checkoutCurrency, portalFailed, readForm, refundFailed, unknownCurrency } from "../checkout-form";
 import { currencyFor, REFUND_DAYS } from "../prices";
 import { refundPayment } from "../stripe";
-import { isStudioOn, STUDIO_PATH } from "./flag";
+import { isStudioOn, STUDIO_PATH } from "../../../core/studio-sale";
 import { studioPage } from "./page";
 import { findCheckoutOf, findRefundableMonth, findStudioEvents, findStudioOf, hadRefund, hasSubscription } from "./queries";
 import { isRunning } from "./state";
 import { openCustomerPage } from "./stripe";
 import { findUsedBytes } from "./storage/queries";
-import { applyStudioRefund, startStudioCheckout } from "./sync";
+import { goToPlanCheckout } from "./start";
+import { applyStudioRefund } from "./sync";
 
-const BACK_TO_STUDIO = { path: STUDIO_PATH, label: "Back to your Studio plan" };
+const BACK_TO_STUDIO = { path: STUDIO_PATH, label: "Back to your plan" };
 
 export const routes = new Hono<AppEnv>();
 
@@ -71,10 +72,7 @@ async function showStudio({ request, env, email, isOnSale }: Host): Promise<Resp
 async function startPlan({ request, env, email }: Host): Promise<Response> {
   const currency = checkoutCurrency(await readForm(request), request);
   if (!currency) return unknownCurrency();
-  const start = await startStudioCheckout(env, { email, currency, pageUrl: `${new URL(request.url).origin}${STUDIO_PATH}` });
-  if (start.kind === "pay") return toCheckout(start.url, BACK_TO_STUDIO);
-  if (start.kind === "failed") return toCheckout(null, BACK_TO_STUDIO);
-  return seeOther(start.kind === "confirming" ? `${STUDIO_PATH}?checkout=done` : STUDIO_PATH);
+  return goToPlanCheckout(request, env, { email, currency }, { paid: `${STUDIO_PATH}?checkout=done`, cancelled: STUDIO_PATH, alreadyRunning: STUDIO_PATH, failed: BACK_TO_STUDIO });
 }
 
 async function managePlan({ request, env, email }: Host): Promise<Response> {
@@ -90,7 +88,7 @@ async function refundFirstMonth({ env, email }: Host): Promise<Response> {
   if (!(await refundPayment(env, month.paymentIntent))) {
     const studio = await findStudioOf(env, email);
     const isStillOn = studio !== null && isRunning(studio);
-    return refundFailed("your payment", isStillOn ? "Your Studio plan is still on." : "Nothing has changed.", BACK_TO_STUDIO);
+    return refundFailed("your payment", isStillOn ? "Your plan is still on." : "Nothing has changed.", BACK_TO_STUDIO);
   }
   await applyStudioRefund(env, month.paymentIntent, "refund");
   return seeOther(`${STUDIO_PATH}?refunded`);

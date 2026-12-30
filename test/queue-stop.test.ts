@@ -43,8 +43,10 @@ describe("after a refusal", () => {
 
 describe("what the server's refusal means", () => {
   it("reads the server's full-event message as the event being full", async () => {
-    const message = fullEventMessage("free", true);
-    expect(responseOutcome(403, message)).toEqual({ kind: "full", message });
+    for (const onSale of ["event", "plan", "nothing"] as const) {
+      const message = fullEventMessage("free", true, onSale);
+      expect(responseOutcome(403, message)).toEqual({ kind: "full", message });
+    }
     expect(responseOutcome(403, "Enter your name first.").kind).toBe("turned-down");
     for (const isHost of [true, false]) {
       const storage = studioFullMessage(isHost);

@@ -92,7 +92,7 @@ describe("while the studio flag is off", () => {
 });
 
 describe("starting the plan", () => {
-  it.each([["US", "usd", "1900", "$19"], ["GB", "gbp", "1500", "£15"], ["FR", "eur", "1700", "€17"], ["AU", "aud", "2900", "A$29"]])("costs a host in %s the price in %s", async (country, currency, cents, shown) => {
+  it.each([["US", "usd", "900", "$9"], ["GB", "gbp", "700", "£7"], ["FR", "eur", "800", "€8"], ["AU", "aud", "1400", "A$14"]])("costs a host in %s the price in %s", async (country, currency, cents, shown) => {
     const email = `price-${currency}@example.com`;
     expect(await (await visit(PAGE, email, { country })).text()).toContain(`<b>${shown}</b> a month`);
     const response = await subscribe(email, { form: { currency } });
@@ -166,7 +166,7 @@ describe("starting the plan", () => {
     expect(stripe.callsTo("POST", "/v1/checkout/sessions")).toEqual([]);
     const page = await (await visit(PAGE, "closing@example.com")).text();
     expect(page).toContain('id="studio-closing"');
-    expect(page).not.toContain("Start the Studio plan</button>");
+    expect(page).not.toContain("Start the plan</button>");
   });
 
   it("says the payment is being confirmed until it is", async () => {
@@ -293,7 +293,7 @@ describe("refunding the first payment", () => {
     stripe.failing.add("POST /v1/refunds");
     const response = await refund("no@example.com");
     expect(response.status).toBe(502);
-    expect(await response.text()).toContain("Your Studio plan is still on.");
+    expect(await response.text()).toContain("Your plan is still on.");
     expect(await studioOf("no@example.com")).toMatchObject({ state: "active" });
   });
 });

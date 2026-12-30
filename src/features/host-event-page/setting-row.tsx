@@ -12,7 +12,7 @@ export function SettingRow({ setting, isShort = false }: { setting: Setting; isS
         <span class="title">{title}</span>
         {isShort ? null : <span class="hint">{hint}</span>}
       </span>
-      {isPaidOnly ? <span class="plan-stamp">Paid plan</span> : <span class="value">{value}</span>}
+      <span class={isPaidOnly ? "plan-stamp" : "value"}>{value}</span>
       {raw(CHEVRON_ICON)}
     </button>
   );

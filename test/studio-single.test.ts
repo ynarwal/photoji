@@ -33,7 +33,7 @@ type Event = { id: number; token: string; email: string; subscription: FakeSubsc
 
 async function eventOnPlan(name: string, days = 0): Promise<Event> {
   const email = `${name}@example.com`;
-  const { id, token } = await addEvent(email, { event_date: dayFromNow(days) });
+  const { id, token } = await addEvent(email, { event_date: dayFromNow(days), created_at: Date.now() - 60_000 });
   return { id, token, email, subscription: await startStudio(stripe, name, email) };
 }
 
@@ -68,7 +68,7 @@ async function restart(name: string, { email }: Event): Promise<FakeSubscription
   return startStudio(stripe, name, email);
 }
 
-describe("buying one event after the Studio plan ended", () => {
+describe("buying one event after the plan ended", () => {
   it("makes it a normal paid event that takes photos again and can be extended once", async () => {
     const event = await endedEvent("buys");
     const before = await eventRow(event.id);
@@ -95,7 +95,7 @@ describe("buying one event after the Studio plan ended", () => {
   it("opens Stripe's page for one event, and is offered with its price on the event and in the list", async () => {
     const event = await endedEvent("offer");
     const page = await hostPage(event);
-    expect(page).toContain("Your Studio plan has ended, so this event takes no new photos.");
+    expect(page).toContain("Your plan has ended, so this event takes no new photos.");
     expect(page).toContain("Buy this event");
     expect(page).toContain("$19");
     expect(page).not.toContain("free event");
@@ -206,7 +206,7 @@ describe("refunding that payment", () => {
     await extend(event);
     const page = await hostPage(event);
     const sheet = page.slice(page.indexOf('id="refund-sheet"'));
-    expect(sheet).toContain("it goes back to how it was when your Studio plan ended");
+    expect(sheet).toContain("it goes back to how it was when your plan ended");
     expect(sheet).not.toContain("free");
     await visit(`/host/events/${event.id}/refund`, event.email, { method: "POST", flag: null });
     const { expires_at, plan } = await eventRow(event.id);
@@ -227,12 +227,12 @@ describe("refunding that payment", () => {
     await restart("resumed2", event);
     const before = await eventRow(event.id);
     expect(before.plan).toBe("paid");
-    expect(await hostPage(event)).toContain("your Studio plan covers it from then on");
+    expect(await hostPage(event)).toContain("your plan covers it from then on");
     await refund("resumed");
     expect(await eventRow(event.id)).toMatchObject({ plan: "studio", expires_at: before.expires_at, photo_bytes: before.photo_bytes });
     expect(before.photo_bytes).toBeGreaterThan(0);
     expect(await addPhoto(event)).toBe(201);
-    expect(stripe.mailsTo(event.email).at(-1)!.text).toContain("your Studio plan covers it now");
+    expect(stripe.mailsTo(event.email).at(-1)!.text).toContain("your plan covers it now");
   });
 });
 
@@ -281,7 +281,7 @@ describe("paying, refunding and starting again can't buy cheap hosting", () => {
     expect((await eventRow(event.id)).expires_at).toBeGreaterThan(Date.now() + 6 * DAY);
     const refused = await sendPhoto(event);
     expect(refused.status).toBe(403);
-    expect(await hostPage(event)).toContain("Your Studio plan has ended");
+    expect(await hostPage(event)).toContain("Your plan has ended");
   });
 
   it("offers to sell an event about to expire only while buying it can still keep it longer", async () => {
@@ -296,7 +296,7 @@ describe("paying, refunding and starting again can't buy cheap hosting", () => {
     await waitUntilNearly(event);
     await runExpiry(env);
     const last = stripe.mailsTo(event.email).at(-1)!;
-    expect(last.text).toContain("Your Studio plan has ended, so download every photo you want to keep before then.");
+    expect(last.text).toContain("Your plan has ended, so download every photo you want to keep before then.");
     expect(last.text).not.toContain("buy this event");
   });
 
@@ -311,21 +311,21 @@ describe("paying, refunding and starting again can't buy cheap hosting", () => {
     expect(bought.expires_at).toBeLessThan(far.expires_at - 60 * DAY);
   });
 
-  it("refuses to extend while the plan holds more than its 200 GB, and allows it again after", async () => {
+  it("refuses to extend while the plan holds more than its 100 GB, and allows it again after", async () => {
     const event = await eventOnPlan("overfull");
     const over = STUDIO_BYTES + 26 * 1024 * 1024;
     const setBytes = (bytes: number) => env.DB.prepare("UPDATE events SET photo_bytes = ? WHERE id = ?").bind(bytes, event.id).run();
     await setBytes(over);
     const before = await eventRow(event.id);
     const refused = await extend(event);
-    expect([refused.status, await refused.text()]).toEqual([403, "Your Studio plan holds more than its 200 GB, so events can’t be extended. Delete an event or photos you don’t need first."]);
+    expect([refused.status, await refused.text()]).toEqual([403, "Your plan holds more than its 100 GB, so events can’t be extended. Delete an event or photos you don’t need first."]);
     expect(await eventRow(event.id)).toEqual(before);
     await setBytes(STUDIO_BYTES + 25 * 1024 * 1024);
     expect((await extend(event)).status).toBeLessThan(400);
     expect((await eventRow(event.id)).expires_at).toBe(before.expires_at + 30 * DAY);
   });
 
-  it("counts an event refunded into a running plan towards its 200 GB", async () => {
+  it("counts an event refunded into a running plan towards its 100 GB", async () => {
     const event = await endedEvent("refill");
     await pay("refill", event);
     await restart("refill2", event);

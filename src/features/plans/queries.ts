@@ -57,13 +57,13 @@ export async function recordReturn(env: Env, sessionId: string, cents: number): 
 
 export const REFUND_NOTICE_MS = REFUND_NOTICE_DAYS * DAY_MS;
 
-export type RefundedEvent = Pick<EventRow, "id" | "name" | "expires_at" | "site_origin"> & { isCovered: boolean };
+export type RefundedEvent = Pick<EventRow, "id" | "name" | "expires_at" | "site_id" | "site_origin"> & { isCovered: boolean };
 
 function parseRefundedEvent(row: Record<string, unknown>): RefundedEvent {
-  const { id, name, expires_at, site_origin } = row;
+  const { id, name, expires_at, site_id, site_origin } = row;
   const hasTypes = typeof id === "number" && typeof name === "string" && typeof expires_at === "number";
   if (!hasTypes) throw new Error("A refunded event has a column of the wrong type");
-  return { id, name, expires_at, site_origin: typeof site_origin === "string" ? site_origin : null, isCovered: row.is_covered === 1 };
+  return { id, name, expires_at, site_id: typeof site_id === "number" ? site_id : null, site_origin: typeof site_origin === "string" ? site_origin : null, isCovered: row.is_covered === 1 };
 }
 
 // plan-kept means the event has since moved off the plan this payment bought, so the owner decides what it keeps.
@@ -99,7 +99,7 @@ export async function refundEventPayment(env: Env, paymentIntent: string): Promi
           FROM payments JOIN payment_refunds USING (stripe_session_id)
           WHERE payment_refunds.payment_intent = ?1 AND payment_refunds.refunded_at IS NULL AND payment_refunds.plan_before IS NOT NULL AND payments.applied = 1) AS refund
         WHERE events.id = refund.event_id AND events.plan = refund.bought
-        RETURNING id, name, expires_at, ${EVENT_SITE_ORIGIN}, EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?2) AS is_covered`,
+        RETURNING id, name, expires_at, site_id, ${EVENT_SITE_ORIGIN}, EXISTS (SELECT 1 FROM studios WHERE studios.id = events.studio_id AND works_until > ?2) AS is_covered`,
     ).bind(paymentIntent, now, REFUND_NOTICE_MS),
     env.DB.prepare("UPDATE payment_refunds SET refunded_at = ?2 WHERE payment_intent = ?1 AND refunded_at IS NULL").bind(paymentIntent, now),
   ]);

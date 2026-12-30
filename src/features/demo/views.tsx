@@ -83,6 +83,7 @@ export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): P
     welcome: { note: kind === "wedding" ? SAMPLE_NOTE : `${note} ${SAMPLE_LINE}`, signature: null, cover: null },
     reactions: REACTIONS,
     isClosed: false,
+    isStudioSold: false,
     viewOnly: false,
     beforeStart: null,
     shareable: false,

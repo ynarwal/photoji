@@ -3,7 +3,8 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage } from "../../core/layout";
 import { isStudioOver, type EventRow, type Plan } from "../../core/event";
 import { daysLeft } from "../expiry";
-import { canBuy, planName, StorageBar, STORAGE_CSS, STUDIO_PATH } from "../plans";
+import { canBuy, planName, StorageBar, STORAGE_CSS } from "../plans";
+import { onSaleFor, STUDIO_PATH } from "../../core/studio-sale";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
@@ -15,12 +16,13 @@ export type EventCard = EventRow & { plan: Plan; studio_until: number | null; ph
 
 type CoverCopy = "display" | "thumb";
 
-function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy }) {
+function EventRow({ event, coverCopy, isStudioSold }: { event: EventCard; coverCopy: CoverCopy; isStudioSold: boolean }) {
   const isExpired = event.expires_at <= Date.now();
   const left = daysLeft(event.expires_at);
   const plan = isExpired ? null : planName(event.plan);
-  const isForSale = !isExpired && canBuy(event);
-  const buying = isStudioOver(event) ? "Buy" : "Upgrade";
+  const onSale = onSaleFor(event, isStudioSold);
+  const isForSale = !isExpired && canBuy(event) && onSale !== "nothing";
+  const buying = onSale === "event" && isStudioOver(event) ? "Buy" : "Upgrade";
   const hostPath = `/host/events/${event.id}`;
   const cardPath = isExpired ? hostPath : `/e/${event.share_token}`;
   return (
@@ -133,16 +135,16 @@ body.host .foot a:active { background: color-mix(in srgb, var(--fg) 10%, var(--r
 }
 `;
 
-type EventGroupProps = { title: string; className: "upcoming" | "past"; coverCopy: CoverCopy; events: EventCard[] };
+type EventGroupProps = { title: string; className: "upcoming" | "past"; coverCopy: CoverCopy; events: EventCard[]; isStudioSold: boolean };
 
-function EventGroup({ title, className, coverCopy, events }: EventGroupProps) {
+function EventGroup({ title, className, coverCopy, events, isStudioSold }: EventGroupProps) {
   if (events.length === 0) return null;
   return (
     <section class={`event-group ${className}`} aria-label={title}>
       <h2 class="section-label">{title}</h2>
       <div class="events">
         {events.map((event) => (
-          <EventRow event={event} coverCopy={coverCopy} />
+          <EventRow event={event} coverCopy={coverCopy} isStudioSold={isStudioSold} />
         ))}
       </div>
     </section>
@@ -159,13 +161,13 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-type HostHomeProps = { email: string; events: EventCard[]; prepaidLeft: string | null; sites: Company[]; hasStudioLink: boolean; usedBytes: number | null };
+type HostHomeProps = { email: string; events: EventCard[]; prepaidLeft: string | null; sites: Company[]; hasStudioLink: boolean; usedBytes: number | null; isStudioSold: boolean };
 
 export function hostHomePage(props: HostHomeProps): Promise<Response> {
   return renderPage(<HostHomePage {...props} />);
 }
 
-function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink, usedBytes }: HostHomeProps) {
+function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink, usedBytes, isStudioSold }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const barActions = (
     <>
@@ -190,7 +192,7 @@ function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink, usedBy
         </p>
         <div class="host-links">
           <a href={BRAND_PATH}>Your brand</a>
-          {hasStudioLink ? <a href={STUDIO_PATH}>Studio plan</a> : null}
+          {hasStudioLink ? <a href={STUDIO_PATH}>Monthly plan</a> : null}
           {prepaidLeft ? (
             <a class="prepaid" href="/host/packs">
               {prepaidLeft}
@@ -200,8 +202,8 @@ function HostHomePage({ email, events, prepaidLeft, sites, hasStudioLink, usedBy
         {usedBytes === null ? null : <StorageBar usedBytes={usedBytes} />}
         {events.length ? (
           <>
-            <EventGroup title="Upcoming" className="upcoming" coverCopy="display" events={upcoming} />
-            <EventGroup title="Past" className="past" coverCopy="thumb" events={past} />
+            <EventGroup title="Upcoming" className="upcoming" coverCopy="display" events={upcoming} isStudioSold={isStudioSold} />
+            <EventGroup title="Past" className="past" coverCopy="thumb" events={past} isStudioSold={isStudioSold} />
           </>
         ) : (
           <section class="empty-state" aria-labelledby="empty-title">

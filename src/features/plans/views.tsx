@@ -1,13 +1,14 @@
 import { clientScriptUrl } from "../../core/client-scripts";
 import { isStudioOver } from "../../core/event";
 import { formatCount, formatEventDate } from "../../core/html";
-import type { PlanUse, RefundTerms } from "../../core/feature";
+import type { PlanUse, RefundTerms, WayUp } from "../../core/feature";
 import { SheetHeader } from "../../core/layout";
-import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
+import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
 import type { OwnedEvent } from "../../core/host-session";
+import type { OnSale } from "../../core/studio-sale";
 import { expiryDate } from "../expiry";
-import { canBuy, canUpgrade, FREE_PHOTOS, PAID_PHOTOS, photoLimit, photoTicks, planName, prepaidLine, type CheckoutReturn } from "./plan";
-import { eventPrice, REFUND_DAYS, type Currency } from "./prices";
+import { canUpgrade, FREE_PHOTOS, PAID_PHOTOS, photoLimit, photoTicks, planName, prepaidLine, type CheckoutReturn } from "./plan";
+import { eventPrice, studioMonth, type Currency } from "./prices";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -32,6 +33,7 @@ export const UPGRADE_CSS = `
 const RETURN_WORDS: Record<Exclude<CheckoutReturn, "confirming">, string> = {
   prepaid: `You used a prepaid event. This event now has room for ${formatCount(PAID_PHOTOS)} photos.`,
   upgraded: `Thanks, your payment went through. This event now has room for ${formatCount(PAID_PHOTOS)} photos, and an upload waiting in another tab carries on by itself.`,
+  "plan-started": `Thanks, your plan has started. This event now has room for ${formatCount(PAID_PHOTOS)} photos, and photos waiting in another tab carry on by themselves.`,
   refunded: "Your refund is on its way. Stripe gives the money back to the card you paid with, which usually takes 5 to 10 days.",
 };
 
@@ -51,30 +53,53 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
   );
 }
 
-const FREE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept for ${FREE_KEPT_DAYS} days after its last day. Upgrade for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days.`;
+const FREE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept for ${FREE_KEPT_DAYS} days after its last day.`;
+const UPGRADE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept for ${FREE_KEPT_DAYS} days after its last day. Upgrade for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days.`;
 
-const STUDIO_NOTE = "Your Studio plan covers this event, with every paid feature.";
+const STUDIO_NOTE = "Your monthly plan covers this event, with every feature.";
+const PLAN_OFFER_NOTE = `${FREE_NOTE} Start the plan for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days, in every event.`;
 const PAID_NOTE = "Every paid feature is included, and there’s nothing more to pay.";
 
-function includedNote(plan: OwnedEvent["plan"]): string {
+function includedNote(plan: OwnedEvent["plan"], wayUp: WayUp | null): string {
   if (plan === "studio") return STUDIO_NOTE;
-  return canUpgrade(plan) ? FREE_NOTE : PAID_NOTE;
+  if (!canUpgrade(plan)) return PAID_NOTE;
+  if (wayUp === "plan") return PLAN_OFFER_NOTE;
+  return wayUp === null ? FREE_NOTE : UPGRADE_NOTE;
 }
 
-function PlanNote({ event, photos, limit }: { event: OwnedEvent; photos: number; limit: number }) {
+function takesPhotosAgain(wayUp: WayUp | null): string {
+  const room = `it has room for ${formatCount(PAID_PHOTOS)} photos again`;
+  return wayUp === "plan" ? `Start the plan again, and ${room}.` : `Buy this event on its own, once, and ${room}.`;
+}
+
+function roomNote(wayUp: WayUp | null): string {
+  if (wayUp === null) return "To make room, open your event and delete photos you don’t need.";
+  const room = formatCount(PAID_PHOTOS);
+  if (wayUp === "plan") return `Start the plan for room for ${room}, or open your event and delete photos you don’t need.`;
+  return `Upgrade for room for ${room}, or open your event and delete photos you don’t need.`;
+}
+
+function growOr(wayUp: WayUp | null): string {
+  if (wayUp === null) return "";
+  return wayUp === "plan" ? "start the plan or " : "upgrade or ";
+}
+
+type PlanNoteProps = { event: OwnedEvent; limit: number; photos: number; wayUp: WayUp | null };
+
+function PlanNote({ event, limit, photos, wayUp }: PlanNoteProps) {
   const isFree = canUpgrade(event.plan);
   if (isStudioOver(event)) {
     return (
       <>
-        <p class="plan-note full">Your Studio plan has ended, so this event takes no new photos.</p>
-        <p class="plan-note">Buy this event on its own, once, and it has room for {formatCount(PAID_PHOTOS)} photos again.</p>
+        <p class="plan-note full">Your plan has ended, so this event takes no new photos.</p>
+        <p class="plan-note">{takesPhotosAgain(wayUp)}</p>
       </>
     );
   }
   if (photos > limit) {
     return (
       <p class="plan-note" id="photos-full">
-        This event holds {formatCount(photos)} photos, and a {isFree ? "free" : "paid"} event has room for {formatCount(limit)}. They all stay until the event expires. To add more, {isFree ? "upgrade or delete" : "delete"} photos.
+        This event holds {formatCount(photos)} photos, and a {isFree ? "free" : "paid"} event has room for {formatCount(limit)}. They all stay until the event expires. To add more, {growOr(wayUp)}delete photos.
       </p>
     );
   }
@@ -84,11 +109,11 @@ function PlanNote({ event, photos, limit }: { event: OwnedEvent; photos: number;
         <p class="plan-note full" id="photos-full">
           This event is full, so nobody can add more photos.
         </p>
-        <p class="plan-note">{isFree ? `Upgrade for room for ${formatCount(PAID_PHOTOS)}, or open your event and delete photos you don’t need.` : "To make room, open your event and delete photos you don’t need."}</p>
+        <p class="plan-note">{roomNote(wayUp)}</p>
       </>
     );
   }
-  return <p class="plan-note">{includedNote(event.plan)}</p>;
+  return <p class="plan-note">{includedNote(event.plan, wayUp)}</p>;
 }
 
 function PhotoTicks({ photos, limit }: { photos: number; limit: number }) {
@@ -101,12 +126,29 @@ function PhotoTicks({ photos, limit }: { photos: number; limit: number }) {
   );
 }
 
+function UpgradeButton({ isAgain, currency, wayUp }: { isAgain: boolean; currency: Currency; wayUp: WayUp }) {
+  const words = wayUp === "plan" ? { first: "Start the plan", again: "Start the plan again" } : { first: "Upgrade", again: "Buy this event" };
+  const cost = { event: eventPrice(currency), plan: studioMonth(currency), prepaid: null }[wayUp];
+  return (
+    <button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">
+      <span>{isAgain ? words.again : words.first}</span>
+      {cost === null ? null : <span class="value">{cost}</span>}
+    </button>
+  );
+}
+
+function wayUpOnCard(event: OwnedEvent, { wayUp, prepaidLeft }: PlanUse): WayUp | null {
+  const canUsePrepaid = prepaidLeft > 0 && !isStudioOver(event);
+  return wayUp === "plan" && canUsePrepaid ? "prepaid" : wayUp;
+}
+
 type PlanCardProps = { event: OwnedEvent; currency: Currency; checkout: CheckoutReturn | null; use: PlanUse };
 
 export function PlanCard({ event, currency, checkout, use }: PlanCardProps) {
   const limit = photoLimit(event.plan);
   if (limit === null) return null;
-  const packsLeft = canBuy(event) ? prepaidLine(use.prepaidLeft) : null;
+  const wayUp = wayUpOnCard(event, use);
+  const packsLeft = wayUp === null ? null : prepaidLine(use.prepaidLeft);
   return (
     <div class="sharecard upgrade-card">
       <h2 class="section-label">{planName(event.plan)} plan</h2>
@@ -115,15 +157,10 @@ export function PlanCard({ event, currency, checkout, use }: PlanCardProps) {
       </p>
       <PhotoTicks photos={use.photos} limit={limit} />
       {checkout ? <CheckoutNote checkout={checkout} /> : null}
-      {checkout && use.photos <= limit ? null : <PlanNote event={event} photos={use.photos} limit={limit} />}
+      {checkout && use.photos <= limit ? null : <PlanNote event={event} limit={limit} photos={use.photos} wayUp={wayUp} />}
       <p class="plan-note kept">Photos are kept until {formatEventDate(expiryDate(event))}.</p>
       {packsLeft ? <p class="plan-note prepaid-left">You have {packsLeft}.</p> : null}
-      {canBuy(event) ? (
-        <button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">
-          <span>{isStudioOver(event) ? "Buy this event" : "Upgrade"}</span>
-          <span class="value">{eventPrice(currency)}</span>
-        </button>
-      ) : null}
+      {wayUp === null ? null : <UpgradeButton isAgain={isStudioOver(event)} currency={currency} wayUp={wayUp} />}
       {use.refund === null ? null : <RefundOffer daysLeft={use.refund.daysLeft} />}
     </div>
   );
@@ -140,11 +177,17 @@ function RefundOffer({ daysLeft }: { daysLeft: number }) {
   );
 }
 
-function refundedExpiryWords(event: OwnedEvent, { expiresAt, goesBackTo }: RefundTerms): string {
+const HOW_TO_KEEP: Record<OnSale, string> = {
+  event: "Download them before then, or pay again to keep them longer.",
+  plan: "Download them before then, or start the monthly plan to keep them longer.",
+  nothing: "Download them before then.",
+};
+
+function refundedExpiryWords(event: OwnedEvent, { expiresAt, goesBackTo }: RefundTerms, onSale: OnSale): string {
   const [paidDay, freeDay] = [formatEventDate(expiryDate(event)), formatEventDate(expiryDate({ expires_at: expiresAt }))];
   if (paidDay === freeDay) return `The refund deletes no photo: it and its photos are still deleted on ${paidDay}. Download them before then.`;
   if (goesBackTo === "studio") return `The refund deletes no photo. Refund it today, and it and its photos are deleted on ${freeDay}, not ${paidDay}. Download them before then.`;
-  return `The refund deletes no photo, but a free event is kept for less time. Refund it today, and it and its photos are deleted on ${freeDay}, not ${paidDay}. Download them before then, or pay again to keep them longer.`;
+  return `The refund deletes no photo, but a free event is kept for less time. Refund it today, and it and its photos are deleted on ${freeDay}, not ${paidDay}. ${HOW_TO_KEEP[onSale]}`;
 }
 
 function refundWords({ studio_until }: OwnedEvent, goesBackTo: RefundTerms["goesBackTo"]) {
@@ -153,11 +196,11 @@ function refundWords({ studio_until }: OwnedEvent, goesBackTo: RefundTerms["goes
     return { back: "it goes back to the free plan", after, button: "Refund and go back to free" };
   }
   const isPlanRunning = studio_until !== null && studio_until > Date.now();
-  if (isPlanRunning) return { back: "your Studio plan covers it from then on", after: "Its photos count towards the plan’s storage.", button: "Refund this event" };
-  return { back: "it goes back to how it was when your Studio plan ended", after: "Nobody can add more photos to it.", button: "Refund this event" };
+  if (isPlanRunning) return { back: "your plan covers it from then on", after: "Its photos count towards the plan’s storage.", button: "Refund this event" };
+  return { back: "it goes back to how it was when your plan ended", after: "Nobody can add more photos to it.", button: "Refund this event" };
 }
 
-export function RefundSheet({ event, terms }: { event: OwnedEvent; terms: RefundTerms }) {
+export function RefundSheet({ event, terms, onSale }: { event: OwnedEvent; terms: RefundTerms; onSale: OnSale }) {
   const { back, after, button } = refundWords(event, terms.goesBackTo);
   return (
     <dialog id="refund-sheet" class="sheet" aria-labelledby="refund-title" aria-describedby="refund-note">
@@ -165,62 +208,13 @@ export function RefundSheet({ event, terms }: { event: OwnedEvent; terms: Refund
         <h2 id="refund-title">Refund this event?</h2>
       </SheetHeader>
       <p class="note" id="refund-note">
-        You get back everything you paid for it, and {back}. {refundedExpiryWords(event, terms)} {after}
+        You get back everything you paid for it, and {back}. {refundedExpiryWords(event, terms, onSale)} {after}
       </p>
       <form method="post" action={`/host/events/${event.id}/refund`}>
         <button type="submit" class="danger">
           {button}
         </button>
       </form>
-    </dialog>
-  );
-}
-
-function PrepaidOffer({ eventId, left }: { eventId: number; left: number }) {
-  return (
-    <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
-      <p class="note">You’ve already paid for this with a pack, so there’s nothing more to pay.</p>
-      <button type="submit">{left === 1 ? "Use your last prepaid event" : `Use 1 of your ${left} prepaid events`}</button>
-    </form>
-  );
-}
-
-function AfterStudioKept({ event }: { event: OwnedEvent }) {
-  return (
-    <>
-      <li>
-        Kept until {formatEventDate(expiryDate(event))}, or {PAID_KEPT_DAYS} days after the event’s last day if that is later
-      </li>
-      {event.extended === 0 ? <li>Extend it once by another {EXTENSION_DAYS} days</li> : null}
-    </>
-  );
-}
-
-type UpgradeSheetProps = { event: OwnedEvent; currency: Currency; openOnLoad: boolean; prepaidLeft: number };
-
-export function UpgradeSheet({ event, currency, openOnLoad, prepaidLeft }: UpgradeSheetProps) {
-  if (!canBuy(event)) return null;
-  const isAfterStudio = isStudioOver(event);
-  return (
-    <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>
-      <SheetHeader>
-        <h2 id="upgrade-title">{isAfterStudio ? "Buy this event" : "Upgrade this event"}</h2>
-      </SheetHeader>
-      {isAfterStudio ? <p class="note">Your Studio plan has ended. Buy this event on its own, and it takes new photos again.</p> : null}
-      {prepaidLeft > 0 ? <PrepaidOffer eventId={event.id} left={prepaidLeft} /> : null}
-      <ul>
-        <li>Up to {formatCount(PAID_PHOTOS)} photos, and any number of guests</li>
-        {isAfterStudio ? <AfterStudioKept event={event} /> : <li>Kept for {PAID_KEPT_DAYS} days after the event’s last day</li>}
-        <li>Slideshow, approval, password, invite-only and the surprise reveal</li>
-        {event.site_id === null ? null : <li>Your company’s theme on every page guests see</li>}
-      </ul>
-      <form method="post" action={`/host/events/${event.id}/upgrade`}>
-        <input type="hidden" name="currency" value={currency} />
-        <button type="submit" class={prepaidLeft > 0 ? "secondary" : undefined}>
-          Pay {eventPrice(currency)}
-        </button>
-      </form>
-      <p class="note refund-note">You pay once, on Stripe. Changed your mind? Refund it from this event’s page within {REFUND_DAYS} days and get everything back.</p>
     </dialog>
   );
 }

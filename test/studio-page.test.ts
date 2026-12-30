@@ -31,7 +31,7 @@ describe("the Studio page", () => {
   it("shows a running plan's next payment, and no offer to buy it again", async () => {
     const subscription = await startStudio(stripe, "runs", "runs@example.com");
     const page = await pageFor("runs@example.com");
-    expect(page).toContain("You’re on the Studio plan");
+    expect(page).toContain("You’re on the monthly plan");
     expect(page).toContain(`Your next payment is on`);
     expect(page).toContain(dayOf(subscription.periodEnd));
     expect(page).toContain(`href="${PAGE}/manage"`);
@@ -82,7 +82,7 @@ describe("the Studio page", () => {
   it("is where a visitor lands after signing in for it, and no address like it is", async () => {
     const signIn = async (next: string) => (await visit(`/login?next=${encodeURIComponent(next)}`, null)).text();
     const page = await signIn(PAGE);
-    expect(page).toContain("Sign in to see your Studio plan.");
+    expect(page).toContain("Sign in to see the monthly plan.");
     expect(page).toContain(`name="next" value="${PAGE}"`);
     for (const next of [`${PAGE}/refund`, `${PAGE}//example.net`, `/${PAGE}`, `${PAGE}?checkout=done`]) expect(await signIn(next), next).not.toContain('name="next"');
   });
@@ -98,7 +98,7 @@ describe("the Studio page", () => {
   });
 
   it("is linked from the host's events while it is on sale", async () => {
-    expect(await (await visit("/host", "linked@example.com")).text()).toContain(`href="${PAGE}">Studio plan</a>`);
+    expect(await (await visit("/host", "linked@example.com")).text()).toContain(`href="${PAGE}">Monthly plan</a>`);
   });
 });
 
