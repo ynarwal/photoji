@@ -3,7 +3,7 @@ import { EXTENSION_DAYS, FREE_KEPT_DAYS, KEPT_AFTER_PLAN, PAID_KEPT_DAYS } from 
 import { STUDIO_GB } from "../src/core/studio-room";
 import { PACK_COUNTS, PACK_DISCOUNTS, packCost } from "../src/features/plans/packs";
 import { FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS } from "../src/features/plans/plan";
-import { CURRENCIES, currencyFor, EVENT_PRICES, eventPrice, parseCurrency, price, REFUND_DAYS, STUDIO_PRICES, studioMonth, studioPrice } from "../src/features/plans/prices";
+import { CURRENCIES, currencyFor, EVENT_PRICES, eventPrice, parseCurrency, price, REFUND_DAYS, REFUND_NOTICE_DAYS, STUDIO_PRICES, studioMonth, studioPrice } from "../src/features/plans/prices";
 import { GRACE_DAYS } from "../src/features/plans/studio/state";
 
 const PRODUCT = Object.values(import.meta.glob<string>("../PRODUCT.md", { query: "?raw", import: "default", eager: true }))[0]!;
@@ -64,6 +64,7 @@ describe("PRODUCT.md", () => {
     const [usd, gbp, eur, aud] = CURRENCIES.map(eventPrice);
     expect(PRODUCT).toContain(`Until the plan is on sale, one event costs ${usd}, ${gbp}, ${eur} or ${aud}, and packs of events are sold at a discount.`);
     expect(PACK_DISCOUNTS.map(({ from, percent }) => [from, percent])).toEqual([[3, 30], [5, 43], [10, 45], [20, 50]]);
+    expect(REFUND_NOTICE_DAYS).toBe(7);
     expect(PACK_COUNTS).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50]);
   });
 });

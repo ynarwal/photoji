@@ -186,6 +186,7 @@ describe("what was bought before the plan went on sale", () => {
     const event = await addEvent(email);
     await sendWebhook(checkoutDone(packSession("has-credits", email)));
     const page = wordsOf(await read(`/host/events/${event.id}/upgrade`, email));
+    expect(page).toContain("You have 5 prepaid events left. Upgrade ");
     expect(page).toMatch(/Use 1 of your 5 prepaid events.*Or start the monthly plan, for every event you shoot:.*Start the plan for \$9 a month/);
     expect(locationOf(await visit(`/host/events/${event.id}/use-prepaid`, email, { method: "POST" }))).toBe(`/host/events/${event.id}?checkout=prepaid`);
     expect(await planOf(event.id)).toBe("paid");
@@ -263,6 +264,13 @@ describe("emails about a free event", () => {
 });
 
 describe("the card on a free event's page", () => {
+  it("says to start the plan when somebody tries to extend it", async () => {
+    const email = "free-extend@example.com";
+    const { id } = await addEvent(email);
+    const refused = await visit(`/host/events/${id}/extend`, email, { method: "POST" });
+    expect([refused.status, await refused.text()]).toEqual([403, "A free event can’t be extended. Start the monthly plan first."]);
+  });
+
   it("asks for the plan by name, not for an upgrade of one event", async () => {
     const email = "free-card@example.com";
     const event = await addEvent(email);
@@ -271,6 +279,19 @@ describe("the card on a free event's page", () => {
     await addPhotos(event.id, 230);
     expect(wordsOf(await card())).toContain("To add more, start the plan or delete photos.");
     expect(await card()).not.toContain("Upgrade");
+  });
+});
+
+describe("features a free event doesn't have", () => {
+  it("are marked as part of the monthly plan, on every page that lists them", async () => {
+    const email = "locked@example.com";
+    const event = await addEvent(email, nearItsEnd());
+    const share = await read(`/host/events/${event.id}`, email);
+    expect(share).toMatch(/id="paid-features".*?Slideshow.*?<span class="plan-stamp">Monthly plan<\/span>/s);
+    expect(share).toMatch(/class="extend-soon" data-sheet="upgrade-sheet">Start the plan to keep it longer</);
+    const settings = await read(`/host/events/${event.id}/settings`, email);
+    for (const id of ["paid-host-controls", "keep-longer"]) expect(settings).toMatch(new RegExp(`id="${id}".*?<span class="plan-stamp">Monthly plan</span>`, "s"));
+    for (const page of [share, settings, await read(`/e/${event.token}`, email)]) expect(wordsOf(page)).not.toMatch(/Paid plan|Upgrade/);
   });
 });
 
@@ -299,6 +320,7 @@ describe("a company's event, which the plan doesn't cover", () => {
     expect(await room(event, email)).toEqual({ left: 0, upgrade: null });
     expect(await (await sendPhoto(event, email)).text()).toBe("This event is full. A free event has room for 200 photos. To add more, delete photos you don’t need.");
     expect((await start(event.id, email)).status).toBe(403);
+    expect(await (await visit(`/host/events/${event.id}/extend`, email, { method: "POST" })).text()).toBe("A free event can’t be extended.");
     expect(stripe.calls).toEqual([]);
   });
 

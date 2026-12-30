@@ -54,8 +54,11 @@ const KEEP_LONGER: Setting = {
   edit: { in: "more", group: "event" },
 };
 
+export const ON_PLAN = "Monthly plan";
+
 const KEEP_LONGER_ON_PLAN: Setting = {
   ...KEEP_LONGER,
+  value: ON_PLAN,
   hint: `With the monthly plan it’s kept for ${PAID_KEPT_DAYS} days after its last day, and you can extend it as often as you like.`,
 };
 
@@ -69,6 +72,11 @@ const PAID_CONTROLS: Setting = {
   isPaidOnly: true,
   edit: { in: "more", group: "join" },
 };
+
+function lockedControls(wayUp: WayUp | null): Setting | null {
+  if (wayUp === null) return null;
+  return wayUp === "plan" ? { ...PAID_CONTROLS, value: ON_PLAN } : PAID_CONTROLS;
+}
 
 export function canUpgradeToKeep(event: OwnedEvent, wayUp: WayUp | null): boolean {
   if (wayUp === "plan") return true;
@@ -171,7 +179,7 @@ export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[], wa
     canSetWhoJoins(event) ? joinSetting(event) : null,
     ...parts.map((part) => part.settingAfterJoin?.(event)),
     canSetApproval(event) ? approvalSetting(event) : null,
-    hasPaidFeatures(event.plan) || wayUp === null ? null : PAID_CONTROLS,
+    hasPaidFeatures(event.plan) ? null : lockedControls(wayUp),
     ...parts.map((part) => part.settingBeforeJustMe?.(event)),
     reactionsSetting(event),
     justMeSetting(event),

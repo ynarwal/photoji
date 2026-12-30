@@ -17,7 +17,7 @@ import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/
 import { HOST_EVENT_CSS } from "./styles";
 import { HOST_PAGES, hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
-import { canUpgradeToKeep, eventSettings } from "./settings-list";
+import { canUpgradeToKeep, eventSettings, ON_PLAN } from "./settings-list";
 import { SettingsSheets } from "./settings-sheets";
 import { CoverSheet } from "./cover-sheet";
 
@@ -58,7 +58,7 @@ function CoverSlot({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean
   return <div id="cover-slot">{event.cover_photo_id || hasPhotos ? <CoverButton event={event} /> : null}</div>;
 }
 
-function KeepLongerButton({ event }: { event: OwnedEvent }) {
+function KeepLongerButton({ event, wayUp }: { event: OwnedEvent; wayUp: WayUp | null }) {
   if (canExtend(event)) {
     return (
       <button type="button" class="extend-soon" data-sheet="extend-sheet">
@@ -68,7 +68,7 @@ function KeepLongerButton({ event }: { event: OwnedEvent }) {
   }
   return (
     <button type="button" class="extend-soon" data-sheet="upgrade-sheet">
-      Upgrade to keep it longer
+      {wayUp === "plan" ? "Start the plan to keep it longer" : "Upgrade to keep it longer"}
     </button>
   );
 }
@@ -80,7 +80,7 @@ function EventHeader({ event, counts, wayUp }: { event: OwnedEvent; counts: Even
   const canBeKept = canExtend(event) || canUpgradeToKeep(event, wayUp);
   return (
     <div class="event-header">
-      {isClose && canBeKept ? <KeepLongerButton event={event} /> : null}
+      {isClose && canBeKept ? <KeepLongerButton event={event} wayUp={wayUp} /> : null}
       <span class="guest-count">{guests}</span>
     </div>
   );
@@ -105,7 +105,7 @@ function ShareGroup({ event, wayUp }: { event: OwnedEvent; wayUp: WayUp | null }
     <button type="button" class="secondary action paid-only" data-sheet="upgrade-sheet" id="paid-features">
       {raw(SLIDESHOW_ICON)}
       <span>Slideshow</span>
-      <span class="plan-stamp">Paid plan</span>
+      <span class="plan-stamp">{wayUp === "plan" ? ON_PLAN : "Paid plan"}</span>
     </button>
   );
   const link = `${originFor(event)}/e/${event.share_token}`;

@@ -84,7 +84,9 @@ function growOr(wayUp: WayUp | null): string {
   return wayUp === "plan" ? "start the plan or " : "upgrade or ";
 }
 
-function PlanNote({ event, limit, use: { photos, wayUp } }: { event: OwnedEvent; limit: number; use: PlanUse }) {
+type PlanNoteProps = { event: OwnedEvent; limit: number; photos: number; wayUp: WayUp | null };
+
+function PlanNote({ event, limit, photos, wayUp }: PlanNoteProps) {
   const isFree = canUpgrade(event.plan);
   if (isStudioOver(event)) {
     return (
@@ -135,12 +137,18 @@ function UpgradeButton({ isAgain, currency, wayUp }: { isAgain: boolean; currenc
   );
 }
 
+function wayUpOnCard(event: OwnedEvent, { wayUp, prepaidLeft }: PlanUse): WayUp | null {
+  const canUsePrepaid = prepaidLeft > 0 && !isStudioOver(event);
+  return wayUp === "plan" && canUsePrepaid ? "prepaid" : wayUp;
+}
+
 type PlanCardProps = { event: OwnedEvent; currency: Currency; checkout: CheckoutReturn | null; use: PlanUse };
 
 export function PlanCard({ event, currency, checkout, use }: PlanCardProps) {
   const limit = photoLimit(event.plan);
   if (limit === null) return null;
-  const packsLeft = use.wayUp === null ? null : prepaidLine(use.prepaidLeft);
+  const wayUp = wayUpOnCard(event, use);
+  const packsLeft = wayUp === null ? null : prepaidLine(use.prepaidLeft);
   return (
     <div class="sharecard upgrade-card">
       <h2 class="section-label">{planName(event.plan)} plan</h2>
@@ -149,10 +157,10 @@ export function PlanCard({ event, currency, checkout, use }: PlanCardProps) {
       </p>
       <PhotoTicks photos={use.photos} limit={limit} />
       {checkout ? <CheckoutNote checkout={checkout} /> : null}
-      {checkout && use.photos <= limit ? null : <PlanNote event={event} limit={limit} use={use} />}
+      {checkout && use.photos <= limit ? null : <PlanNote event={event} limit={limit} photos={use.photos} wayUp={wayUp} />}
       <p class="plan-note kept">Photos are kept until {formatEventDate(expiryDate(event))}.</p>
       {packsLeft ? <p class="plan-note prepaid-left">You have {packsLeft}.</p> : null}
-      {use.wayUp === null ? null : <UpgradeButton isAgain={isStudioOver(event)} currency={currency} wayUp={use.wayUp} />}
+      {wayUp === null ? null : <UpgradeButton isAgain={isStudioOver(event)} currency={currency} wayUp={wayUp} />}
       {use.refund === null ? null : <RefundOffer daysLeft={use.refund.daysLeft} />}
     </div>
   );

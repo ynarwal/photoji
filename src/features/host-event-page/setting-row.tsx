@@ -12,7 +12,7 @@ export function SettingRow({ setting }: { setting: Setting }) {
         <span class="title">{title}</span>
         <span class="hint">{hint}</span>
       </span>
-      {isPaidOnly ? <span class="plan-stamp">Paid plan</span> : <span class="value">{value}</span>}
+      {isPaidOnly ? <span class="plan-stamp">{value ?? "Paid plan"}</span> : <span class="value">{value}</span>}
       {raw(CHEVRON_ICON)}
     </button>
   );

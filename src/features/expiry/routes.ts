@@ -9,7 +9,7 @@ import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
 import { companyFor } from "../../core/site";
 import { STUDIO_OVERFULL } from "../../core/studio-room";
-import { isStudioOn } from "../../core/studio-sale";
+import { isStudioOn, onSaleFor, type OnSale } from "../../core/studio-sale";
 import { addSubscriber, deleteEvent, extendLifetime, removeSubscriber } from "./queries";
 import { backToHostPage, CONFIRM_NAME_FIELD, isNameTyped } from "../../core/host-pages";
 
@@ -28,13 +28,18 @@ routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
   return unsubscribeDigest(c.env, c.req.param("token"), c.req.raw);
 });
 
+const FREE_EXTEND: Record<OnSale, string> = {
+  event: "A free event can’t be extended. Upgrade it first.",
+  plan: "A free event can’t be extended. Start the monthly plan first.",
+  nothing: "A free event can’t be extended.",
+};
 const OVER = "Your plan has ended, so this event can’t be extended.";
 
 async function extendEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (isStudioOver(event)) return badRequest(isStudioOn(env) ? `${OVER} Start the plan again first, then you can extend it.` : `${OVER} Buy it on its own first, then you can extend it once.`, 403);
   if (!canExtend(event)) {
     if (event.extended) return badRequest("This event has already been extended once.", 409);
-    return badRequest("A free event can’t be extended. Upgrade it first.", 403);
+    return badRequest(FREE_EXTEND[onSaleFor(event, isStudioOn(env))], 403);
   }
   const isExtended = await extendLifetime(env, event.id);
   if (!isExtended && event.plan === "studio") return badRequest(STUDIO_OVERFULL, 403);
