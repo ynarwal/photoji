@@ -7,7 +7,7 @@ import { STUDIO_GB } from "../core/studio-room";
 import { FREE_EVENTS, FREE_PHOTOS, GRACE_DAYS, PAID_PHOTOS, REFUND_DAYS, REFUND_NOTICE_DAYS } from "../features/plans";
 import { PRIVACY_CONTACT } from "./privacy";
 
-export const TERMS_UPDATED = "29 Dec 2026";
+export const TERMS_UPDATED = "30 Dec 2026";
 
 function StudioTerms() {
   return (

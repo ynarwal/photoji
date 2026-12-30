@@ -1,10 +1,10 @@
 # The monthly plan
 
-The one thing we sell once it is on sale: $9, £7, €8 or A$14 a month for every event a photographer shoots, 100 GB in all. While the plan runs, every personal event they make has every paid feature and room for 5,000 photos. The free events they already had move to the plan. Events paid for on their own, events from before pricing and company events stay as they are.
+The one thing we sell: $9, £7, €8 or A$14 a month for every event a photographer shoots, 100 GB in all. While the plan runs, every personal event they make has every paid feature and room for 5,000 photos. The free events they already had move to the plan. Events paid for on their own, events from before pricing and company events stay as they are.
 
 People read "the plan" or "the monthly plan" everywhere. In code, addresses, tables and the flag it is still called studio.
 
-The plan is built but not on sale. The `FEATURE_FLAG_STUDIO` flag decides that, and off means "no new sales":
+The plan has been on sale since 30 December 2026, in a Stripe sandbox, so real cards don't work yet. The `FEATURE_FLAG_STUDIO` flag decides whether it is on sale, and off means "no new sales":
 
 - **Off:** nobody can start a plan, no page mentions it, and single events and packs are sold as before. `/host/studio` and everything under it answer 404, except for a photographer who has had the plan. They can still see it, manage or cancel it and ask for their refund.
 - **On:** single events and packs stop being sold, and every place that sold one leads to the plan: the upgrade sheet and `/host/events/:id/upgrade`, the event list, the page a photographer with 5 free events sees, the paid-only settings, "Keep photos longer", the card over waiting photos, and the emails about limits, expiry and refunds. After paying, the photographer comes back to the event they started from.
@@ -15,7 +15,7 @@ Stripe's messages about a subscription are handled either way.
 
 ## Turning it on
 
-Try all of this in a Stripe sandbox first.
+This is done in the Stripe sandbox. Do it all again in the live account before taking real payments.
 
 1. Give the restricted Stripe key write access to Checkout Sessions, Subscriptions, Charges and refunds, and the customer portal, and read access to Invoices.
 
