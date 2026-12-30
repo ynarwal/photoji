@@ -24,7 +24,7 @@ This file says what to build. It wins over every other input. Only the owner cha
 - The photographer's name comes first. Galleries carry their brand and a way to book them. Ours stays small.
 - A photographer goes from signing in to a printed QR code in two minutes, with nothing to install.
 - One plan at one low price, shown before sign-up. Photoji should cost a photographer less than the time it saves on a single event.
-- The plan covers its own hosting cost, also for someone who pays for one month and leaves. A new paid service needs a cost against income case first.
+- The plan covers its own hosting cost in normal use. Somebody who fills all 100 GB in their first month and leaves can cost us a dollar or two more than they paid, and we accept that. A new paid service needs a cost against income case first.
 
 ## Who uploads
 
@@ -53,7 +53,7 @@ The plan holds 100 GB, counting only the original photos in its events that have
 
 The photographer can cancel at any time, and the plan runs to the end of the month they paid for. After a failed payment everything works for 14 days, then the plan ends. Once it has ended, its events take no new photos until the plan is started again. Each one is deleted 90 days after its last day, but no sooner than 30 days and no later than 90 days after the plan ended. The days added by extending it are dropped. The photographer is told this before they extend and before they cancel, and is emailed each event's new date.
 
-The first monthly payment is refunded in full within 14 days, once for each photographer, from a button. The plan then ends at once, and each of its events is deleted 30 days after its last day, or 30 days after the refund if that is later, but never later than the date it already had. Later months aren't refunded.
+The first monthly payment is refunded in full within 14 days, once for each photographer, from a button. The plan then ends at once, and each of its events is deleted 30 days after its last day, or 30 days after the refund if that is later, but never later than the date it already had or 90 days after the refund. Later months aren't refunded.
 
 Until the plan is on sale, one event costs $19, £15, €17 or A$29, and packs of events are sold at a discount. Both stop being sold the day the plan starts. Anything already bought keeps working, on the terms it was sold with, including its refund.
 
@@ -87,7 +87,7 @@ In this order:
 1. Keep the photographer's own file names, so that client favourites can list them.
 2. The one plan, as above, in place of single events and packs.
 3. A simpler app. An event's page shows adding photos, sharing them, bookings and favourites. Guest uploads, the slideshow, the reveal time, approval, and passwords and invites wait under "More options". Anything switched on stays in view.
-4. Client favourites. The photographer sends the client their own link. The client taps the photos they want and presses "Done". The photographer gets the list of file names, ready to find in Lightroom.
+4. Client favourites, from the likes we already have. The client opens the same link as every guest and taps the heart on the photos they want. The photographer sees who liked how many, picks the client and copies the file names, ready to find in Lightroom. No second link, and nothing new for the client to learn.
 5. One real photographer on one real event, timed against the five-minute test. Then ten, using it free in exchange for feedback. What they ask for decides what comes next.
 
 Still to check: that finding your photos in a 2,000-photo event takes under 10 seconds on a mid-range phone, which has only been timed on a laptop.
