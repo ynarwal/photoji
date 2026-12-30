@@ -1,7 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hashToken } from "../src/core/host-session";
-import { PEOPLE_LISTED } from "../src/features/favourites/queries";
+import { loadFavourites, loadPeople, PEOPLE_LISTED } from "../src/features/favourites/queries";
 import app from "../src/index";
 import { signedGuestCookie } from "./guest-cookie";
 
@@ -233,5 +233,13 @@ describe("one person's favourites", () => {
       expect(await page(event, SAM, cookie)).toEqual(usual);
       expect(await request(`/host/events/${event.id}/favourites`, cookie)).toEqual(usual);
     }
+  });
+
+  it("stops at a like whose name isn't text, rather than showing it", async () => {
+    const event = await makeEvent();
+    const photo = await addPhoto(event);
+    await env.DB.prepare("INSERT INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES (?, ?, X'01', 1)").bind(photo, SAM).run();
+    await expect(loadPeople(env, event.id)).rejects.toThrow("A like has a column of the wrong type");
+    await expect(loadFavourites(env, event.id, keyOf(SAM))).rejects.toThrow("A like has a column of the wrong type");
   });
 });
