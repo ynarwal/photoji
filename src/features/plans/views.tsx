@@ -57,12 +57,14 @@ const FREE_NOTE = `A free event has room for ${FREE_PHOTOS} photos and is kept f
 const UPGRADE_NOTE = `${FREE_NOTE} Upgrade for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days.`;
 
 const STUDIO_NOTE = "Your monthly plan covers this event, with every feature.";
+const PLAN_OFFER_NOTE = `${FREE_NOTE} Start the plan for up to ${formatCount(PAID_PHOTOS)} photos, every feature and ${PAID_KEPT_DAYS} days, in every event.`;
 const PAID_NOTE = "Every paid feature is included, and there’s nothing more to pay.";
 
-function includedNote(plan: OwnedEvent["plan"], canGrow: boolean): string {
+function includedNote(plan: OwnedEvent["plan"], wayUp: WayUp | null): string {
   if (plan === "studio") return STUDIO_NOTE;
   if (!canUpgrade(plan)) return PAID_NOTE;
-  return canGrow ? UPGRADE_NOTE : FREE_NOTE;
+  if (wayUp === "plan") return PLAN_OFFER_NOTE;
+  return wayUp === null ? FREE_NOTE : UPGRADE_NOTE;
 }
 
 function takesPhotosAgain(wayUp: WayUp | null): string {
@@ -70,8 +72,18 @@ function takesPhotosAgain(wayUp: WayUp | null): string {
   return wayUp === "plan" ? `Start the plan again, and ${room}.` : `Buy this event on its own, once, and ${room}.`;
 }
 
+function roomNote(wayUp: WayUp | null): string {
+  if (wayUp === null) return "To make room, open your event and delete photos you don’t need.";
+  const more = wayUp === "plan" ? "Start the plan" : "Upgrade";
+  return `${more} for room for ${formatCount(PAID_PHOTOS)}, or open your event and delete photos you don’t need.`;
+}
+
+function growOr(wayUp: WayUp | null): string {
+  if (wayUp === null) return "";
+  return wayUp === "plan" ? "start the plan or " : "upgrade or ";
+}
+
 function PlanNote({ event, limit, use: { photos, wayUp } }: { event: OwnedEvent; limit: number; use: PlanUse }) {
-  const canGrow = wayUp !== null;
   const isFree = canUpgrade(event.plan);
   if (isStudioOver(event)) {
     return (
@@ -84,7 +96,7 @@ function PlanNote({ event, limit, use: { photos, wayUp } }: { event: OwnedEvent;
   if (photos > limit) {
     return (
       <p class="plan-note" id="photos-full">
-        This event holds {formatCount(photos)} photos, and a {isFree ? "free" : "paid"} event has room for {formatCount(limit)}. They all stay until the event expires. To add more, {canGrow ? "upgrade or delete" : "delete"} photos.
+        This event holds {formatCount(photos)} photos, and a {isFree ? "free" : "paid"} event has room for {formatCount(limit)}. They all stay until the event expires. To add more, {growOr(wayUp)}delete photos.
       </p>
     );
   }
@@ -94,11 +106,11 @@ function PlanNote({ event, limit, use: { photos, wayUp } }: { event: OwnedEvent;
         <p class="plan-note full" id="photos-full">
           This event is full, so nobody can add more photos.
         </p>
-        <p class="plan-note">{canGrow ? `Upgrade for room for ${formatCount(PAID_PHOTOS)}, or open your event and delete photos you don’t need.` : "To make room, open your event and delete photos you don’t need."}</p>
+        <p class="plan-note">{roomNote(wayUp)}</p>
       </>
     );
   }
-  return <p class="plan-note">{includedNote(event.plan, canGrow)}</p>;
+  return <p class="plan-note">{includedNote(event.plan, wayUp)}</p>;
 }
 
 function PhotoTicks({ photos, limit }: { photos: number; limit: number }) {
@@ -112,11 +124,11 @@ function PhotoTicks({ photos, limit }: { photos: number; limit: number }) {
 }
 
 function UpgradeButton({ isAgain, currency, wayUp }: { isAgain: boolean; currency: Currency; wayUp: WayUp }) {
-  const again = wayUp === "plan" ? "Start the plan again" : "Buy this event";
+  const words = wayUp === "plan" ? { first: "Start the plan", again: "Start the plan again" } : { first: "Upgrade", again: "Buy this event" };
   const cost = { event: eventPrice(currency), plan: studioMonth(currency), prepaid: null }[wayUp];
   return (
     <button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">
-      <span>{isAgain ? again : "Upgrade"}</span>
+      <span>{isAgain ? words.again : words.first}</span>
       {cost === null ? null : <span class="value">{cost}</span>}
     </button>
   );

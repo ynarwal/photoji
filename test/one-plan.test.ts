@@ -55,6 +55,10 @@ describe("a photographer who reaches 200 photos", () => {
     expect([refused.status, await refused.text()]).toEqual([403, "This event is full. A free event has room for 200 photos. Start the monthly plan for room for 5,000 in each event, or delete photos you don’t need."]);
     expect(await room(event, email)).toEqual({ left: 0, upgrade: { price: "$9 a month", left: 4800, isMonthly: true } });
 
+    const card = wordsOf(await read(`/host/events/${event.id}`, email));
+    expect(card).toContain("Start the plan for room for 5,000, or open your event and delete photos you don’t need.");
+    expect(card).toContain("Start the plan $9 a month");
+
     const sheet = await read(`/host/events/${event.id}/upgrade`, email);
     expect(sheet).toContain('data-open-on-load=""');
     expect(wordsOf(sheet)).toContain("Start the plan for $9 a month");
@@ -255,6 +259,18 @@ describe("emails about a free event", () => {
     expect(text).toContain("Start the monthly plan, and every event you shoot holds up to 5,000 photos and is kept for 90 days after its last day.");
     expect(text).toContain(`/host/events/${event.id}/upgrade`);
     expect(text).not.toContain("Upgrade");
+  });
+});
+
+describe("the card on a free event's page", () => {
+  it("asks for the plan by name, not for an upgrade of one event", async () => {
+    const email = "free-card@example.com";
+    const event = await addEvent(email);
+    const card = async () => /<div class="sharecard upgrade-card">.*?<\/button>/s.exec(await read(`/host/events/${event.id}`, email))![0];
+    expect(wordsOf(await card())).toContain("Start the plan for up to 5,000 photos, every feature and 90 days, in every event.");
+    await addPhotos(event.id, 230);
+    expect(wordsOf(await card())).toContain("To add more, start the plan or delete photos.");
+    expect(await card()).not.toContain("Upgrade");
   });
 });
 
