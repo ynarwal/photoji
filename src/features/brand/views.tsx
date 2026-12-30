@@ -5,6 +5,8 @@ import { brandPagePath, hostPagePath } from "../../core/host-pages";
 import type { OwnedEvent } from "../../core/host-session";
 import { raw } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
+import { CROWD } from "../../drawn/crowd";
+import { drawingUrl } from "../../drawn/files";
 import { CHEVRON_ICON, PEN_ICON } from "../../icons";
 import { valuesOf, type BrandField, type BrandRefusal, type BrandValues } from "./form";
 import { MODES, previewStyle, type Mode } from "./preview";
@@ -54,16 +56,16 @@ function Preview({ mode, name, colour, website, logoUrl }: PreviewProps) {
       <div class="screen" style={previewStyle(colour, mode)} role="img" aria-label={`Your gallery, ${MODE_NAMES[mode].toLowerCase()}`}>
         <div class="top">
           <img alt="" src={logoUrl ?? undefined} hidden={logoUrl === null} />
-          <strong>Summer party</strong>
-          <small>Sat 12 Jun · 128 photos</small>
-        </div>
-        <div class="who">
-          <strong class="shown-name">{name || "Your name"}</strong>
-          <small>Your photographer</small>
+          <small class="from">
+            Photos from <strong class="shown-name">{name || "Your name"}</strong>
+          </small>
           <small class="shown-website">{website}</small>
+          <b>Summer party</b>
+          <small>Sat 12 Jun · 128 photos</small>
         </div>
         <div class="find">
           <b>Find your photos</b>
+          <img alt="" src={drawingUrl("crowd")} width={CROWD.width} height={CROWD.height} />
           <em>Take a selfie</em>
         </div>
       </div>

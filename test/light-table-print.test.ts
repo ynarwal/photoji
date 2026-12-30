@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
+import { isLongName } from "../src/features/print-kit/views";
 
 const TOKEN = "c7".repeat(16);
 const SESSION = "light-table-print";
@@ -22,16 +23,25 @@ async function kit(layout: string): Promise<string> {
   return response.text();
 }
 
-it("sets the event's name large and thin on the tent and the sign, and in Albert Sans on the small card", async () => {
+it("sets the event's name in Bricolage on every sheet, smaller and on a third line when it is long, with room for its descenders", async () => {
   const page = await kit("tent");
-  expect(page).toContain(".sheet.tent .face h2 { -webkit-line-clamp: 2; font: 300 4.4cqw/1.04 var(--font-display); letter-spacing: 0; }");
-  expect(page).toContain(".sheet.a4 .face h2 { font: 300 12cqw/1.04 var(--font-display); letter-spacing: 0; }");
-  expect(page).toMatch(/\.face h2 \{[^}]*font: 600 4\.6cqw\/1\.2 var\(--font\);/);
+  expect(page).toMatch(/\n\.face h2 \{[^}]*-webkit-line-clamp: 2; overflow: hidden;[^}]*font: 700 7cqw\/1\.04 var\(--font-head\);[^}]*margin: 0 -0\.5em -0\.14em; padding: 0 0\.5em 0\.14em;/);
+  expect(page).toContain(".face h2.long { font-size: 5cqw; -webkit-line-clamp: 3; }");
+  expect(page).toContain(".sheet.tent .face h2 { font-size: 4cqw; }\n.sheet.tent .face h2.long { font-size: 2.8cqw; }");
+  expect(page).toContain(".sheet.a4 .face h2 { font-size: 10.4cqw; line-height: 1; }\n.sheet.a4 .face h2.long { font-size: 6.2cqw; }");
 });
 
-it("puts the date above the name and the link's host part in the small print grey", async () => {
+it("counts a name as long when it has many letters, or one word too long for a line of the sign", () => {
+  expect(isLongName("Harbour half marathon")).toBe(false);
+  expect(isLongName("x".repeat(16) + " " + "y".repeat(15))).toBe(false);
+  expect(isLongName("x".repeat(16) + " " + "y".repeat(16))).toBe(true);
+  expect(isLongName("Ada Featherstonehaugh")).toBe(true);
+});
+
+it("puts the date under the name and the link's host part in the small print grey", async () => {
   const page = await kit("a6");
-  expect(page).toContain(".face .when { order: -1; font-size: 3.2cqw; color: #666666; }");
+  expect(page).toContain(".face .when { font-size: 3.2cqw; color: #666666; }");
+  expect(page.indexOf("</h2>")).toBeLessThan(page.indexOf('<p class="when">'));
   expect(page).toContain(".face .url .origin { color: #666666; }");
   expect(page).toContain(`<span class="origin">localhost:8787</span>/e/${TOKEN.slice(0, 6)}…`);
 });

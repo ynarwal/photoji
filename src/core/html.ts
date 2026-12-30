@@ -1,6 +1,6 @@
 import { qrMarkup } from "./qr";
 import { raw as honoRaw } from "hono/html";
-import { ALBERT_FONT_PATH, ALUMNI_FONT_PATH, BRICOLAGE_FONT_PATH } from "../fonts";
+import { ALBERT_FONT_PATH, BRICOLAGE_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
 import { hostOnlyPage, messagePage, notFoundPage, type CompanyLook } from "../pages/not-found";
 
@@ -59,7 +59,6 @@ export function installHead(manifestHref: string, barColour: string | ModeColour
 
 export const ALBERT_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALBERT_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 export const BRICOLAGE_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(BRICOLAGE_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
-export const ALUMNI_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALUMNI_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 
 // A company's page in a link preview: its app's name, and its own image's path on its address, or null for no image.
 export type CompanyPreview = { appName: string; origin: string; image: string | null };

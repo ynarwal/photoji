@@ -85,8 +85,8 @@ describe("a paid company event's print kit", () => {
     for (const layout of ["a6", "tent", "a4"]) {
       const { html, sheet } = await kit(PAID, layout);
       expect(html).toContain("background: #fbf7ee; color: #14213d; font-family: var(--font);");
-      expect(html).toContain("letter-spacing: -0.02em; color: #14213d;");
-      expect(html).toContain(".face .when { order: -1; font-size: 3.2cqw; color: #4a4a4a; }");
+      expect(html).toContain("letter-spacing: -0.036em; color: #14213d;");
+      expect(html).toContain(".face .when { font-size: 3.2cqw; color: #4a4a4a; }");
       expect(html).toContain("height: 1.2cqw; background: #0b3d91; }");
       expect(html).toContain("border-top: 4cqw solid #0b3d91; color: #14213d;");
       expect(sheet).toContain(`<img class="logo" src="/e/${PAID}/theme/acme-logo.png" alt="Acme Photos">`);
@@ -104,6 +104,7 @@ describe("a paid company event's print kit", () => {
       expect(sheet).toContain('<span class="logo app-name">Plain Pictures</span>');
       expect(sheet).not.toContain("<img");
       expect(html).not.toContain(`/logo/${HOST_LOGO}`);
+      expect(html).toContain(".sheet.tent .face .title:has(.app-name) { flex-direction: column; align-items: stretch; gap: 0.6cqw; }\n.sheet.tent .logo.app-name { font-size: 2.4cqw; }");
     }
   });
 

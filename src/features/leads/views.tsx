@@ -21,7 +21,7 @@ body.event > #book ~ #top h1 { font: 600 16px/1.25 var(--font); letter-spacing: 
 #book .from { display: grid; justify-items: start; min-width: 0; color: var(--muted); font: 400 13px/18px var(--font); }
 #book .from p { margin: 0; overflow-wrap: anywhere; }
 #book strong { color: var(--fg); font: 700 20px/1.15 var(--font-head); letter-spacing: -0.02em; }
-#book .from img { width: auto; height: auto; max-width: min(200px, 100%); max-height: 40px; margin-bottom: var(--space-xs); border-radius: 4px; }
+#book .from img { width: auto; height: auto; max-width: min(200px, 100%); max-height: 40px; margin-bottom: var(--space-xs); border-radius: var(--radius-mark); }
 #book img + p strong { font: 600 13px/18px var(--font); letter-spacing: 0; }
 #book .website { max-width: 100%; margin-block: -13px; color: var(--fg); overflow-wrap: anywhere; text-underline-offset: 3px; }
 #book-open { flex: none; min-height: 44px; margin: 0; padding: 0 20px; border-color: transparent; background: var(--surface-2); box-shadow: none; font: 600 15px/1 var(--font); }

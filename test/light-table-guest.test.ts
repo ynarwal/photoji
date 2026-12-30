@@ -4,13 +4,14 @@ import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 import { FACES_CSS } from "../src/features/faces/views";
 import { SHARED_CSS } from "../src/pages/styles";
 
-it("sinks the host's tabs in a round track with a live dot on the raised key, and leaves the guest's tabs plain", () => {
+it("leaves the tabs plain for hosts and guests, with the host's chosen one in a 36px ink pill inside its 44px tap area", () => {
   expect(SHARED_CSS).toContain(
-    "body.event #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; }\nbody.host .tabs { padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }",
+    "body.event #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; }",
   );
   expect(SHARED_CSS).toContain(
-    '\nbody.host .tabs a[aria-current]::before { content: ""; display: inline-block; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--live);',
+    '\nbody.host .tabs a[aria-current]::before { content: ""; position: absolute; z-index: -1; inset: 4px 0; border-radius: inherit; }',
   );
+  expect(SHARED_CSS).not.toMatch(/^body\.host \.tabs \{/m);
 });
 
 it("shows the days left as a small ink tag with a 44px tap target", () => {
@@ -87,7 +88,7 @@ it("opens comments on the sheet glide, fades them for reduced motion and tucks P
 });
 
 it("asks before deleting with a Title and a tinted danger button", () => {
-  expect(SHARED_CSS).toContain("#delete-title { margin: 0 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }");
+  expect(SHARED_CSS).toContain("dialog.sheet h2, #delete-title, body.host :is(main .section-label, .card h2) { margin: 0 0 var(--space-sm); color: inherit; font: 700 24px/1.1 var(--font-head); letter-spacing: -0.03em; }");
   expect(SHARED_CSS).toContain("#delete-sheet .danger { background: color-mix(in srgb, var(--void-red) 12%, transparent); color: var(--void-red); border-color: transparent; }");
 });
 

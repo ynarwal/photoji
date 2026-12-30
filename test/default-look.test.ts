@@ -153,7 +153,7 @@ describe("an event with a colour and logo from before", () => {
     await emailHostNearPhotoLimit(env, id, "guests_25");
     expect(sent).toHaveBeenCalledTimes(1);
     const mail: { html: string } = JSON.parse(String(sent.mock.calls[0]?.[1]?.body));
-    expect(mail.html).toContain('border:1px solid #e4e4e4;border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;');
+    expect(mail.html).toContain('border:1px solid #e4e4e4;border-radius:28px;"><tr><td style="padding:24px 24px 0 24px;');
     expect(mail.html).toContain(">Garden party</td>");
     expect(mail.html).not.toContain(COBALT);
     expectNeither(mail.html, "limit email");

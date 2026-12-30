@@ -7,8 +7,10 @@ it("divides the rows inside host sheets with hairlines", () => {
   expect(INVITES_CSS).toContain("border-top: 1px solid var(--hairline); }");
 });
 
-it("heads the settings groups in 15px ink and the cards in Label type", () => {
-  expect(HOST_EVENT_CSS).toContain(".settings-group:not(#checklist) > .section-label { margin: 0 0 12px; color: var(--fg); font: 600 15px/1.3 var(--font); }");
+it("heads the settings groups, the cards and the sheets in 24px Bricolage, and leaves small labels to a guest's sheets", () => {
+  expect(SHARED_CSS).toContain("dialog.sheet h2, #delete-title, body.host :is(main .section-label, .card h2) { margin: 0 0 var(--space-sm); color: inherit; font: 700 24px/1.1 var(--font-head); letter-spacing: -0.03em; }");
+  expect(SHARED_CSS).toContain("body.host :is(main .section-label, .card h2) { margin-bottom: var(--space-md); }\nbody.host h2 { text-wrap: balance; }");
+  expect(HOST_EVENT_CSS).not.toContain(".section-label {");
   expect(SHARED_CSS).toContain(".section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font);");
 });
 

@@ -2,6 +2,7 @@ import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
+import { PAPER } from "../src/pages/tokens";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e5".repeat(16);
@@ -132,7 +133,7 @@ describe("print kit tabs", () => {
   it("use the same tab rules as the event page, with no cobalt pill of their own", async () => {
     const { text } = await cards("tent");
     expect(text).toContain(
-      "body.host .tabs a[aria-current] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }",
+      'body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current]::before { background: var(--fg); color: var(--bg); }\nbody.host .tabs a[aria-current] { position: relative; isolation: isolate; color: var(--bg); }',
     );
     expect(text).toContain("body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
     expect(text).not.toContain("body.host .tabs a[aria-current] { background: var(--wrapper-cobalt)");
@@ -140,14 +141,15 @@ describe("print kit tabs", () => {
 });
 
 describe("print kit in Studio", () => {
-  it("sets the name in near-black Albert Sans with the band colour only as stripes", async () => {
+  it("sets the name in near-black Bricolage with the band colour only as stripes", async () => {
     const { text } = await cards("a6");
     expect(text).toContain(
-      ".face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: #1b1b1b;",
+      ".face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 700 7cqw/1.04 var(--font-head); letter-spacing: -0.036em; color: #1b1b1b;",
     );
     expect(text).not.toContain(".sheet.a6 .face h2, .sheet.tent .face h2 { color:");
     expect(text).toContain(".face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }");
-    expect(text).toContain(".sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }");
+    expect(PAPER).toEqual({ ground: "#fff", ink: "#1b1b1b", quiet: "#666666", rule: "#e4e5e8" });
+    expect(text).toContain(`.sheet.tent .face + .face { border-top: 1px dashed ${PAPER.rule}; }`);
   });
 
   it("writes the welcome sign's band in sentence-case Albert Sans", async () => {

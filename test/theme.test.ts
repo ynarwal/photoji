@@ -268,7 +268,8 @@ describe("themeCss", () => {
     const css = themeCss({ ...theme, headingFont: "font-ab12cd34.woff2", bodyFont: "font-ef56ab78.woff2" }, SITE);
     expect(css).toContain('@font-face { font-family: "Company Heading"; src: url("/site-fonts/7/font-ab12cd34.woff2") format("woff2");');
     expect(css).toContain('@font-face { font-family: "Company Body"; src: url("/site-fonts/7/font-ef56ab78.woff2") format("woff2");');
-    expect(css).toContain('html:root { --font-display: "Company Heading",');
+    expect(css).toContain('html:root { --font-head: "Company Heading",');
+    expect(css).toContain("html body.event #top h1 { font-family: var(--font-head); }");
     expect(css).toContain('html:root { --font: "Company Body",');
     expect(themeCss(theme, SITE)).not.toContain("@font-face");
   });

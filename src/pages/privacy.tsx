@@ -95,7 +95,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false, 
           them under its own privacy policy. Guests never pay, so nothing about them goes to Stripe.
         </p>
 
-        <h2 id="booking">Booking the photographer</h2>
+        <h2 id="booking">Booking requests</h2>
         <p>
           A photographer can put a Book button on their gallery. If you use it, we store your name, your email address or phone number, and your message, and we email them to the photographer. On a
           company’s event, the company’s current members can read them too. Other guests never see them. The photographer can delete your request at any time, and we delete our copy with the event. An

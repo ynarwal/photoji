@@ -10,7 +10,7 @@ const MORNING_AFTER = Date.parse(EVENT_DATE) + 1.5 * DAY;
 const RECAP_TIME = Date.parse(EVENT_DATE) + 4 * DAY;
 const PLUM = "#6d2f7a";
 const COBALT = "#1f4fd8";
-const CARD_STARTS_WITH_HEADING = 'border:1px solid #e4e4e4;border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;';
+const CARD_STARTS_WITH_HEADING = 'border:1px solid #e4e4e4;border-radius:28px;"><tr><td style="padding:24px 24px 0 24px;';
 const NAME = "Ann & Bo's day";
 const TOKEN = "em".repeat(16);
 
@@ -26,7 +26,7 @@ const mockEmail = () => vi.spyOn(globalThis, "fetch").mockResolvedValue(new Resp
 const mailAt = (spy: ReturnType<typeof mockEmail>, i = 0) => JSON.parse(String((spy.mock.calls[i]![1] as RequestInit).body)) as Mail;
 const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replaceAll("&amp;", "&"));
 const buttonLink = (html: string) => /<a href="([^"]+)" style="[^"]*background:#1b1b1b;/.exec(html)?.[1]!.replaceAll("&amp;", "&");
-const buttons = (html: string) => html.match(/border-radius:3px;background:#1b1b1b;/g) ?? [];
+const buttons = (html: string) => html.match(/border-radius:999px;background:#1b1b1b;/g) ?? [];
 
 async function makeEvent(opts: { createdAt?: number; expiresAt?: number; wrapper?: string } = {}) {
   const row = await env.DB.prepare(
@@ -74,7 +74,7 @@ describe("emails in our own look", () => {
     });
     const mail = mailAt(spy);
     const link = /https:\/\/\S+/.exec(mail.text)![0];
-    expectOurLayout(mail, { name: `>Photoji</span></td>`, main: link });
+    expectOurLayout(mail, { name: `>Photoji</td>`, main: link });
   });
 
   it("the invite starts with the event's name, with no line above it in the colour the event was once given", async () => {

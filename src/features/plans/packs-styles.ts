@@ -3,7 +3,6 @@ import { PACK_PICKER_CSS } from "./pack-picker-styles";
 export const PACKS_CSS = `
 .packs { max-width: 40rem; }
 .packs section.card { padding: 20px; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); margin: 0 0 var(--space-md); }
-.packs h2 { margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); text-wrap: balance; }
 .packs p { margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.5 var(--font); text-wrap: pretty; overflow-wrap: anywhere; }
 .packs #pack-left { margin: 0; color: var(--faint); font: 400 14px/1.4 var(--font); }
 .packs #pack-left b { color: var(--fg); font: 500 30px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
