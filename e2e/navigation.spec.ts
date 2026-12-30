@@ -25,6 +25,13 @@ test("the host moves between the list, event settings and the event", async ({ b
   const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
+  for (const [row, heading] of [["Slideshow", "More options"], ["Stats", "Stats"]] as const) {
+    await page.getByRole("button", { name: "Edit event" }).click();
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("link", { name: row }).click();
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await page.goto(new URL(link).pathname);
+  }
   await page.getByRole("button", { name: "Edit event" }).click();
   await page.getByRole("button", { name: "More options" }).click();
   await page.getByRole("link", { name: "Share and print" }).click();
