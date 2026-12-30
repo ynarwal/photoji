@@ -158,7 +158,7 @@ Every page works from 320px wide without scrolling sideways, and at twice the te
 - **Tag:** black on yellow, on a photographer's pages only.
 - **Header:** the wordmark, How it works, Pricing, and "Sign in" or "Your events". How it works goes away on phones.
 - **Footer:** on black, with every other link.
-- **Plan:** two columns, or three while the Studio plan is on sale, each under a 3px ink rule: the price in Bricolage, one or two sentences and a button. The paid event's button is yellow and the others are ink, which is the only thing that sets them apart. Prices always come from `src/features/plans/prices.ts`.
+- **Plan:** two columns, each under a 3px ink rule: the price in Bricolage, one or two sentences and a button. The paid choice's button (one event, or the monthly plan once it is on sale) is yellow and the others are ink, which is the only thing that sets them apart. Prices always come from `src/features/plans/prices.ts`.
 - **Phone:** a black rounded frame around a drawn screen. What it shows must exist in the app, in the app's words.
 - **Focus:** a ring in the ground's ink, at least 2px wide, on every control.
 - **Tap targets** are at least 44 by 44px. Inputs are at least 16px, so iPhones don't zoom in.
