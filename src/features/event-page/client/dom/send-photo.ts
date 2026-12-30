@@ -2,6 +2,7 @@ import { createDirectRest } from "../_direct-rest";
 import { withinTime } from "../_within-time";
 import { responseOutcome } from "../_send-photo";
 import { createTurns } from "../_turns";
+import type { Prepared } from "../_prepare";
 import { WORKER_MAX_AT_ONCE, type Route } from "../_upload-speed";
 import { tellGivenUp } from "./given-up";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
@@ -67,20 +68,20 @@ async function sha256Hex(blob: Blob): Promise<string> {
 }
 
 // Asks the server whether the event already has this file; any failure, or no answer in time, just means "send it".
-export async function findKnown(token: string, original: Blob, album: string): Promise<Saved | null> {
+export async function findKnown(token: string, { original, originalName }: Prepared, album: string): Promise<Saved | null> {
   try {
     const hash = await sha256Hex(original);
-    return await withinTime(askForKnown(token, hash, album), KNOWN_TIMEOUT_MS, "no answer");
+    return await withinTime(askForKnown(token, { hash, album, originalName }), KNOWN_TIMEOUT_MS, "no answer");
   } catch {
     return null;
   }
 }
 
-async function askForKnown(token: string, hash: string, album: string): Promise<Saved | null> {
+async function askForKnown(token: string, question: { hash: string; album: string; originalName: string }): Promise<Saved | null> {
   const res = await fetch("/e/" + token + "/photos/known", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ hash, album }),
+    body: JSON.stringify(question),
   });
   if (!res.ok) return null;
   const found = (await res.json()) as Saved & { known: boolean };

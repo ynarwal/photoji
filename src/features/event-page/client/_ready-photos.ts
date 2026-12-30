@@ -22,7 +22,7 @@ export function preparedAtOnce({ cores, hasMouse }: { cores: number; hasMouse: b
 type Options<Item> = {
   unsent: Item[];
   makeCopies(item: Item): Promise<Prepared>;
-  findKnown(item: Item, original: Blob): Promise<Saved | null>;
+  findKnown(item: Item, prepared: Prepared): Promise<Saved | null>;
   onPrepared(item: Item): void;
   onUnreadable(item: Item): void;
   isOnline(): boolean;
@@ -77,13 +77,13 @@ export function createReadyPhotos<Item extends Queued>({ unsent, makeCopies, fin
     if (!isOnline()) return;
     const next = unsent.filter((i) => isQueued(i) && i.prepared).slice(0, mostWaiting);
     for (const item of next) {
-      if (item.prepared && item.knownCheck === "not asked") void askIfKnown(item, item.prepared.original);
+      if (item.prepared && item.knownCheck === "not asked") void askIfKnown(item, item.prepared);
     }
   }
 
-  async function askIfKnown(item: Item, original: Blob): Promise<void> {
+  async function askIfKnown(item: Item, prepared: Prepared): Promise<void> {
     item.knownCheck = "asking";
-    item.known = await findKnown(item, original);
+    item.known = await findKnown(item, prepared);
     item.knownCheck = isOnline() ? "answered" : "not asked";
     onChange();
   }

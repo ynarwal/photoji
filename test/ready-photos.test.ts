@@ -17,6 +17,7 @@ function setUp(names: string[], options: { atOnce?: number } = {}) {
   const unsent: Item[] = names.map((name) => ({ name, state: "waiting", ...NOT_READY }));
   const preparing: string[] = [];
   const asked: string[] = [];
+  const askedAs: string[] = [];
   const unreadable: string[] = [];
   const copies = new Map<string, { resolve(): void; reject(): void }>();
   const answers = new Map<string, (known: Answer) => void>();
@@ -27,8 +28,9 @@ function setUp(names: string[], options: { atOnce?: number } = {}) {
       preparing.push(name);
       return new Promise((resolve, reject) => copies.set(name, { resolve: () => resolve(copiesOf(name)), reject: () => reject(new Error("broken")) }));
     },
-    findKnown: ({ name }) => {
+    findKnown: ({ name }, { originalName }) => {
       asked.push(name);
+      askedAs.push(originalName);
       return new Promise((resolve) => answers.set(name, resolve));
     },
     onPrepared: () => {},
@@ -45,7 +47,7 @@ function setUp(names: string[], options: { atOnce?: number } = {}) {
     answers.get(name)!(known);
     await settle();
   };
-  return { unsent, preparing, asked, unreadable, copies, phone, getNextReady, prepared, answer };
+  return { unsent, preparing, asked, askedAs, unreadable, copies, phone, getNextReady, prepared, answer };
 }
 
 it("has a photo ready only once the server says whether the event has it", async () => {
@@ -65,6 +67,13 @@ it("keeps the photo the event already has", async () => {
   await queue.prepared("a");
   await queue.answer("a", SAVED);
   expect(queue.unsent[0]!.known).toEqual(SAVED);
+});
+
+it("asks with the name the photo is sent under", async () => {
+  const { askedAs, getNextReady, prepared } = setUp(["a.jpg"]);
+  getNextReady();
+  await prepared("a.jpg");
+  expect(askedAs).toEqual(["a.jpg"]);
 });
 
 it("asks again when a photo is tried again", async () => {

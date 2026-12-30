@@ -48,7 +48,9 @@ test("a photo's three files go to their links and not through the Worker", async
   const { sent, throughWorker } = await openWithDirectUploads(page, "Direct", 200);
   const finished = page.waitForRequest(`**/photos/direct/${PHOTO_ID}`);
   await page.route(`**/photos/direct/${PHOTO_ID}`, (route) => route.fulfill({ status: 201, json: { id: PHOTO_ID, pending: false, saveName: "a.png" } }));
+  const started = page.waitForRequest("**/photos/direct");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  expect((await started).postData()).toMatch(/name="original_name"\r\n\r\na\.png\r\n/);
   await finished;
   expect(sent.sort()).toEqual(["PUT display image/jpeg *", "PUT original image/png *", "PUT thumb image/jpeg *"]);
   expect(throughWorker()).toBe(0);
