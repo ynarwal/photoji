@@ -3,6 +3,7 @@ import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
 import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
 import { originFor } from "../../core/site";
+import { isStudioOn, onSaleFor } from "../../core/studio-sale";
 import { calendarDaysLeft, expiryDate } from "./views";
 import { warningWords } from "./warning";
 import {
@@ -72,11 +73,12 @@ async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise
   const days = calendarDaysLeft(event.expires_at, now);
   const zip = await downloadLink(env, event);
   const cover = await findEmailCover(env, event.id, now);
+  const onSale = onSaleFor(event, isStudioOn(env));
   const expiryDay = formatEventDate(expiryDate(event), now);
   const expires = `Your event "${event.name}" expires in ${days} ${days === 1 ? "day" : "days"}, on ${expiryDay}. After that the event and all its photos are deleted for good.`;
   return sendHostEmail(env, "expiry-warning", event.id, {
     subject: `Deleted on ${expiryDay}: ${event.name}`,
-    ...emailBody({ eventName: event.name, company: emailCompany(event), cover, ...warningWords(event, expires, expiryDay, zip, now) }),
+    ...emailBody({ eventName: event.name, company: emailCompany(event), cover, ...warningWords(event, { expires, expiryDay, zip, now, onSale }) }),
   });
 }
 

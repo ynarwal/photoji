@@ -3,7 +3,7 @@ export type Currency = "usd" | "gbp" | "eur" | "aud";
 export type Prices = Record<Currency, number>;
 
 export const EVENT_PRICES: Prices = { usd: 1900, gbp: 1500, eur: 1700, aud: 2900 };
-export const STUDIO_PRICES: Prices = { usd: 1900, gbp: 1500, eur: 1700, aud: 2900 };
+export const STUDIO_PRICES: Prices = { usd: 900, gbp: 700, eur: 800, aud: 1400 };
 export const REFUND_DAYS = 14;
 export const REFUND_NOTICE_DAYS = 7;
 
@@ -39,4 +39,8 @@ export function eventPrice(currency: Currency): string {
 
 export function studioPrice(currency: Currency): string {
   return price(STUDIO_PRICES[currency], currency);
+}
+
+export function studioMonth(currency: Currency): string {
+  return `${studioPrice(currency)} a month`;
 }

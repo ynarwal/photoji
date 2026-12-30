@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, KEPT_AFTER_PLAN, PAID_KEPT_DAYS } from "../src/core/kept-days";
 import { STUDIO_GB } from "../src/core/studio-room";
 import { PACK_COUNTS, PACK_DISCOUNTS, packCost } from "../src/features/plans/packs";
-import { FREE_PHOTOS, PAID_PHOTOS } from "../src/features/plans/plan";
-import { CURRENCIES, currencyFor, EVENT_PRICES, eventPrice, parseCurrency, price, REFUND_DAYS, REFUND_NOTICE_DAYS, studioPrice } from "../src/features/plans/prices";
+import { FREE_EVENTS, FREE_PHOTOS, PAID_PHOTOS } from "../src/features/plans/plan";
+import { CURRENCIES, currencyFor, EVENT_PRICES, eventPrice, parseCurrency, price, REFUND_DAYS, REFUND_NOTICE_DAYS, STUDIO_PRICES, studioMonth, studioPrice } from "../src/features/plans/prices";
 import { GRACE_DAYS } from "../src/features/plans/studio/state";
 
 const PRODUCT = Object.values(import.meta.glob<string>("../PRODUCT.md", { query: "?raw", import: "default", eager: true }))[0]!;
@@ -31,6 +31,8 @@ describe("prices", () => {
   it("is one price in each currency", () => {
     expect(EVENT_PRICES).toEqual({ usd: 1900, gbp: 1500, eur: 1700, aud: 2900 });
     expect(CURRENCIES.map(eventPrice)).toEqual(["$19", "£15", "€17", "A$29"]);
+    expect(STUDIO_PRICES).toEqual({ usd: 900, gbp: 700, eur: 800, aud: 1400 });
+    expect(CURRENCIES.map(studioMonth)).toEqual(["$9 a month", "£7 a month", "€8 a month", "A$14 a month"]);
   });
 
   it("writes cents only when there are some", () => {
@@ -39,27 +41,32 @@ describe("prices", () => {
 });
 
 describe("PRODUCT.md", () => {
-  it("has the prices, limits and days the code has", () => {
-    const [usd, gbp, eur, aud] = CURRENCIES.map(eventPrice);
-    expect(PRODUCT).toContain(`- Free: up to ${FREE_PHOTOS} photos, kept for ${FREE_KEPT_DAYS} days.`);
-    expect(PRODUCT).toContain(`- Paid: ${usd}, ${gbp}, ${eur} or ${aud} for each event, up to ${PAID_PHOTOS.toLocaleString("en")} photos, kept for ${PAID_KEPT_DAYS} days.`);
-    expect(PRODUCT).toContain(`A paid event is refunded in full within ${REFUND_DAYS} days`);
+  const photos = PAID_PHOTOS.toLocaleString("en");
+
+  it("has the free event's limits and days the code has", () => {
+    expect(PRODUCT).toContain(`- Free: up to ${FREE_PHOTOS} photos, kept for ${FREE_KEPT_DAYS} days. A photographer can have ${FREE_EVENTS} free events at a time.`);
   });
 
-  it("has the Studio plan's price, storage and days", () => {
+  it("has the plan's price, storage and days", () => {
     const [usd, gbp, eur, aud] = CURRENCIES.map(studioPrice);
-    expect(PRODUCT).toContain(`the Studio plan instead: ${usd}, ${gbp}, ${eur} or ${aud} a month, with no yearly price.`);
-    expect(PRODUCT).toContain(`room for ${PAID_PHOTOS.toLocaleString("en")} photos and ${PAID_KEPT_DAYS} days`);
+    expect(PRODUCT).toContain(`- The plan: ${usd}, ${gbp}, ${eur} or ${aud} a month for every event they shoot, up to ${photos} photos in each, kept for ${PAID_KEPT_DAYS} days. It holds ${STUDIO_GB} GB, and there is no yearly price.`);
     expect(PRODUCT).toContain(`The plan holds ${STUDIO_GB} GB, counting only the original photos`);
     expect(PRODUCT).toContain(`After a failed payment everything works for ${GRACE_DAYS} days`);
     expect(PRODUCT).toContain(`The first monthly payment is refunded in full within ${REFUND_DAYS} days, once for each photographer`);
-    expect(PRODUCT).toContain(`It leaves at least ${REFUND_NOTICE_DAYS} days to download the photos, unless the event had less than that left while paid.`);
+    expect(PRODUCT).toContain(`they can keep an event ${EXTENSION_DAYS} days longer as often as they like`);
   });
 
-  it("has the pack's counts and discounts", () => {
-    const [first, second, third, fourth] = PACK_DISCOUNTS;
-    expect(PRODUCT).toContain(`can buy a pack: ${PACK_COUNTS.slice(0, -1).join(", ")} or ${PACK_COUNTS.at(-1)} paid events, paid once.`);
-    expect(PRODUCT).toContain(`${first.percent}% off from ${first.from} events, ${second.percent}% off from ${second.from}, ${third.percent}% off from ${third.from} and ${fourth.percent}% off from ${fourth.from}`);
+  it("has the days an event is kept after the plan ended, as we word them everywhere", () => {
+    expect(PRODUCT).toContain(`Each one is deleted ${KEPT_AFTER_PLAN.replace("the plan ends", "the plan ended")}.`);
+    expect(PRODUCT).toContain(`never later than the date it already had or ${PAID_KEPT_DAYS} days after the refund.`);
+  });
+
+  it("has the price of one event until the plan is on sale", () => {
+    const [usd, gbp, eur, aud] = CURRENCIES.map(eventPrice);
+    expect(PRODUCT).toContain(`Until the plan is on sale, one event costs ${usd}, ${gbp}, ${eur} or ${aud}, and packs of events are sold at a discount.`);
+    expect(PACK_DISCOUNTS.map(({ from, percent }) => [from, percent])).toEqual([[3, 30], [5, 43], [10, 45], [20, 50]]);
+    expect(REFUND_NOTICE_DAYS).toBe(7);
+    expect(PACK_COUNTS).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50]);
   });
 });
 

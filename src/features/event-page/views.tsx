@@ -124,7 +124,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <main>
         {p.strips}
         <Toolbar p={p} hasPhotos={hasPhotos} />
-        {p.isClosed ? <p id="closed">{studioOverMessage(isHost)}</p> : null}
+        {p.isClosed ? <p id="closed">{studioOverMessage(isHost, p.isStudioSold)}</p> : null}
         {p.beforeStart === null ? null : (
           <p id="try-out" hidden={!canAdd}>
             <strong>{p.beforeStart.words}</strong> Until the day before, it takes up to {TRY_OUT_PHOTOS} photos, to try it out.

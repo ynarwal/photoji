@@ -1,4 +1,6 @@
 import { isStudioOver, type Plan, type StudioColumns } from "../../core/event";
+import type { WayUp } from "../../core/feature";
+import type { OnSale } from "../../core/studio-sale";
 
 export const FREE_PHOTOS = 200;
 export const PAID_PHOTOS = 5_000;
@@ -41,16 +43,22 @@ export function canUpgrade(plan: Plan): boolean {
   return PLANS[plan] === "free";
 }
 
-// An event whose Studio plan has ended can be bought on its own.
+// A free event, or one whose monthly plan has ended, can hold more once it is paid for.
 export function canBuy(event: StudioColumns): boolean {
   return canUpgrade(event.plan) || isStudioOver(event);
+}
+
+export function wayUp(event: StudioColumns, onSale: OnSale, prepaidLeft: number): WayUp | null {
+  if (!canBuy(event)) return null;
+  if (onSale !== "nothing") return onSale;
+  return prepaidLeft > 0 ? "prepaid" : null;
 }
 
 // Null for events made before pricing, which have no plan.
 export function planName(plan: Plan): string | null {
   const kind = PLANS[plan];
   if (kind === "no plan") return null;
-  if (kind === "studio") return "Studio";
+  if (kind === "studio") return "Monthly";
   return kind === "free" ? "Free" : "Paid";
 }
 
@@ -58,7 +66,7 @@ export function prepaidLine(left: number): string | null {
   return left > 0 ? `${left} prepaid ${left === 1 ? "event" : "events"} left` : null;
 }
 
-export type CheckoutReturn = "confirming" | "upgraded" | "prepaid" | "refunded";
+export type CheckoutReturn = "confirming" | "upgraded" | "plan-started" | "prepaid" | "refunded";
 
 // What to tell a host coming back from Checkout. Stripe usually confirms before sending them back.
 // A delayed payment, such as a bank debit, can take days.
@@ -67,7 +75,9 @@ export function checkoutReturn(plan: Plan, params: URLSearchParams, isStudioRunn
   if (params.has("refunded") && !isPaid) return "refunded";
   const returned = params.get("checkout");
   if (returned === "prepaid" && isPaid) return "prepaid";
-  if (returned !== "done" || isStudioRunning) return null;
+  if (returned === "plan" && isStudioRunning) return "plan-started";
+  const isBack = returned === "done" || returned === "plan";
+  if (!isBack || isStudioRunning) return null;
   return isPaid ? "upgraded" : "confirming";
 }
 

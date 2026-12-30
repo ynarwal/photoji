@@ -14,6 +14,7 @@ import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDates, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
+import { isStudioOn } from "../../core/studio-sale";
 import { themeBarColours } from "../../core/theme-css";
 import { directStorage } from "../photo-files";
 import { NameForm } from "./sheets";
@@ -143,6 +144,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     reactions: reactionsOf(event),
     viewOnly: welcome?.just_me === 1 && !isHost,
     isClosed,
+    isStudioSold: isStudioOn(env),
     beforeStart: isHost || isClosed || welcome?.just_me === 1 || stage === "started" ? null : { stage, words: startWords(event) },
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     offersNewEvent: !isHost && !isPreview && event.site_id === null && !isPaidFor(event.plan),

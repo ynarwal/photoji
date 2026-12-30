@@ -224,7 +224,7 @@ describe("what we promise", () => {
     }
   });
 
-  it.each([["packs are sold", null, "Buy more events"], ["the Studio plan is on sale", "on", "The Studio plan costs $19 a month"]])("describes a look of your own only in one section of the organisers page, which offers no company look and ties none to packs, while %s", async (_, flag, sale) => {
+  it.each([["packs are sold", null, "Buy more events"], ["the plan is on sale", "on", "The plan costs $9 a month"]])("describes a look of your own only in one section of the organisers page, which offers no company look and ties none to packs, while %s", async (_, flag, sale) => {
     const page = await (await visit("/organisers", null, { flag })).text();
     const section = (name: string) => {
       const start = page.indexOf(`<section class="${name} `);

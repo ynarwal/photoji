@@ -5,7 +5,7 @@ import { eventPrice, PackPicker, START_COUNT, type Currency } from "../features/
 import { COMPANY_DEMO_CSS, CompanyLooks, CompanyPhone } from "./company-demo";
 import { FOUND_CROWD_CSS, FoundCrowd } from "./found-crowd";
 import { NearbyScripts } from "./nearby-scripts";
-import { buyPack, COMPANY, ORGANISERS_DESCRIPTION, ORGANISERS_PAGE_TITLE, PERMISSION, PHOTOGRAPHER, PRIVACY, START, TOP, YOU_PAY } from "./organisers-copy";
+import { buyPack, COMPANY, ORGANISERS_DESCRIPTION, ORGANISERS_PAGE_TITLE, organisersPrivacy, organisersStart, PERMISSION, PHOTOGRAPHER, TOP, YOU_PAY } from "./organisers-copy";
 import { ORGANISERS_CSS } from "./organisers-styles";
 import { PRIVACY_CONTACT } from "./privacy";
 import { CREATE_SIGN_IN } from "./signin-sheet";
@@ -28,11 +28,11 @@ export function organisersPage({ currency, isHost, isStudioSold }: Visitor & Sel
       <main>
         <Top createHref={createHref} />
         <Photographer isStudioSold={isStudioSold} />
-        <Privacy />
+        <Privacy isStudioSold={isStudioSold} />
         <Permission />
         <CompanyName />
         {isStudioSold ? <PayByMonth currency={currency} /> : <BuyPack currency={currency} isHost={isHost} />}
-        <Start createHref={createHref} />
+        <Start createHref={createHref} isStudioSold={isStudioSold} />
       </main>
       {raw(siteFooter("/organisers"))}
       <NearbyScripts />
@@ -89,13 +89,14 @@ function Photographer({ isStudioSold }: Selling) {
   );
 }
 
-function Privacy() {
+function Privacy({ isStudioSold }: Selling) {
+  const { title, text, answers, link } = organisersPrivacy(isStudioSold);
   return (
     <section class="privacy on-black" aria-labelledby="privacy-title">
-      <h2 id="privacy-title">{PRIVACY.title}</h2>
-      <p class="intro">{PRIVACY.text}</p>
+      <h2 id="privacy-title">{title}</h2>
+      <p class="intro">{text}</p>
       <dl class="answers">
-        {PRIVACY.answers.map(({ question, answer }) => (
+        {answers.map(({ question, answer }) => (
           <div>
             <dt>{question}</dt>
             <dd>{answer}</dd>
@@ -103,7 +104,7 @@ function Privacy() {
         ))}
       </dl>
       <a class="more" href="/privacy">
-        {PRIVACY.link}
+        {link}
       </a>
     </section>
   );
@@ -167,18 +168,19 @@ function PayByMonth({ currency }: Pick<Visitor, "currency">) {
   );
 }
 
-function Start({ createHref }: { createHref: string }) {
+function Start({ createHref, isStudioSold }: Selling & { createHref: string }) {
+  const { title, text, link, subject } = organisersStart(isStudioSold);
   return (
     <section class="start beside on-yellow" aria-labelledby="start-title">
-      <h2 id="start-title">{START.title}</h2>
+      <h2 id="start-title">{title}</h2>
       <div>
-        <p>{START.text}</p>
+        <p>{text}</p>
         <div class="ways-in">
           <a class="cta" href={createHref}>
             Create an event
           </a>
-          <a class="more" href={mailAbout(START.subject)}>
-            {START.link}
+          <a class="more" href={mailAbout(subject)}>
+            {link}
           </a>
         </div>
       </div>

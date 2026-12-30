@@ -7,7 +7,7 @@ import { EventLinks, MissingKeyNote } from "../../core/face-key-parts";
 import { Layout, SheetHeader } from "../../core/layout";
 import { daysLeft } from "../expiry";
 import type { OwnedEvent } from "../../core/host-session";
-import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
+import { wayUpIn, type HostEventPageParts, type HostEventPageSpots, type WayUp } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventCounts, type EventStats } from "../stats";
 import { canExtend, hasPaidFeatures, isStudioOver } from "../../core/event";
@@ -18,7 +18,7 @@ import { HOST_EVENT_CSS } from "./styles";
 import { HOST_PAGES, hostPagePath, type HostPage } from "../../core/host-pages";
 import { MORE_OPTIONS } from "../../core/setting";
 import { Checklist, DangerGroup, LookGroup, SettingsGroup, SwitchedOn } from "./settings";
-import { eventSettings } from "./settings-list";
+import { canUpgradeToKeep, eventSettings } from "./settings-list";
 import { SettingsSheets } from "./settings-sheets";
 import { CoverSheet } from "./cover-sheet";
 import { SlideshowSheet } from "./slideshow-sheet";
@@ -60,7 +60,7 @@ function CoverSlot({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean
   return <div id="cover-slot">{event.cover_photo_id || hasPhotos ? <CoverButton event={event} /> : null}</div>;
 }
 
-function KeepLongerButton({ event }: { event: OwnedEvent }) {
+function KeepLongerButton({ event, wayUp }: { event: OwnedEvent; wayUp: WayUp | null }) {
   if (canExtend(event)) {
     return (
       <button type="button" class="extend-soon" data-sheet="extend-sheet">
@@ -70,19 +70,19 @@ function KeepLongerButton({ event }: { event: OwnedEvent }) {
   }
   return (
     <button type="button" class="extend-soon" data-sheet="upgrade-sheet">
-      Upgrade to keep it longer
+      {wayUp === "plan" ? "Start the plan to keep it longer" : "Upgrade to keep it longer"}
     </button>
   );
 }
 
-function EventHeader({ event, counts }: { event: OwnedEvent; counts: EventCounts }) {
+function EventHeader({ event, counts, wayUp }: { event: OwnedEvent; counts: EventCounts; wayUp: WayUp | null }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = counts.guests === 1 ? `1 ${unit}` : `${formatCount(counts.guests)} ${unit}s`;
   const isClose = daysLeft(event.expires_at).soon;
-  const canBeKept = event.plan === "studio" ? canExtend(event) : event.extended === 0;
+  const canBeKept = canExtend(event) || canUpgradeToKeep(event, wayUp);
   return (
     <div class="event-header">
-      {isClose && canBeKept ? <KeepLongerButton event={event} /> : null}
+      {isClose && canBeKept ? <KeepLongerButton event={event} wayUp={wayUp} /> : null}
       <span class="guest-count">{guests}</span>
     </div>
   );
@@ -216,7 +216,8 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
 }
 
 function PageContent({ event, page, counts, stats, hasPhotos, url, country, parts, spots }: HostEventProps) {
-  const { look, settings, danger } = eventSettings(event, parts);
+  const wayUp = wayUpIn(spots);
+  const { look, settings, danger } = eventSettings(event, parts, wayUp);
   if (page === "guest-page") return <LookGroup settings={look} notes={parts.map((part) => [part.guestPageNote?.(event), part.guestPageLink?.(event)])} />;
   if (stats) return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
@@ -230,7 +231,7 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
   }
   return (
     <>
-      <EventHeader event={event} counts={counts} />
+      <EventHeader event={event} counts={counts} wayUp={wayUp} />
       {spots.map((spot) => spot.cardAfterHeader)}
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, spots))}
       <AddPhotos event={event} />

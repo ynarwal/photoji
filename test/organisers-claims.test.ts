@@ -165,7 +165,7 @@ describe("trying it on a small event", () => {
 });
 
 describe("company sites, while nobody can be given one", () => {
-  it.each([["packs are sold", null], ["the Studio plan is on sale", "on"]])("are offered on none of our public pages, their search descriptions or their links, while %s", async (_, flag) => {
+  it.each([["packs are sold", null], ["the plan is on sale", "on"]])("are offered on none of our public pages, their search descriptions or their links, while %s", async (_, flag) => {
     const listed = [...(await read("/sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url = ""]) => new URL(url).pathname);
     expect(listed).toEqual(expect.arrayContaining(["/", "/pricing", "/organisers", "/terms", "/privacy", "/feedback", "/demo"]));
     for (const path of [...listed, "/login", "/login?next=/host/new"]) {
@@ -179,10 +179,10 @@ describe("company sites, while nobody can be given one", () => {
   });
 });
 
-describe("while the Studio plan is on sale in place of packs", () => {
-  const PRICES = [["US", "$19"], ["GB", "£15"], ["DE", "€17"], ["AU", "A$29"]] as const;
+describe("while the plan is on sale in place of single events and packs", () => {
+  const PRICES = [["US", "$9"], ["GB", "£7"], ["DE", "€8"], ["AU", "A$14"]] as const;
   const PACK_DESCRIPTION = "One link to your photographer’s photos. Everyone who came takes a selfie and sees the photos they’re in, with no app. Buy 3 or more events at once and save 30% to 50%.";
-  const STUDIO_DESCRIPTION = "One link to your photographer’s photos. Everyone who came takes a selfie and sees the photos they’re in, with no app. Pay for one event, or by the month for all of them.";
+  const STUDIO_DESCRIPTION = "One link to your photographer’s photos. Everyone who came takes a selfie and sees the photos they’re in, with no app. Start free, or pay by the month for every event.";
   const pageIn = async (country: string, flag: string | null, email: string | null = null) => (await visit("/organisers", email, { flag, country })).text();
   const sectionOf = (page: string, name: string) => {
     const start = page.indexOf(`<section class="${name} `);
@@ -190,7 +190,7 @@ describe("while the Studio plan is on sale in place of packs", () => {
     return page.slice(start, page.indexOf("</section>", start) + "</section>".length);
   };
 
-  it("changes the search description, who pays and the section that sold packs, and nothing else", async () => {
+  it("changes the search description, the section that sold packs and the words about paying, and nothing else", async () => {
     for (const [country] of PRICES) {
       for (const email of [null, "organiser@example.com"]) {
         const [off, on] = [await pageIn(country, null, email), await pageIn(country, "on", email)];
@@ -198,17 +198,20 @@ describe("while the Studio plan is on sale in place of packs", () => {
         expect(on.split(STUDIO_DESCRIPTION)).toHaveLength(4);
         const putBack = on
           .replaceAll(STUDIO_DESCRIPTION, PACK_DESCRIPTION)
-          .replace("<dd>You, one event at a time or by the month.</dd>", "<dd>You, one event at a time or from a pack.</dd>")
+          .replace("<dd>You, one price a month for every event you create.</dd>", "<dd>You, one event at a time or from a pack.</dd>")
+          .replace("With the plan you can add a password", "On a paid event you can add a password")
+          .replace("An event on the plan and its photos", "A paid event and its photos")
+          .replace("Passwords and invites come with the plan.", "Passwords and invites come with a paid event.")
           .replace(sectionOf(on, "by-month"), () => sectionOf(off, "packs"));
         expect(putBack, `${country} ${email}`).toBe(off);
       }
     }
   });
 
-  it.each(PRICES)("says in %s that one event costs %s, what the plan costs and holds, and links to the pricing page", async (country, amount) => {
+  it.each(PRICES)("says in %s that every event costs %s a month in all, what the plan holds, and links to the pricing page", async (country, amount) => {
     const section = sectionOf(await pageIn(country, "on"), "by-month");
     expect(wordsOf(section).trim()).toBe(
-      `Many events? Pay by the month. One event costs ${amount}, however many people come. The Studio plan costs ${amount} a month and covers every event you create, with up to 5,000 photos in each and 200 GB in all. The plan belongs to one email, so start it with the one you create events with. Cancel any time. See what each one includes`,
+      `Every event, one price a month. The plan costs ${amount} a month, however many people come. It covers every event you create, with up to 5,000 photos in each and 100 GB in all. The plan belongs to one email, so start it with the one you create events with. Cancel any time. See what you get`,
     );
     expect([...section.matchAll(/href="([^"]*)"/g)].map(([, href]) => href)).toEqual(["/pricing"]);
   });

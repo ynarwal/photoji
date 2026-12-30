@@ -23,7 +23,7 @@ const ADVICE: Record<Exclude<StorageLevel, "nothing">, { state: string; words: s
 export function StorageBar({ usedBytes }: { usedBytes: number }) {
   const level = storageLevel(usedBytes);
   return (
-    <section class="storage" aria-label="Studio plan storage">
+    <section class="storage" aria-label="Storage on your plan">
       <p class="count">
         <b>{gigabytes(usedBytes)}</b> of {STUDIO_GB} GB used
       </p>

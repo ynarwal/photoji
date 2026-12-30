@@ -5,7 +5,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { SheetHeader } from "../../core/layout";
 import { hostPagePath } from "../../core/host-pages";
 import type { OwnedEvent } from "../../core/host-session";
-import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
+import { wayUpIn, type HostEventPageParts, type HostEventPageSpots } from "../../core/feature";
 import { MORE_OPTIONS, type OnPart, type Setting, type SettingSwitch } from "../../core/setting";
 import { CoverSheet } from "./cover-sheet";
 import { EDIT_EVENT_CSS } from "./edit-styles";
@@ -84,7 +84,7 @@ function MoreRow({ eventId, setting }: { eventId: number; setting: Setting }) {
         <span class="title">{title}</span>
         <span class="hint">{hint}</span>
       </span>
-      {isPaidOnly ? <span class="plan-stamp">Paid plan</span> : <span class="value">{value}</span>}
+      <span class={isPaidOnly ? "plan-stamp" : "value"}>{value}</span>
       {raw(CHEVRON_ICON)}
     </button>
   );
@@ -129,7 +129,7 @@ function opensSheet(setting: Setting | null | undefined): boolean {
 export type EditEventProps = { event: OwnedEvent; hasPhotos: boolean; storedPhotos: number; url: URL; country: string | undefined; parts: HostEventPageParts[]; spots: HostEventPageSpots[] };
 
 export function EditEvent({ event, hasPhotos, storedPhotos, url, country, parts, spots }: EditEventProps) {
-  const { look, settings, danger } = eventSettings(event, parts);
+  const { look, settings, danger } = eventSettings(event, parts, wayUpIn(spots));
   const all = [...settings, ...look, ...danger];
   const css = EDIT_EVENT_CSS + parts.map((part) => part.css ?? "").join("");
   const hasCover = event.cover_photo_id !== null;

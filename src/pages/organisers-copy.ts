@@ -41,13 +41,13 @@ export const PHOTOGRAPHER = {
   guests: "Want other people’s photos as well? Whoever creates the event can switch on “Let guests add photos”. It’s off until they do.",
 };
 
-export const PRIVACY = {
+export const organisersPrivacy = (isStudioSold: boolean) => ({
   title: "They’ll ask you about privacy.\nHere are the answers.",
   text: "If your photographer created the event, these settings are theirs to change, so ask them.",
   answers: [
     {
       question: "“Who can see the photos?”",
-      answer: "Anyone with the link. On a paid event you can add a password, or let in only the people you invite, up to 500. Whoever gets in can browse all the photos, not just their own.",
+      answer: `Anyone with the link. ${isStudioSold ? "With the plan" : "On a paid event"} you can add a password, or let in only the people you invite, up to 500. Whoever gets in can browse all the photos, not just their own.`,
     },
     { question: "“What happens to my selfie?”", answer: "It never leaves their phone. The matching happens there too, so neither you nor we ever get it." },
     {
@@ -59,10 +59,10 @@ export const PRIVACY = {
       answer: "Yes, for the whole event, at any time. The face data is deleted straight away, though locked copies stay in our backups for up to 30 days. Turn it off before the photos go in, and none is made.",
     },
     { question: "“Please take that one down.”", answer: "Delete it, and it’s gone from the gallery. If the link has reached the wrong people, replace it, and the old link and code stop working." },
-    { question: "“How long will they be online?”", answer: `A paid event and its photos are deleted for good ${PAID_KEPT_DAYS} days after its last day, and a free one after ${FREE_KEPT_DAYS}. You can delete it sooner.` },
+    { question: "“How long will they be online?”", answer: `${isStudioSold ? "An event on the plan and its photos are deleted for good" : "A paid event and its photos are deleted for good"} ${PAID_KEPT_DAYS} days after its last day, and a free one after ${FREE_KEPT_DAYS}. You can delete it sooner.` },
   ],
   link: "What we store, and what we can’t see",
-};
+});
 
 export const PERMISSION = {
   title: "Asking permission\nis your part.",
@@ -84,9 +84,9 @@ export const buyPack = (onePrice: string) => ({
   terms: `Pay once, on Stripe. Unused events never expire. Changed your mind? Get a full refund within ${REFUND_DAYS} days if you haven’t used any. A pack belongs to the email that buys it, so buy it from the one you create events with.`,
 });
 
-export const START = {
+export const organisersStart = (isStudioSold: boolean) => ({
   title: "Try it on a small one.",
-  text: `An event of up to ${FREE_PHOTOS} photos is free and kept for ${FREE_KEPT_DAYS} days, with face search included. Give it today’s date, and you can add photos straight away. Passwords and invites come with a paid event.`,
+  text: `An event of up to ${FREE_PHOTOS} photos is free and kept for ${FREE_KEPT_DAYS} days, with face search included. Give it today’s date, and you can add photos straight away. Passwords and invites come with ${isStudioSold ? "the plan" : "a paid event"}.`,
   link: "Ask us a question",
   subject: "A question about our event",
-};
+});

@@ -4,17 +4,20 @@ import { pricePlans } from "./price-plans";
 import { PRICING_CLOSING_TITLE, PRICING_EVERY_EVENT, PRICING_INCLUDES_TITLE, PRICING_PACK, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_TITLE, QUESTIONS_TITLE, pricingDescription, pricingQuestions } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar, siteFooter } from "./site-frame";
-import { BY_EVENT_OR_MONTH, STUDIO_SECTION, studioDescription, studioHref, studioPageText } from "./studio-copy";
+import { ONE_PLAN_TITLE, STUDIO_INCLUDES, STUDIO_SECTION, studioDescription, studioHref, studioPageText } from "./studio-copy";
 import { marketingStylesheetLinks } from "./stylesheet";
 
-function includesSection(): string {
+const EVENT_INCLUDES = { title: PRICING_INCLUDES_TITLE, everyEvent: PRICING_EVERY_EVENT.title, onThePlan: PRICING_PAID_EVENTS.title };
+
+function includesSection(isStudioSold: boolean): string {
+  const titles = isStudioSold ? STUDIO_INCLUDES : EVENT_INCLUDES;
   const every = PRICING_EVERY_EVENT.features.map((feature) => `<li>${feature}</li>`).join("");
   const paid = PRICING_PAID_EVENTS.features.map(({ name, text }) => `<li><b>${name}</b> <span>${text}</span></li>`).join("");
   return `<section class="price-includes on-black" aria-labelledby="includes-title">
-<h2 id="includes-title">${PRICING_INCLUDES_TITLE}</h2>
+<h2 id="includes-title">${titles.title}</h2>
 <div class="lists">
-<div class="every-event"><h3>${PRICING_EVERY_EVENT.title}</h3><ul>${every}</ul></div>
-<div class="paid-events"><h3>${PRICING_PAID_EVENTS.title}</h3><ul>${paid}</ul></div>
+<div class="every-event"><h3>${titles.everyEvent}</h3><ul>${every}</ul></div>
+<div class="paid-events"><h3>${titles.onThePlan}</h3><ul>${paid}</ul></div>
 </div>
 </section>`;
 }
@@ -63,11 +66,11 @@ ${marketingStylesheetLinks()}
 <header class="band on-yellow">${siteBar({ isHost, current: "/pricing" })}</header>
 <main>
 <section class="price-top beside on-yellow" aria-labelledby="pricing-title">
-<h1 id="pricing-title">${isStudioSold ? BY_EVENT_OR_MONTH : PRICING_TITLE}</h1>
+<h1 id="pricing-title">${isStudioSold ? ONE_PLAN_TITLE : PRICING_TITLE}</h1>
 <p>${isStudioSold ? studioPageText(currency) : PRICING_PAGE_TEXT}</p>
 </section>
-<section class="price-plans${isStudioSold ? " three-plans" : ""} on-white" aria-label="${isStudioSold ? "Free and paid events, and the Studio plan" : "Free and paid events"}">${pricePlans(currency, createHref, isStudioSold ? studioHref(isHost) : null)}</section>
-${includesSection()}
+<section class="price-plans on-white" aria-label="${isStudioSold ? "Free events and the monthly plan" : "Free and paid events"}">${pricePlans(currency, createHref, isStudioSold ? studioHref(isHost) : null)}</section>
+${includesSection(isStudioSold)}
 ${isStudioSold ? studioSection(isHost) : packsSection(isHost)}
 ${questionsSection(currency, isStudioSold)}
 <section class="closing on-black">

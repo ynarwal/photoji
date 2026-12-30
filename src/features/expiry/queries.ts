@@ -80,7 +80,7 @@ export async function settleStudios(env: Env, now: number): Promise<void> {
 export function keepForDate(env: Env): D1PreparedStatement {
   return env.DB.prepare(
     `UPDATE events SET expires_at = ${KEPT_FOR_DATE_SQL}, warned_60_at = NULL, warned_80_at = NULL
-      WHERE counted_last_day IS NULL AND COALESCE(expires_at, created_at + ?) < ${KEPT_FOR_DATE_SQL}`,
+      WHERE counted_last_day IS NULL AND plan <> 'studio' AND COALESCE(expires_at, created_at + ?) < ${KEPT_FOR_DATE_SQL}`,
   ).bind(FALLBACK_LIFETIME_MS);
 }
 
@@ -94,7 +94,8 @@ export function keepForNewDates(env: Env, eventId: number, { date, endDate }: { 
     ).bind(eventId, date, endDate, now - UPLOAD_LIMIT_WINDOW_MS, TRY_OUT_PHOTOS),
     env.DB.prepare(
       `UPDATE events SET expires_at = moved.expires_at, warned_60_at = NULL, warned_80_at = NULL
-        FROM (SELECT ${expiryForNewDatesSql("?4")} AS expires_at FROM (SELECT plan, created_at, expires_at, extended, counted_last_day, ?2 AS event_date, ?3 AS end_date FROM events WHERE id = ?1)) AS moved
+        FROM (SELECT CASE WHEN plan = 'studio' AND works_until <= ?4 THEN MAX(expires_at, ${studioExpirySql("?4")}) ELSE ${expiryForNewDatesSql("?4")} END AS expires_at
+          FROM (SELECT plan, created_at, expires_at, extended, counted_last_day, works_until, why_ended, ?2 AS event_date, ?3 AS end_date FROM events LEFT JOIN studios ON studios.id = studio_id WHERE events.id = ?1)) AS moved
         WHERE events.id = ?1 AND events.counted_last_day IS NULL AND (events.event_date IS NOT ?2 OR events.end_date IS NOT ?3) AND events.expires_at IS NOT moved.expires_at`,
     ).bind(eventId, date, endDate, now),
   ];

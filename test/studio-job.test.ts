@@ -75,7 +75,7 @@ describe("when no message comes after the first", () => {
     await runJob();
     expect(await studioOf(email)).toMatchObject({ state: "ended", why_ended: "unpaid", works_until: firstMonth + 14 * DAY });
     expect(subscription.status).toBe("canceled");
-    expect(subjectsTo(email)).toEqual(["Your Studio plan has started", expect.stringContaining("payment failed"), expect.stringContaining("has ended")]);
+    expect(subjectsTo(email)).toEqual(["Your plan has started", expect.stringContaining("payment failed"), expect.stringContaining("has ended")]);
   });
 });
 
@@ -208,7 +208,7 @@ describe("the emails", () => {
     moveTime(30 * DAY + 5000);
     await plans.everyFiveMinutes!({ ...env, FEATURE_FLAG_STUDIO: flag });
     const mail = stripe.mailsTo(email).at(-1)!;
-    expect(mail.subject).toBe("Your Studio plan has ended");
+    expect(mail.subject).toBe("Your plan has ended");
     expect(mail.text.includes("Want it back?")).toBe(isOffered);
   });
 
@@ -231,7 +231,7 @@ describe("the emails", () => {
     const mail = stripe.mailsTo(email).at(-1)!;
     const expiresAt = await env.DB.prepare("SELECT expires_at FROM events WHERE host_email = ?").bind(email).first<number>("expires_at");
     const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" }).format(new Date(expiresAt!));
-    expect(mail.subject).toBe("Your Studio plan has ended");
+    expect(mail.subject).toBe("Your plan has ended");
     expect(mail.text).toMatch(new RegExp(`Ada & Ben: [A-Z][a-z]+ ${day} `));
     expect(mail.html).toContain("Ada &#38; Ben: ");
     expect(mail.text).not.toContain("Private party");
@@ -243,7 +243,7 @@ describe("the emails", () => {
     const subscription = await startStudio(stripe, "lots", email);
     await sendWebhook(says.refunded(subscription.invoice.paymentIntent));
     const mail = stripe.mailsTo(email).at(-1)!;
-    expect(mail.subject).toBe("Your Studio payment is refunded, and the plan has ended");
+    expect(mail.subject).toBe("Your payment is refunded, and the plan has ended");
     expect(mail.text.match(/^Event \d+: \w{3} \d+ \w{3}/gm)).toHaveLength(22);
     expect(mail.text).toContain("Any days you added by extending an event ended with the plan.");
   });

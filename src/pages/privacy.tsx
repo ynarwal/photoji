@@ -1,14 +1,22 @@
 import type { CompanySite } from "../core/queries";
 import { TRY_OUT_PHOTOS } from "../core/event-start";
-import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, KEPT_AFTER_PLAN, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
 export const PRIVACY_UPDATED = "30 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
-const STUDIO_KEPT = ` An event on the Studio plan is kept like a paid one, and its host can extend it as often as they like while the plan runs. Once the plan ends, it is deleted ${PAID_KEPT_DAYS} days after its last day, or ${FREE_KEPT_DAYS} days after the plan ended if that is later. If its first payment is refunded, that is ${FREE_KEPT_DAYS} days after the event’s last day or after the refund, whichever is later, and never later than the date it already had.`;
+type HowLong = { paidEvent: string; longer: string };
+
+const PAID_EVENTS: HowLong = { paidEvent: "a paid event", longer: `A host can extend a paid event once, by ${EXTENSION_DAYS} days.` };
+
+const WITH_THE_PLAN: HowLong = {
+  paidEvent: "one that is on the monthly plan or was paid for on its own",
+  longer: `While the plan runs, its host can extend an event by ${EXTENSION_DAYS} days as often as they like. One paid for on its own can be extended once. Once the plan ends, each of its events is deleted ${KEPT_AFTER_PLAN}. If the first payment is refunded, that is ${FREE_KEPT_DAYS} days after the event’s last day or after the refund, whichever is later, but no later than ${PAID_KEPT_DAYS} days after the refund or the date it already had.`,
+};
 
 export function privacyPage(company: CompanySite | null = null, isHost = false, hasStudioPlan = false): Promise<Response> {
+  const { paidEvent, longer } = hasStudioPlan ? WITH_THE_PLAN : PAID_EVENTS;
   return infoPage({
     company,
     isHost,
@@ -38,7 +46,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false, 
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
           {hasStudioPlan ? (
             <li>
-              For a host with the Studio plan: their email address, Stripe’s references for them and the plan, and the dates it is paid to. We keep this after the plan ends, so we know whether
+              For a host with the monthly plan: their email address, Stripe’s references for them and the plan, and the dates it is paid to. We keep this after the plan ends, so we know whether
               their one refund has been used.
             </li>
           ) : null}
@@ -95,7 +103,7 @@ export function privacyPage(company: CompanySite | null = null, isHost = false, 
 
         <h2>Payments</h2>
         <p>
-          When a host pays for a bigger event{hasStudioPlan ? " or for the Studio plan" : ""}, they pay on Stripe’s own page. We send Stripe the host’s email address, the size of the event and the price. Stripe collects the card details and handles
+          When a host pays{hasStudioPlan ? "" : " for a bigger event"}, they pay on Stripe’s own page. We send Stripe the host’s email address, {hasStudioPlan ? "what they are buying" : "the size of the event"} and the price. Stripe collects the card details and handles
           them under its own privacy policy. Guests never pay, so nothing about them goes to Stripe.
         </p>
 
@@ -118,8 +126,8 @@ export function privacyPage(company: CompanySite | null = null, isHost = false, 
 
         <h2>How long we keep things</h2>
         <p>
-          A free event and its photos are deleted for good {FREE_KEPT_DAYS} days after its last day, and a paid event {PAID_KEPT_DAYS} days after. The days count from when the event was created if that is
-          later, or if its date is more than two years ahead. A host can extend a paid event once, by {EXTENSION_DAYS} days.{hasStudioPlan ? STUDIO_KEPT : ""} A refunded event is kept like a free one, or for {FREE_KEPT_DAYS} days after the refund if that is later, but never longer than before. Events made or paid for before we shortened these times keep the later date they were given. If the host changes an event’s date, the day it is deleted moves with it, earlier or later. Once the event holds more than {TRY_OUT_PHOTOS} photos, a new date no longer moves it. Our record of a payment is deleted with its event. Records of packs are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
+          A free event and its photos are deleted for good {FREE_KEPT_DAYS} days after its last day, and {paidEvent} {PAID_KEPT_DAYS} days after. The days count from when the event was created if that is
+          later, or if its date is more than two years ahead. {longer} A refunded event is kept like a free one, or for {FREE_KEPT_DAYS} days after the refund if that is later, but never longer than before. Events made or paid for before we shortened these times keep the later date they were given. If the host changes an event’s date, the day it is deleted moves with it, earlier or later. Once the event holds more than {TRY_OUT_PHOTOS} photos, a new date no longer moves it. Our record of a payment is deleted with its event. Records of packs are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
           they can download everything.
         </p>
 

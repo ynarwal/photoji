@@ -10,7 +10,7 @@ import { PACKS_CSS } from "./packs-styles";
 import { PAID_PHOTOS } from "./plan";
 import { REFUND_DAYS, type Currency } from "./prices";
 import type { PackCredits } from "./queries";
-import { STUDIO_PATH } from "./studio/flag";
+import { STUDIO_PATH } from "../../core/studio-sale";
 
 type PacksPageProps = {
   isSold: boolean;
@@ -114,8 +114,8 @@ function NoLongerSold() {
     <section class="card" aria-labelledby="pack-title" id="packs-over">
       <h2 id="pack-title">We no longer sell event packs</h2>
       <p>The events you’ve already paid for never expire, and work as before.</p>
-      <p>Shooting often? The Studio plan covers every event you make for one price a month.</p>
-      <a href={STUDIO_PATH}>See the Studio plan</a>
+      <p>The monthly plan covers every event you shoot, for one price.</p>
+      <a href={STUDIO_PATH}>See the plan</a>
     </section>
   );
 }

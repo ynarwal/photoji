@@ -28,7 +28,8 @@ export type HostEventPageSpots = {
 };
 
 export type RefundTerms = { daysLeft: number; expiresAt: number; goesBackTo: "free" | "studio" };
-export type PlanUse = { photos: number; prepaidLeft: number; refund: RefundTerms | null };
+export type WayUp = "event" | "plan" | "prepaid";
+export type PlanUse = { photos: number; prepaidLeft: number; refund: RefundTerms | null; wayUp: WayUp | null };
 
 export type EventPageViewer = { event: SeenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
 
@@ -50,6 +51,10 @@ export type EventPageParts = {
   sheetAfterYourName?: (event: OpenEvent) => Child;
   load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots } | null;
 };
+
+export function wayUpIn(spots: HostEventPageSpots[]): WayUp | null {
+  return spots.find((spot) => spot.plan)?.plan?.wayUp ?? null;
+}
 
 // src/index.ts puts every feature's page parts on c.var, since only it may read the registry.
 export type AppEnv = {

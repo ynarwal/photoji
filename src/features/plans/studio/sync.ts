@@ -89,7 +89,7 @@ export async function applyStudioRefund(env: Env, paymentIntent: string, by: "re
 }
 
 export type CheckoutStart = { kind: "pay"; url: string } | { kind: "has-studio" } | { kind: "closing" } | { kind: "confirming" } | { kind: "failed" };
-export type StudioBuyer = { email: string; currency: Currency; pageUrl: string };
+export type StudioBuyer = { email: string; currency: Currency; paidUrl: string; backUrl: string };
 
 const FAILED = { kind: "failed" } as const;
 

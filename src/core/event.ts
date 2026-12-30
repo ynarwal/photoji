@@ -57,6 +57,8 @@ export function expiryMovesSql(plan: string): string {
   return `${keptUntilSql(plan)} > ${EXPIRES_AT_SQL}`;
 }
 
+const MOST_KEPT_AFTER_PLAN_SQL = `works_until + ${PAID_KEPT_DAYS * DAY_MS}`;
+
 // When an event should expire once its host changes its dates: by the same rule, earlier or later. It is never brought forward to less than its plan's days from `now`.
 export function expiryForNewDatesSql(now: string): string {
   const keptMs = keptMsSql("plan");
@@ -74,7 +76,9 @@ export function freeAgainMovesSql(now: string): string {
 
 export function studioExpirySql(now: string): string {
   const usualExpiry = `MAX(created_at, ${LAST_DAY_SQL}) + ${PAID_KEPT_DAYS * DAY_MS}`;
-  return `CASE WHEN works_until > ${now} THEN ${keptUntilSql("'studio'")} WHEN why_ended = 'refunded' THEN ${freeAgainExpirySql(now)} ELSE MAX(${usualExpiry}, works_until + ${FREE_KEPT_DAYS * DAY_MS}) END`;
+  const afterRefund = freeAgainExpirySql(now);
+  const afterEnd = `MAX(${usualExpiry}, works_until + ${FREE_KEPT_DAYS * DAY_MS})`;
+  return `CASE WHEN works_until > ${now} THEN ${keptUntilSql("'studio'")} ELSE MIN(CASE WHEN why_ended = 'refunded' THEN ${afterRefund} ELSE ${afterEnd} END, ${MOST_KEPT_AFTER_PLAN_SQL}) END`;
 }
 
 export const EVENT_STUDIO_UNTIL = "(SELECT works_until FROM studios WHERE studios.id = events.studio_id) AS studio_until";
