@@ -57,6 +57,12 @@ describe("privacy page", () => {
     expect(whatWeStore).toContain("The photos guests upload, and the thumbnails we make from them.");
   });
 
+  it("says the host sees who liked which photos", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    const whatWeStore = page.split("<h2>What we store</h2>")[1]?.split("</ul>")[0];
+    expect(whatWeStore).toContain("Likes and comments. The host can see which photos each guest liked.");
+  });
+
   it("warns that an original photo can carry where it was taken", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("when and where it was taken");
