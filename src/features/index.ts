@@ -8,6 +8,7 @@ import { demo } from "./demo";
 import { eventPage } from "./event-page";
 import { expiry } from "./expiry";
 import { faces } from "./faces";
+import { favourites } from "./favourites";
 import { feedback } from "./feedback";
 import { hostEventPage } from "./host-event-page";
 import { hostHome } from "./host-home";
@@ -39,6 +40,8 @@ export const FEATURES: Feature[] = [
   hostHome,
   invites,
   leads,
+  // After leads, so a client's favourites follow the booking requests.
+  favourites,
   siteTheme,
   notifications,
   photoActions,

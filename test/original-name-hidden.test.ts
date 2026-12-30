@@ -11,6 +11,7 @@ const ORIGIN = "https://example.com";
 const HOST_EMAIL = "hidden-names@example.com";
 const UPLOADER = "11111111-0000-0000-0000-000000000001";
 const OTHER_GUEST = "22222222-0000-0000-0000-000000000002";
+const LIKER = UPLOADER;
 const HOUR_MS = 3600_000;
 const MARK = "Zq7731name";
 const HIDDEN = new RegExp(MARK, "i");
@@ -67,6 +68,7 @@ async function addEvent(reveal: string): Promise<Event> {
   const photos = rows.results.map((photo) => photo.id);
   for (const id of photos) await env.DB.prepare("INSERT INTO photo_uploaders (photo_id, guest_id) VALUES (?, ?)").bind(id, UPLOADER).run();
   await env.DB.prepare("UPDATE photos SET approved = 0 WHERE id = ?").bind(photos[2]).run();
+  for (const id of photos) await env.DB.prepare("INSERT INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES (?, ?, 'Una', 1)").bind(id, LIKER).run();
   return { id: row!.id, token, photos };
 }
 
@@ -83,6 +85,7 @@ function pathsOf({ id, token, photos }: Event): string[] {
     path
       .replace(/:token(\{(?:[^{}]|\{[^}]*\})*\})?/, token)
       .replace(/^(\/(?:host\/events|admin\/sites))\/:id\{[^}]*\}/, `$1/${id}`)
+      .replace(/:person\{(?:[^{}]|\{[^}]*\})*\}/, LIKER.slice(0, 13))
       .replace(/:id\{(?:[^{}]|\{[^}]*\})*\}/, photo);
   const eachChoice = (path: string): string[] => {
     const choices = /:\w+\{([\w-]+(?:\|[\w-]+)+)\}/.exec(path);
@@ -97,22 +100,39 @@ function pathsOf({ id, token, photos }: Event): string[] {
   return [...new Set([...filled, ...views, ...downloads, ...cards, `/e/${token}/photos.zip?ids=${photos.join(",")}`])];
 }
 
+const favouritesPath = (event: Event) => `/host/events/${event.id}/favourites/${LIKER.slice(0, 13)}`;
+const namesIn = (text: string) => [...new Set(text.match(new RegExp(`${MARK}_\\d+`, "g")))].sort();
+
 describe.each(REVEALS)("with photos revealed %s", (reveal) => {
-  it.each(VISITORS)("no page, file, zip or header shows %s a file name", async (visitor) => {
+  it.each(VISITORS)("no page, file, zip or header shows %s a file name, but for the host's favourites", async (visitor) => {
     const event = events.get(reveal)!;
     const cookie = await cookieOf(visitor, event.token);
     const opened: string[] = [];
     for (const path of pathsOf(event)) {
       const { status, everything } = await send("GET", path, cookie);
       expect(status, path).toBeLessThan(500);
-      expect(everything, path).not.toMatch(HIDDEN);
       if (status === 200) opened.push(path);
+      const isTheOneException = visitor === "the host" && path === favouritesPath(event);
+      if (!isTheOneException) expect(everything, path).not.toMatch(HIDDEN);
     }
     const seesPhotos = visitor === "the host" || visitor === "a guest who added the same photos" || (reveal === "now" && visitor !== "someone with only the link");
     const [first] = event.photos;
     const photoFiles = ["thumb", "display", "original"].map((kind) => `/e/${event.token}/photos/${first}/${kind}`);
     if (seesPhotos) expect(opened).toEqual(expect.arrayContaining([`/e/${event.token}`, `/e/${event.token}/photos.zip`, `/e/${event.token}/slideshow/photos`, ...photoFiles]));
     if (visitor === "the host") expect(opened).toEqual(expect.arrayContaining([`/host/events/${event.id}`, `/host/events/${event.id}/stats`, `/host/events/${event.id}/settings`, `/host/events/${event.id}/cover-photos`]));
+  });
+
+  it("only the host's page of one person's favourites has the names, and only of approved photos that person liked", async () => {
+    const event = events.get(reveal)!;
+    expect(pathsOf(event)).toContain(favouritesPath(event));
+    const { results } = await env.DB.prepare("SELECT original_name FROM photos WHERE event_id = ? AND approved = 1 AND id IN (?, ?, ?)").bind(event.id, ...event.photos).all<{ original_name: string }>();
+    const names = results.map((photo) => photo.original_name.replace(".jpg", "")).sort();
+    expect(names).toHaveLength(2);
+    for (const visitor of VISITORS) {
+      const { status, everything } = await send("GET", favouritesPath(event), await cookieOf(visitor, event.token));
+      expect([visitor, status]).toEqual([visitor, visitor === "the host" ? 200 : 404]);
+      expect(namesIn(everything), visitor).toEqual(visitor === "the host" ? names : []);
+    }
   });
 
   it.each(VISITORS)("no answer to an upload shows %s a file name", async (visitor) => {
@@ -150,11 +170,12 @@ it("the sample event has no file names to show", async () => {
   for (const [path, text] of sample) expect(text, path).not.toMatch(/original_name|originalName/);
 });
 
-it("only the upload code touches the column, so no page or email can read it by accident", () => {
+it("only the upload code and the host's favourites touch the column, so no other page or email can read it by accident", () => {
   const touching = Object.entries(SOURCE).filter(([, text]) => text.includes("original_name")).map(([path]) => path.replace("../src/", ""));
   expect(touching.sort()).toEqual([
     "core/db-rows.generated.ts",
     "features/event-page/client/dom/photo-details.ts",
+    "features/favourites/queries.ts",
     "features/photo-files/direct-upload.ts",
     "features/photo-files/pending/queries.ts",
     "features/photo-files/queries.ts",

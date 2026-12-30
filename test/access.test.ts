@@ -14,6 +14,7 @@ const UNKNOWN_TOKEN = "0".repeat(32);
 const A_TOKEN = "a1".repeat(16);
 const B_TOKEN = "b2".repeat(16);
 const A_PHOTO = "aaaaaaaa-0000-0000-0000-000000000001";
+const A_LIKER = "aaaaaaaa-0000-0000-0000-00000000000a";
 const B_PHOTO = "bbbbbbbb-0000-0000-0000-000000000002";
 const C_TOKEN = "c3".repeat(16);
 const C_PHOTO = "cccccccc-0000-0000-0000-000000000003";
@@ -82,6 +83,8 @@ const COVERED_ROUTES = [
   "GET /host/events/:id{[0-9]+}",
   "GET /host/events/:id{[0-9]+}/:page{guest-page|settings|stats}",
   "GET /host/events/:id{[0-9]+}/cards",
+  "GET /host/events/:id{[0-9]+}/favourites",
+  "GET /host/events/:id{[0-9]+}/favourites/:person{[0-9a-f-]{13}}",
   "POST /host/events/:id{[0-9]+}/kit-line",
   "GET /host/events/:id{[0-9]+}/qr.svg",
   "POST /host/events/:id{[0-9]+}/revoke",
@@ -244,6 +247,7 @@ beforeAll(async () => {
     .bind(aId, Date.now())
     .first<{ id: number }>();
   aLead = lead!.id;
+  await env.DB.prepare("INSERT INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES (?, ?, 'Ann', ?)").bind(A_PHOTO, A_LIKER, Date.now()).run();
   hostA = await signIn("access-a@example.com", "tok-access-a");
   hostB = await signIn("access-b@example.com", "tok-access-b");
   cId = await makeEvent("access-c@example.com", "Locked party C", C_TOKEN, C_PHOTO);
@@ -386,6 +390,8 @@ describe("security headers", () => {
       ["GET", `/host/events/${aId}/stats`],
       ["GET", `/host/events/${aId}/edit`],
       ["GET", `/host/events/${aId}/cards`],
+      ["GET", `/host/events/${aId}/favourites`],
+      ["GET", `/host/events/${aId}/favourites/${A_LIKER.slice(0, 13)}`],
       ["GET", `/host/events/${aId}/qr.svg`],
       ["GET", `/host/events/${aId}/face-test`],
       ["GET", "/nowhere"],
@@ -490,6 +496,8 @@ function hostEventRoutes(id: number): [string, string][] {
     ["GET", `/host/events/${id}/settings`],
     ["GET", `/host/events/${id}/stats`],
     ["GET", `/host/events/${id}/cards`],
+    ["GET", `/host/events/${id}/favourites`],
+    ["GET", `/host/events/${id}/favourites/${A_LIKER.slice(0, 13)}`],
     ["GET", `/host/events/${id}/qr.svg`],
     ["GET", `/host/events/${id}/face-test`],
     ["GET", `/host/events/${id}/cover-photos`],
@@ -844,6 +852,8 @@ describe("a visitor with no session", () => {
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
     expect((await call("GET", `/host/events/${aId}/face-records`)).status).toBe(404);
+    expect((await call("GET", `/host/events/${aId}/favourites`)).status).toBe(404);
+    expect((await call("GET", `/host/events/${aId}/favourites/${A_LIKER.slice(0, 13)}`)).status).toBe(404);
     const newEvent = await call("GET", "/host/new");
     expect(newEvent.status).toBe(302);
     expect(newEvent.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/new")}`);
