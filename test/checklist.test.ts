@@ -22,7 +22,7 @@ async function makeEvent(token: string, date: string) {
 }
 
 async function page(id: number): Promise<string> {
-  return (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: COOKIE } })).text();
+  return (await exports.default.fetch(`${ORIGIN}/host/events/${id}/settings`, { headers: { cookie: COOKIE } })).text();
 }
 
 async function tick(id: number, item: string, done: string) {
@@ -31,6 +31,13 @@ async function tick(id: number, item: string, done: string) {
 }
 
 describe("before-the-day checklist", () => {
+  it("sits under More options, not on the event's first page", async () => {
+    const id = await makeEvent("c9".repeat(16), "2099-01-01");
+    const firstPage = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: COOKIE } })).text();
+    expect(await page(id)).toContain('id="checklist"');
+    expect(firstPage).not.toContain('id="checklist"');
+  });
+
   it("shows on a future event, ticks from real data and by hand", async () => {
     const id = await makeEvent("c1".repeat(16), "2099-01-01");
     let html = await page(id);

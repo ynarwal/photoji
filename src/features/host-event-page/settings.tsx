@@ -1,10 +1,11 @@
 import type { Child } from "hono/jsx";
 import type { OwnedEvent } from "../../core/host-session";
 import { hasPaidFeatures } from "../../core/event";
-import type { Setting } from "../../core/setting";
+import { MORE_OPTIONS, type Setting } from "../../core/setting";
 import { raw } from "../../core/html";
-import { CHEVRON_ICON } from "../../icons";
+import { CHEVRON_ICON, STATS_ICON } from "../../icons";
 import { SettingRow } from "./setting-row";
+import { STATS_WORDS } from "./settings-list";
 
 export const CHECKLIST_ITEMS = [
   { key: "note", label: "Add a welcome note", auto: true, hint: "Ticks itself once you save one" },
@@ -112,14 +113,45 @@ export function LookGroup({ settings, notes }: { settings: Setting[]; notes: Chi
   );
 }
 
-export function SettingsGroup({ settings }: { settings: Setting[] }) {
+export function SwitchedOn({ settings }: { settings: Setting[] }) {
+  return (
+    <div id="switched-on" tabindex={-1}>
+      {settings.length === 0 ? null : (
+        <div class="sharecard settings-group">
+          <h2 class="section-label">Switched on</h2>
+          <div class="group">
+            {settings.map((setting) => (
+              <SettingRow setting={setting} isShort />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatsRow({ path }: { path: string }) {
+  return (
+    <a class="secondary setting-row" href={path}>
+      {raw(STATS_ICON)}
+      <span class="about">
+        <span class="title">{STATS_WORDS.title}</span>
+        <span class="hint">{STATS_WORDS.hint}</span>
+      </span>
+      {raw(CHEVRON_ICON)}
+    </a>
+  );
+}
+
+export function SettingsGroup({ settings, statsPath }: { settings: Setting[]; statsPath: string }) {
   return (
     <div class="settings-group" id="settings">
-      <h2 class="section-label">Settings</h2>
+      <h2 class="section-label">{MORE_OPTIONS}</h2>
       <div class="group" id="settings-card">
         {settings.map((setting) => (
           <SettingRow setting={setting} />
         ))}
+        <StatsRow path={statsPath} />
       </div>
     </div>
   );

@@ -75,11 +75,11 @@ describe("paid features", () => {
     expect((await get(`/e/${token}/slideshow`, host)).status).toBe(404);
     expect((await get(`/e/${token}/slideshow/photos`)).status).toBe(200);
 
-    const hostPage = await (await get(`/host/events/${id}`, host)).text();
+    const hostPage = await (await get(`/host/events/${id}/settings`, host)).text();
     expect(hostPage).not.toContain('id="slideshow-open"');
     expect(hostPage).not.toContain('id="slideshow-sheet"');
     expect(hostPage).toMatch(/id="paid-features"[^]*Slideshow[^]*Paid plan/);
-    expect(hostPage).toContain('<button type="button" class="secondary action paid-only" data-sheet="upgrade-sheet" id="paid-features">');
+    expect(hostPage).toContain('<button type="button" class="secondary setting-row paid-only" data-sheet="upgrade-sheet" id="paid-features">');
     expect(hostPage).toContain('<dialog id="upgrade-sheet"');
     expect(hostPage).toContain('data-item="kit"');
     expect(hostPage).not.toContain('data-item="slideshow"');
@@ -89,7 +89,7 @@ describe("paid features", () => {
     const { id, token, host } = await createOldEvent("paid-old@example.com");
     expect((await get(`/e/${token}/slideshow`)).status).toBe(200);
 
-    const hostPage = await (await get(`/host/events/${id}`, host)).text();
+    const hostPage = await (await get(`/host/events/${id}/settings`, host)).text();
     expect(hostPage).toContain('id="slideshow-open"');
     expect(hostPage).toContain('id="slideshow-sheet"');
     expect(hostPage).not.toContain('id="paid-features"');

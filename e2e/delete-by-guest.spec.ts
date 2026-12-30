@@ -1,3 +1,4 @@
+import { letGuestsAdd } from "./new-event";
 import { expect, test } from "./test";
 import { RUN, runSqlForEvent, signedInHost } from "./regressions/helpers";
 import { TODAY } from "./worker";
@@ -8,7 +9,7 @@ test("the host deletes every photo by one guest from the filter sheet", async ({
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [
@@ -40,7 +41,7 @@ test("the delete-all button is disabled and busy while the request runs", async 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [
@@ -73,7 +74,7 @@ test("the ones that went leave the grid when some of a guest's photos can't be d
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const samPhoto = (n: number) => `part-sam${RUN}-${n}`;

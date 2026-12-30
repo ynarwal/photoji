@@ -24,7 +24,7 @@ test("a new free event is kept for 30 days, and its host is pointed to upgrading
   const id = await createEvent(host, "Free party");
   await expect(daysLeft(host)).toContainText(/(29|30) days left/);
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await expect(host.getByRole("button", { name: /^Extend/ })).toHaveCount(0);
   await host.getByRole("button", { name: /^Keep photos longer/ }).click();
   await expect(host.locator("#upgrade-sheet")).toBeVisible();
@@ -47,7 +47,7 @@ test("paying keeps an event for 90 days, and its host can extend it by 30 days o
   await expect(host.locator("#payment-done")).toBeVisible();
   await expect(daysLeft(host)).toContainText(/(89|90) days left/);
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await expect(host.getByRole("button", { name: /^Keep photos longer/ })).toHaveCount(0);
   await host.getByRole("button", { name: /^Extend by 30 days/ }).click();
   await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 30 days" }).click();
@@ -60,7 +60,7 @@ test("an event paid for when that bought a year keeps its year until its date ch
   await host.goto(`/host/events/${id}`);
   await expect(daysLeft(host)).toContainText(/(364|365) days left/);
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Name and date/ }).click();
   await host.locator("#details-sheet").getByLabel("Date", { exact: true }).fill(TODAY);
   await host.locator("#details-sheet").getByRole("button", { name: "Save" }).click();

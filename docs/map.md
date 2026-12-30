@@ -29,8 +29,8 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `sessionRenewal`, which gives a session in use another 30 days at most once a day, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages, and the footer of help, pricing, privacy and terms links that ends them, with its styles.
-- `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses and that of the brand page, and sending a save back to the page it came from.
-- `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
+- `src/core/host-pages.ts`: the host event's four pages (Share, Look, More options at `/settings`, and Stats, which More options links to), their addresses and that of the brand page, and sending a save back to the page it came from.
+- `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, whether it is an extra that is on, and where Edit event offers it. The Share, Look and More options pages and Edit event all draw from it. It also holds the name "More options".
 - `src/core/kept-days.ts`: how many days a free and a paid event are kept, and how many extending adds.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type and HTML escaping, kept apart from `html.ts` so the not-found page can use them without an import cycle.
@@ -204,12 +204,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, likes, comments, just-me, approval, password, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo, the guest and photo counts and its parts' statements, and the updates its settings make.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
-- `src/features/host-event-page/settings.tsx`: the checklist and its items, and the Look, Settings and Danger groups of rows.
-- `src/features/host-event-page/setting-row.tsx`: one setting as a row on the Look or Settings page.
+- `src/features/host-event-page/settings.tsx`: the checklist and its items, the extras that are switched on, and the Look, More options and Danger groups of rows.
+- `src/features/host-event-page/setting-row.tsx`: one setting as a row on the Look or More options page, or as a short line on Share.
+- `src/features/host-event-page/slideshow-sheet.tsx`: the sheet that starts the slideshow or opens it on another screen.
 - `src/features/host-event-page/settings-list.ts`: every setting of one event in order, the page's own and other features', with their words and values.
 - `src/features/host-event-page/settings-sheets.tsx`: the sheets those settings open, and the sheets to extend, revoke and delete an event.
 - `src/features/host-event-page/cover-sheet.tsx`: the sheet for choosing the cover photo.
-- `src/features/host-event-page/edit-event.tsx`: everything Edit event adds to the event page: the outlines, the buttons, More settings and the sheets they open.
+- `src/features/host-event-page/edit-event.tsx`: everything Edit event adds to the event page: the outlines, the buttons, More options and the sheets they open.
 - `src/features/host-event-page/edit-styles.ts`: the styles for Edit event, sent only to a host who opens it.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
 - `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
@@ -248,9 +249,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/queries.ts`: the D1 insert for a new event, which itself counts the host's free events so that two at once can't pass the limit, the one that spends a prepaid event, and the companies the host is a member of.
 - `src/features/host-home/free-limit.tsx`: which of a host's events count towards the 5 free ones, and the card that lists them with the ways to make room.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events, with its styles.
-- `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, the switch that lets guests add photos, and the choice between a company the host belongs to and a personal event.
+- `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, the closed More options group with the last day and the switch that lets guests add photos, and the choice between a company the host belongs to and a personal event.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and the note after an event is deleted.
-- `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
+- `src/features/host-home/client/new-event.ts`: the new event page, filling in the name typed before signing in.
+- `src/features/host-home/client/dom/more-options.ts`: opens More options on the new event form when the browser refuses a field in it.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests up to 500, sending an invitation again, each guest's own invite link at `/i/:token`, and emailing it again on request.
 - `src/features/invites/guest-list.ts`: reading a pasted list of guest addresses into the valid ones and the skipped entries, and what the host is told after inviting them.

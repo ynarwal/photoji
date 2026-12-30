@@ -54,7 +54,7 @@ if (justSaved) {
   forgetSave();
   showToast(SAVED_MESSAGES[justSaved]);
   // An event is extended only once, so that row is gone.
-  const row = document.querySelector<HTMLElement>(`[data-sheet="${justSaved}-sheet"]`) ?? document.querySelector<HTMLElement>('[data-sheet="details-sheet"]');
+  const row = document.querySelector<HTMLElement>(`[data-sheet="${justSaved}-sheet"]`) ?? document.querySelector<HTMLElement>("#settings-card [data-sheet]");
   (row ?? byId("main")).focus();
 }
 
@@ -115,7 +115,7 @@ async function saveThenReload(form: HTMLFormElement, submitter: HTMLButtonElemen
   showNotSaved(form, sent);
 }
 
-const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
+const ROW_GROUPS = ["switched-on", "guest-card", "settings-card", "danger-card"];
 const settingsSheets = byId("settings-sheets");
 document.addEventListener("click", (e) => {
   const row = (e.target as Element).closest<HTMLElement>("[data-sheet]");
@@ -124,6 +124,18 @@ document.addEventListener("click", (e) => {
   for (const form of sheet.querySelectorAll("form")) clearError(form);
   openSheet(sheet);
 });
+
+// Turning an extra off takes its line off the first page, so closing the sheet has no button to give focus back to.
+settingsSheets.addEventListener(
+  "close",
+  (e) => {
+    if (!(e.target instanceof HTMLDialogElement)) return;
+    const hasOpener = document.querySelector(`[data-sheet="${e.target.id}"]`) !== null;
+    if (hasOpener || document.activeElement !== document.body) return;
+    (document.getElementById("switched-on") ?? byId("main")).focus({ preventScroll: true });
+  },
+  { capture: true },
+);
 
 // Sheets are rebuilt from the saved page, so one that is open is reopened without its animation.
 function refreshSettings(page: Document) {

@@ -1,6 +1,6 @@
 # Photo notifications
 
-A host can be told on their phone or computer when guests add photos, even with the browser minimised. They turn it on for each event and device from the event's Settings page. A guest can turn it on too, from the "Your name" sheet on the event page, once they have given their name.
+A host can be told on their phone or computer when guests add photos, even with the browser minimised. They turn it on for each event and device from the event's More options page. A guest can turn it on too, from the "Your name" sheet on the event page, once they have given their name.
 
 To switch it on for the site, make a signing key and save it as a Worker secret. This does both without printing the key:
 

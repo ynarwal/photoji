@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -20,7 +21,7 @@ async function createEvent(browser: Browser) {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Quiet party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   return { host, path: new URL(link).pathname };
@@ -36,7 +37,7 @@ test("a host turns likes and comments off, and guests get a viewer without them"
   ]);
   await expect(page.locator("#grid button.open")).toHaveCount(2);
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   const row = host.locator('[data-sheet="reactions-sheet"]');
   for (const [name, value] of [["Comments", "Likes only"], ["Likes", "Off"]] as const) {
     await expect(async () => {

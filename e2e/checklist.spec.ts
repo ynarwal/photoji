@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "./test";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -18,9 +19,11 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Check ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  const [, eventId] = /events\/(\d+)$/.exec(host.url()) ?? [];
+  await goToHostPage(host, "More options");
 
   const checklist = host.locator("#checklist");
   await expect(checklist).toContainText("Add a welcome note");
@@ -35,7 +38,7 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await goToHostPage(host, "Look");
   await expect(host.locator('[data-sheet="welcome-sheet"] .value')).toHaveText("Added");
 
-  await goToHostPage(host, "Share");
+  await goToHostPage(host, "More options");
   await host.evaluate(() => document.body.setAttribute("data-before-tick", ""));
   await expect(checklist.getByRole("link", { name: "Print the kit" })).toHaveAttribute("href", /\/cards$/);
   await expect(checklist.getByRole("link", { name: /^Try an upload/ })).toHaveAttribute("href", /^\/e\/[0-9a-f]{32}$/);
@@ -44,7 +47,6 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await expect(checklist.locator('[data-item="kit"]')).toHaveAttribute("data-done", "1");
   await expect(host.locator("body")).toHaveAttribute("data-before-tick", "");
 
-  const eventId = new URL(host.url()).pathname.split("/").pop();
   runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES ('${randomUUID()}', ${eventId}, 'Cleo', 'image/png', ${Date.now()}, 1)`);
   await checklist.getByRole("button", { name: "Print the kit" }).click();
   await expect(checklist.locator('[data-item="upload"]')).toHaveAttribute("data-done", "1");

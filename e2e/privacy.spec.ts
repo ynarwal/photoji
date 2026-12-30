@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
 import { standInFaceWorker } from "./face-stand-in";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -22,7 +23,7 @@ async function createEvent(host: Page, name: string): Promise<string> {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   return new URL(link).pathname;
@@ -219,7 +220,7 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   // A password comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${anaPath.split("/").pop()}'`);
   await ana.reload();
-  await goToHostPage(ana, "Settings");
+  await goToHostPage(ana, "More options");
   await ana.getByRole("button", { name: /^Who can join/ }).click();
   await ana.getByRole("switch", { name: "Password protect this event" }).check();
   await ana.getByLabel("Password", { exact: true }).fill("hunter22");

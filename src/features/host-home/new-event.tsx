@@ -1,3 +1,6 @@
+import type { Child } from "hono/jsx";
+import { CHEVRON_ICON } from "../../icons";
+import { MORE_OPTIONS } from "../../core/setting";
 import { HOST_MANIFEST_PATH, installHead, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage, SheetHeader } from "../../core/layout";
@@ -6,7 +9,17 @@ import { FREE_LIMIT_CSS, FreeLimitCard, type FreeLimit } from "./free-limit";
 
 export const EVENT_NAME_MAX = 200;
 
+export const MORE_OPTIONS_CSS = `
+body.host .more-options { margin: var(--space-md) 0 0; }
+.more-options summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; color: var(--fg); font: 600 15px/1.3 var(--font); list-style: none; cursor: pointer; }
+.more-options summary::-webkit-details-marker { display: none; }
+.more-options summary svg { flex: none; width: 18px; height: 18px; color: var(--faint); transform: rotate(90deg); }
+.more-options[open] summary svg { transform: rotate(-90deg); }
+.more-options summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: var(--radius-mark); }
+`;
+
 const NEW_EVENT_CSS = `
+${MORE_OPTIONS_CSS.trim()}
 form.card > label:first-child { margin-top: 0; }
 form.card button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-lg) 0 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
 form.card button[type="submit"] + button[type="submit"] { margin-top: var(--space-md); }
@@ -68,30 +81,32 @@ function NewEventPage({ error, field, values, sites, limit }: NewEventForm) {
               {dateError}
             </p>
           ) : null}
-          <label>
-            Ends on (optional){" "}
-            <input
-              type="date"
-              name="end_date"
-              value={values.endDate}
-              autofocus={field === "end_date" && !!error}
-              autocomplete="off"
-              aria-invalid={endDateError ? "true" : undefined}
-              aria-describedby={endDateError ? "end-date-error" : undefined}
-            />
-          </label>
-          {endDateError ? (
-            <p id="end-date-error" class="field-error" role="alert">
-              {endDateError}
-            </p>
-          ) : null}
           <SiteChoice sites={sites} selected={values.site} hasError={!!siteError} />
           {siteError ? (
             <p id="site-error" class="field-error" role="alert">
               {siteError}
             </p>
           ) : null}
-          <GuestUploadsSwitch isOn={values.guestsCanAdd} />
+          <MoreOptions isOpen={endDateError !== "" || values.endDate !== "" || values.guestsCanAdd}>
+            <label>
+              Ends on (optional){" "}
+              <input
+                type="date"
+                name="end_date"
+                value={values.endDate}
+                autofocus={field === "end_date" && !!error}
+                autocomplete="off"
+                aria-invalid={endDateError ? "true" : undefined}
+                aria-describedby={endDateError ? "end-date-error" : undefined}
+              />
+            </label>
+            {endDateError ? (
+              <p id="end-date-error" class="field-error" role="alert">
+                {endDateError}
+              </p>
+            ) : null}
+            <GuestUploadsSwitch isOn={values.guestsCanAdd} />
+          </MoreOptions>
           {prepaidError ? (
             <p class="field-error" role="alert">
               {prepaidError}
@@ -151,6 +166,18 @@ function CreateButtons({ prepaidLeft }: { prepaidLeft: number }) {
   );
 }
 
+function MoreOptions({ isOpen = false, children }: { isOpen?: boolean; children: Child }) {
+  return (
+    <details class="more-options" open={isOpen}>
+      <summary>
+        {MORE_OPTIONS}
+        {raw(CHEVRON_ICON)}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function GuestUploadsSwitch({ isOn = false }: { isOn?: boolean }) {
   return (
     <div class="guest-uploads">
@@ -177,11 +204,13 @@ export function NewEventSheet({ sites }: { sites: Company[] }) {
         <label>
           Date <input type="date" name="date" autocomplete="off" required />
         </label>
-        <label>
-          Ends on (optional) <input type="date" name="end_date" autocomplete="off" />
-        </label>
         <SiteChoice sites={sites} selected={firstChoice(sites)} />
-        <GuestUploadsSwitch />
+        <MoreOptions>
+          <label>
+            Ends on (optional) <input type="date" name="end_date" autocomplete="off" />
+          </label>
+          <GuestUploadsSwitch />
+        </MoreOptions>
         <button type="submit">Create event</button>
         <button type="button" class="secondary cancel">
           Cancel

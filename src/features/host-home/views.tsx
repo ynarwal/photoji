@@ -9,7 +9,7 @@ import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { BRAND_PATH } from "../../core/host-pages";
 import { isAtFreeLimit } from "./free-limit";
-import { NewEventSheet, type Company } from "./new-event";
+import { MORE_OPTIONS_CSS, NewEventSheet, type Company } from "./new-event";
 
 export type EventCard = EventRow & { plan: Plan; studio_until: number | null; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
 
@@ -60,12 +60,19 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
   );
 }
 
+// Chrome with a touch screen writes dd/mm/yyyy in an empty date field, under the shared rules' "Choose a date".
+const DATE_HINT_CSS = `@media (pointer: coarse), (hover: none) {
+  input[type="date"]:required:invalid:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+  label:has(> input[type="date"]:required:invalid:focus)::after { content: none; }
+}
+`;
+
 export const HOST_HOME_STYLESHEET_CSS = `
 body.host .guest-uploads { margin: var(--space-lg) 0 0; }
 dialog.sheet .guest-uploads { margin-bottom: var(--space-md); }
 body.host .guest-uploads .switch-row { min-height: 44px; margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); cursor: pointer; }
 body.host .guest-uploads .note { margin: 0; color: var(--faint); font: 400 13px/1.5 var(--font); }
-body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 16px; }
+${DATE_HINT_CSS}body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 16px; }
 .row-wrap { position: relative; display: flex; flex-direction: column; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); }
 a.row { flex: 1; display: flex; flex-direction: column; align-items: stretch; color: var(--fg); text-decoration: none; }
 a.row::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-control); }
@@ -83,6 +90,7 @@ a.row:active::after { background: color-mix(in srgb, var(--fg) 10%, transparent)
 `;
 
 const HOST_HOME_CSS = `
+${MORE_OPTIONS_CSS.trim()}
 a.row:focus-visible { outline: none; }
 a.row:focus-visible::after, a.manage:focus-visible, a.upgrade:focus-visible, a.new-event:focus-visible, .empty-state a.start:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.host a.new-event { grid-row: 2; grid-column: 3; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: var(--space-md); padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 15px/1.2 var(--font); text-decoration: none; }

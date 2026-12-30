@@ -3,6 +3,7 @@ import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -25,7 +26,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Welcome party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -65,7 +66,7 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Cover strip ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -148,7 +149,7 @@ test("the host event page shows one small cover preview and picks a cover from a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Cover sheet ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -197,7 +198,7 @@ test("closing the welcome note with unsaved text asks before discarding", async 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Discard note ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   await goToHostPage(host, "Look");
 
@@ -248,7 +249,7 @@ test("the welcome note shows a live character count that warns near the limit", 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Note count ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
 
   await goToHostPage(host, "Look");

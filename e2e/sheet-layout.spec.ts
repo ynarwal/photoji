@@ -48,7 +48,7 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
       await checkSheets(host, "#edit-event dialog.sheet", 7);
     });
 
-    test(`every sheet on the host's Share, Look and Settings pages is laid out well on ${screen}, on a ${plan} event`, async ({ browser }) => {
+    test(`every sheet on the host's Share, Look and More options pages is laid out well on ${screen}, on a ${plan} event`, async ({ browser }) => {
       const { host, id } = await hostEvent(browser, { name: "Layout", photos: 3, settings, viewport });
       if (plan === "paid") fillSheets(id);
       for (const [page, atLeast] of [["", 2], ["/guest-page", 8], ["/settings", 8]] as const) {

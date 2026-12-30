@@ -3,6 +3,7 @@ import { expect, test } from "../test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
 import { joinAs } from "../join";
 import { goToHostPage } from "../host-pages";
+import { letGuestsAdd } from "../new-event";
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 800 },
@@ -14,7 +15,7 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Reg 146 ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const eventPath = new URL(host.url()).pathname;
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);

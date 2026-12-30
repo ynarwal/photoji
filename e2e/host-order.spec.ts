@@ -28,15 +28,15 @@ test("host page puts sharing above stats, with revoke then delete last and butto
   await expect(host.locator(".qr svg")).toBeHidden();
   const tabs = host.getByRole("navigation", { name: "Event pages" });
   const shareTab = await tabs.getByRole("link", { name: "Share", exact: true }).boundingBox();
-  const statsTab = await tabs.getByRole("link", { name: "Stats", exact: true }).boundingBox();
-  expect(shareTab!.x).toBeLessThan(statsTab!.x);
+  const lastTab = await tabs.getByRole("link", { name: "More options", exact: true }).boundingBox();
+  expect(shareTab!.x).toBeLessThan(lastTab!.x);
   await goToHostPage(host, "Stats");
   await expect(host.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
-  await expect(tabs.getByRole("link", { name: "Stats", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(tabs.getByRole("link", { name: "More options", exact: true })).toBeInViewport({ ratio: 1 });
   await expect(tabs.getByRole("link", { name: "Open event" })).toBeInViewport({ ratio: 1 });
 
   runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/")[3]}`);
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   const buttons = host.locator("button:visible");
   await expect(host.locator("#danger-card button .title")).toHaveText(["Revoke link", "Delete event"]);
   await expect(buttons.last().locator(".title")).toHaveText("Delete event");

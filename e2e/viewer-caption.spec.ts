@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { letGuestsAdd } from "./new-event";
 import { type Browser, expect, type Page, test } from "./test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./regressions/helpers";
 import { chooseFromMore } from "./viewer-more";
@@ -14,7 +15,7 @@ async function openPhoto(browser: Browser, label: string, width = 900, height = 
   const name = `${label} ${RUN}`;
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [

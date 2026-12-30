@@ -121,7 +121,7 @@ for (const [device, size] of Object.entries(SIZES)) {
     await walkEventPage(host, path, "a host", size);
     await walkViewer(host, path, "a host", size);
     await host.goto(hostPage);
-    for (const name of ["Share", "Look", "Settings", "Stats"] as const) {
+    for (const name of ["Share", "Look", "More options", "Stats"] as const) {
       await goToHostPage(host, name);
       await expectTappable(host, "body", `the host's ${name} page`, size);
       const sheets = await host.locator("dialog.sheet").count();

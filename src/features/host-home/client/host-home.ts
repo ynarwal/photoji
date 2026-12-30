@@ -3,6 +3,7 @@ import { fillEventName } from "../../../client/dom/event-name-draft";
 import { reloadWhenKept } from "../../../client/dom/kept-page";
 import { openSheet } from "../../../client/dom/sheets";
 import { showToast } from "../../../client/dom/toast";
+import { openForRefusedField } from "./dom/more-options";
 
 if (document.cookie.split("; ").includes("event_deleted=1")) {
   document.cookie = "event_deleted=; Path=/host; Max-Age=0";
@@ -20,7 +21,9 @@ function setUpNewSheet(newSheet: HTMLDialogElement): void {
       openNewSheet();
     });
   }
-  if (fillEventName(find(newSheet, "form", HTMLFormElement)) === "new") openNewSheet();
+  const form = find(newSheet, "form", HTMLFormElement);
+  openForRefusedField(form);
+  if (fillEventName(form) === "new") openNewSheet();
 }
 
 const newSheet = document.querySelector<HTMLDialogElement>("#new-sheet");
