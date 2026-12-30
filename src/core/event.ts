@@ -63,9 +63,7 @@ const MOST_KEPT_AFTER_PLAN_SQL = `works_until + ${PAID_KEPT_DAYS * DAY_MS}`;
 export function expiryForNewDatesSql(now: string): string {
   const keptMs = keptMsSql("plan");
   const usualExpiry = `MAX(created_at, ${LAST_DAY_SQL}) + ${keptMs} + extended * ${EXTENSION_DAYS * DAY_MS}`;
-  const newExpiry = `MAX(${usualExpiry}, MIN(${EXPIRES_AT_SQL}, ${now} + ${keptMs}))`;
-  const isStudioOver = `plan = 'studio' AND works_until <= ${now}`;
-  return `CASE WHEN ${isStudioOver} AND why_ended = 'refunded' THEN ${EXPIRES_AT_SQL} WHEN ${isStudioOver} THEN MIN(${newExpiry}, ${MOST_KEPT_AFTER_PLAN_SQL}) ELSE ${newExpiry} END`;
+  return `MAX(${usualExpiry}, MIN(${EXPIRES_AT_SQL}, ${now} + ${keptMs}))`;
 }
 
 export function freeAgainExpirySql(now: string): string {
