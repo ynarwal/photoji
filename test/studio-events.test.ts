@@ -219,7 +219,7 @@ describe("keeping an event longer", () => {
 
   it("stops with the plan, and the extra days go with it", async () => {
     const email = "undone@example.com";
-    const { id } = await addEvent(email);
+    const { id } = await addEvent(email, { created_at: Date.now() - 60_000 });
     const subscription = await startStudio(stripe, "undone", email);
     const usual = await expiryOf(id);
     for (let times = 0; times < 24; times++) await extend(id, email);
@@ -304,15 +304,17 @@ describe("the host's own page for a studio event", () => {
 });
 
 describe("when the plan ends", () => {
-  it("keeps each event until its usual date, or 30 days if that is later", async () => {
+  it("keeps each event until its usual date, or 30 days if that is later, and 90 days at the most", async () => {
     const email = "ends@example.com";
     const ahead = await addEvent(email, { event_date: dayFromNow(60) });
+    const recent = await addEvent(email, { event_date: dayFromNow(-10), created_at: Date.now() - 85 * DAY });
     const old = await addEvent(email, { event_date: dayFromNow(-80), created_at: Date.now() - 85 * DAY, expires_at: Date.now() + DAY });
     const subscription = await startStudio(stripe, "ends", email);
     stripe.end(subscription);
     await sendWebhook(says.deleted(subscription));
     const endedAt = (await studioOf(email))!.works_until;
-    expect(await expiryOf(ahead.id)).toBe(startOf(dayFromNow(60)) + 90 * DAY);
+    expect(await expiryOf(ahead.id)).toBe(endedAt + 90 * DAY);
+    expect(await expiryOf(recent.id)).toBe(startOf(dayFromNow(-10)) + 90 * DAY);
     expect(await expiryOf(old.id)).toBe(endedAt + 30 * DAY);
   });
 

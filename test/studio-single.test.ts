@@ -33,7 +33,7 @@ type Event = { id: number; token: string; email: string; subscription: FakeSubsc
 
 async function eventOnPlan(name: string, days = 0): Promise<Event> {
   const email = `${name}@example.com`;
-  const { id, token } = await addEvent(email, { event_date: dayFromNow(days) });
+  const { id, token } = await addEvent(email, { event_date: dayFromNow(days), created_at: Date.now() - 60_000 });
   return { id, token, email, subscription: await startStudio(stripe, name, email) };
 }
 
