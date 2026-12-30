@@ -1,6 +1,9 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { announceOnPage } from "./page-announce";
+import { isIphoneApp } from "./home-screen-zip";
+import { photoAddresses } from "./photo-addresses";
+import { pickedDownload } from "../_picked-download";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../../../../client/_few-at-a-time";
 import { afterShareFailed, heldFor, MOST_SHARED, shareLabel, type HeldFiles } from "../../../../client/_share-selection";
@@ -29,6 +32,7 @@ function targetOf(e: Event): Element {
 
 export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded, loadRest, photosDeleted }: SelectModeHost): () => void {
   const SHARE_FETCHES_AT_ONCE = 3;
+  const { originalUrl } = photoAddresses(TOKEN);
   const selectBar = byId("selectbar");
   const selectToggle = byId("select-toggle");
   const shareButton = byId("selected-share", HTMLButtonElement);
@@ -40,6 +44,10 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   }
   function selectedIds(): string[] {
     return [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")].map((b) => b.dataset.id!);
+  }
+  function selectedPhotos() {
+    const buttons = [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")];
+    return buttons.map(({ dataset: { id = "", saveName = "" } }) => ({ id, address: originalUrl(id), saveName }));
   }
   function visibleFigures(): HTMLElement[] {
     return [...grid.querySelectorAll<HTMLElement>("figure")].filter((f) => f.offsetParent !== null && f.querySelector("button.open"));
@@ -105,8 +113,9 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   });
   byId("selected-download").addEventListener("click", () => {
     const a = document.createElement("a");
-    a.href = `/e/${TOKEN}/photos.zip?ids=${selectedIds().join(",")}`;
-    a.download = "";
+    const { href, download } = pickedDownload(selectedPhotos(), { token: TOKEN, isIphoneApp: isIphoneApp() });
+    a.href = href;
+    a.download = download;
     document.body.append(a);
     a.click();
     a.remove();

@@ -54,7 +54,7 @@ test("holding a photo for half a second starts selecting it; a tap still opens i
   await expect(page.locator("#viewer")).toBeVisible();
 });
 
-test("guests select two photos and download them as a zip",async ({ browser, page }) => {
+test("guests download two selected photos as a zip, and one as the photo itself",async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'select-${RUN}@example.com', ${Date.now() + 3600_000})`;
@@ -129,6 +129,15 @@ test("guests select two photos and download them as a zip",async ({ browser, pag
   expect(zip.suggestedFilename()).toMatch(/\.zip$/);
   const buf = readFileSync(await zip.path());
   expect(buf.readUInt16LE(buf.length - 22 + 10)).toBe(2);
+
+  await page.locator("button.open").nth(1).click();
+  await expect(page.locator("#selected-count")).toHaveText("1 selected");
+  const single = page.waitForEvent("download");
+  await page.locator("#selected-download").click();
+  const photo = await single;
+  expect(photo.suggestedFilename()).toMatch(/\.png$/);
+  const saved = readFileSync(await photo.path());
+  expect(files.some((file) => file.buffer.equals(saved))).toBe(true);
 });
 
 test("the host selects three photos and deletes them after one confirmation", async ({ browser }) => {

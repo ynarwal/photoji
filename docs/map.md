@@ -486,6 +486,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
 - `src/features/event-page/client/dom/home-screen-zip.ts`: opens photo zips outside an iPhone's Home Screen app, which would get stuck on them.
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
+- `src/features/event-page/client/_picked-download.ts`: what Download gives for the selected photos: one as itself, several as a zip.
 - `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails, keeping the phone's copy on a guest's new upload until its thumbnail loads, and loading them ahead of a scroll.
 - `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending and deleting, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
