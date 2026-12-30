@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -15,7 +16,7 @@ test("picking several HEIC files decodes them one at a time", async ({ browser, 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Heic serial ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -67,7 +68,7 @@ test("a HEIC file with no MIME type uploads from a browser that can't decode HEI
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Heic chrome ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -110,7 +111,7 @@ test("a HEIC file picked with no signal waits, then uploads when the converter c
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Heic offline ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

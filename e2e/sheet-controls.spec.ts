@@ -33,7 +33,7 @@ test("the Tab key reaches Start slideshow in the slideshow sheet, and stays in t
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${EMAIL}', ${Date.now() + 3600_000})`);
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
-  await page.goto(`/host/events/${makeEvent().id}`);
+  await page.goto(`/host/events/${makeEvent().id}/settings`);
   await page.locator('[data-sheet="slideshow-sheet"]').first().click();
   const sheet = page.locator("#slideshow-sheet");
   await expect(sheet).toBeVisible();
@@ -49,7 +49,7 @@ test("a tap that just misses a button keeps the sheet open, and a tap on the dim
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${EMAIL}', ${Date.now() + 3600_000})`);
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
-  await page.goto(`/host/events/${makeEvent().id}`);
+  await page.goto(`/host/events/${makeEvent().id}/settings`);
   await page.locator('[data-sheet="slideshow-sheet"]').first().click();
   const sheet = page.locator("#slideshow-sheet");
   await expect(sheet).toBeVisible();

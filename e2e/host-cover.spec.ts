@@ -9,7 +9,7 @@ const changeButton = (host: Page) => host.getByRole("button", { name: "Change th
 
 test("a host adds, changes and removes the cover from the round button beside the event's name", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Cover party", photos: 2 });
-  await host.goto(`/host/events/${id}`);
+  await host.goto(`/host/events/${id}/guest-page`);
   await addButton(host).click();
   const sheet = host.getByRole("dialog", { name: "Cover photo" });
   await expect(sheet.locator(".tile")).toHaveCount(2);
@@ -27,9 +27,9 @@ test("a host adds, changes and removes the cover from the round button beside th
   await expect(changeButton(host)).toHaveCount(0);
 });
 
-test("a cover that couldn't be saved leaves the old one marked, on the Share page and in Edit event", async ({ browser }) => {
+test("a cover that couldn't be saved leaves the old one marked, on the Look page and in Edit event", async ({ browser }) => {
   const { host, id, path } = await hostEvent(browser, { name: "Old cover", photos: 2 });
-  await host.goto(`/host/events/${id}`);
+  await host.goto(`/host/events/${id}/guest-page`);
   await addButton(host).click();
   const sheet = host.getByRole("dialog", { name: "Cover photo" });
   await sheet.locator(".tile").first().click();
@@ -63,9 +63,9 @@ test("a cover that couldn't be saved leaves the old one marked, on the Share pag
 
 test("a save still works when the answer comes from the version before the round cover button", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Deploy", photos: 1 });
-  await host.goto(`/host/events/${id}`);
+  await host.goto(`/host/events/${id}/guest-page`);
   // The save is answered with a redirect, which a route never sees, so the whole save is answered here.
-  await host.route(`**/host/events/${id}/welcome`, async (route) => {
+  await host.route(`**/host/events/${id}/welcome?from=guest-page`, async (route) => {
     const response = await route.fetch();
     const page = await response.text();
     expect(page).toContain('id="cover-slot"');
@@ -82,7 +82,7 @@ test("the cover button is 40px, takes taps in 44px and never sits on a long name
   runSql(`UPDATE events SET name = '${LONG_NAME}', cover_photo_id = (SELECT id FROM photos WHERE event_id = ${id}) WHERE id = ${id}`);
   for (const width of [320, 1280]) {
     await host.setViewportSize({ width, height: 640 });
-    await host.goto(`/host/events/${id}`);
+    await host.goto(`/host/events/${id}/guest-page`);
     const box = (await changeButton(host).boundingBox())!;
     expect([box.width, box.height], `${width}px`).toEqual([40, 40]);
     // A portrait photo, the shape most phones take, must not stretch the circle.

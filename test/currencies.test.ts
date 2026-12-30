@@ -58,6 +58,7 @@ describe("PRODUCT.md", () => {
 
   it("has the days an event is kept after the plan ended, as we word them everywhere", () => {
     expect(PRODUCT).toContain(`Each one is deleted ${KEPT_AFTER_PLAN.replace("the plan ends", "the plan ended")}.`);
+    expect(PRODUCT).toContain(`never later than the date it already had or ${PAID_KEPT_DAYS} days after the refund.`);
   });
 
   it("has the price of one event until the plan is on sale", () => {

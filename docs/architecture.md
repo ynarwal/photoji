@@ -60,9 +60,9 @@ A personal event wears its photographer's brand instead: a name, a logo, one col
 
 `styles.ts` keeps what more than one feature or page uses: base elements, layout, sheets, the host pages' look, and the parts of the event page that the join screen also shows, such as the band, the toolbar and the shutter. Rules that only one feature uses live in that feature, except where a later shared rule with the same specificity must still override them. The forced-colours block overrides the event page's focus outlines, the reduced-motion rule for sheets stops a new photo's fade-in, and the wide-screen sheet rule overrides the delete sheet, so those rules stay in `styles.ts`, and the rest of the delete sheet stays with them. Before moving a rule out of `styles.ts`, check that no later shared rule with the same specificity matches the same element and sets the same property; if one does, the move would change which rule wins, so leave it in `styles.ts`.
 
-The host event page is four pages: Share at `/host/events/:id`, then Look, Settings and Stats at `/guest-page`, `/settings` and `/stats` under it. Each page shows only its own groups but carries every sheet, and its script adds `?from=<page>` to each form it sends, so a route that ends with `backToHostPage` from `src/core/host-pages.ts` brings the host back to the page the save came from.
+The host event page is four pages: Share at `/host/events/:id`, then Look, More options and Stats at `/guest-page`, `/settings` and `/stats` under it. Share holds only what a photographer needs for every event. Everything else is under More options, which also links to Stats, so the row of tabs has three. An extra that is switched on gets a line on Share too, so nobody forgets it: a setting says so in `isExtraOn`. Each page shows only its own groups but carries every sheet, and its script adds `?from=<page>` to each form it sends, so a route that ends with `backToHostPage` from `src/core/host-pages.ts` brings the host back to the page the save came from.
 
-The host event page takes parts from other features the same way. A feature sets `hostEventPage` to what it adds there, and each field is one fixed spot on the page: `css` joins the page's own inline styles, after the stylesheet, `guestPageNote` is a line at the top of the Look group, `guestPageLink` is a link after it, `settingAfterJoin` is a setting in the Settings group after "Who can join", `sheetAfterJoin` is a sheet after the "Who can join" sheet, `settingBeforeJustMe` is a setting in the Settings group before "Just me", `sheetBeforeJustMe` is a sheet before the "Just me" sheet, and `sheet` is a dialog after the page's own sheets that one of the part's settings opens. A setting is data (`Setting` in `src/core/setting.ts`): its words, its value, the sheet it opens and, in `edit`, where Edit event offers it on the event page, so both draw from one description. The functions take the `OwnedEvent`. Reveal is the example, and shows both only on a paid plan:
+The host event page takes parts from other features the same way. A feature sets `hostEventPage` to what it adds there, and each field is one fixed spot on the page: `css` joins the page's own inline styles, after the stylesheet, `guestPageNote` is a line at the top of the Look group, `guestPageLink` is a link after it, `settingAfterJoin` is a setting in the More options group after "Who can join", `sheetAfterJoin` is a sheet after the "Who can join" sheet, `settingBeforeJustMe` is a setting in the More options group before "Just me", `sheetBeforeJustMe` is a sheet before the "Just me" sheet, and `sheet` is a dialog after the page's own sheets that one of the part's settings opens. A setting is data (`Setting` in `src/core/setting.ts`): its words, its value, the sheet it opens and, in `edit`, where Edit event offers it on the event page, so both draw from one description. The slideshow is `{ in: "host-page" }`, because Edit event links to the More options page for it. The functions take the `OwnedEvent`. Reveal is the example, and shows both only on a paid plan:
 
 ```ts
 hostEventPage: {
@@ -128,13 +128,13 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 ### HostEventPageParts
 
 - `css`: rules for the host event page.
-- `cardAfterChecklist`: a card under the checklist, given the same things as `cardAfterHeader`.
+- `cardAfterChecklist`: the last card on Share, under the extras that are switched on, given the same things as `cardAfterHeader`.
 - `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL and the visitor's country too. Every filled spot comes last, for a card that shows loaded data.
 - `guestPageNote`: a line at the top of the Look group that isn't a setting, such as the company theme's.
 - `guestPageLink`: a row after that line that leads to another page, such as the photographer's brand. Edit event leaves it out.
-- `settingAfterJoin`: a setting in the Settings group, after "Who can join".
+- `settingAfterJoin`: a setting in the More options group, after "Who can join".
 - `sheetAfterJoin`: a sheet after the "Who can join" sheet.
-- `settingBeforeJustMe`: a setting in the Settings group, before "Let guests add photos".
+- `settingBeforeJustMe`: a setting in the More options group, before "Let guests add photos".
 - `sheetBeforeJustMe`: a sheet before the "Let guests add photos" sheet.
 - `sheet`: a sheet one of the part's settings opens, on the host event page and in Edit event. It gets the page's URL, the visitor's country and every filled spot too, for a sheet that shows loaded data.
 - `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { letGuestsAdd } from "./new-event";
 import { expect, test } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
@@ -18,7 +19,7 @@ test("a thumbnail that fails once is retried and shows the image", async ({ brow
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Retry ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

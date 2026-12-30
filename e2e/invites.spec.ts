@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -25,7 +26,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const eventPath = new URL(link).pathname;
@@ -34,7 +35,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${eventId}`);
   await host.reload();
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Invite-only" }).check();
   await expect(host.getByLabel("Invite a guest")).toBeVisible();
@@ -50,7 +51,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   await expect(page.getByRole("heading", { name })).toBeVisible();
 
   await host.reload();
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await expect(host.getByText(`guest-${RUN}@example.com`)).toBeVisible();
   await host.getByRole("button", { name: `Remove guest-${RUN}@example.com` }).click();
@@ -92,8 +93,11 @@ test("the share card and slideshow sheet say who gets in as soon as a save on th
   const whoCanJoin = host.getByRole("dialog", { name: "Who can join" });
   await expect(whoCanJoin).toBeVisible();
   await whoCanJoin.getByRole("button", { name: "Close" }).click();
-  await host.getByRole("button", { name: "Slideshow", exact: true }).click();
-  await expect(host.getByText("This event is invite-only, so that link opens only for invited guests.")).toBeVisible();
+  const slideshowNote = host.getByText("This event is invite-only, so that link opens only for invited guests.");
+  await expect(slideshowNote).toHaveCount(1);
+  await goToHostPage(host, "More options");
+  await host.getByRole("button", { name: /^Slideshow/ }).click();
+  await expect(slideshowNote).toBeVisible();
 });
 
 test("a host pastes a list of addresses, and each guest gets their own row", async ({ browser }) => {

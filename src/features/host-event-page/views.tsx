@@ -1,4 +1,4 @@
-import { ALBUM_ICON, CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, MAIL_ICON, PEN_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
+import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, MAIL_ICON, PEN_ICON, PLUS_ICON, PRINT_ICON, QR_ICON, SHARE_ICON } from "../../icons";
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, formatCount, formatEventDates, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -16,10 +16,12 @@ import { EXTENSION_DAYS } from "../../core/kept-days";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
 import { HOST_PAGES, hostPagePath, type HostPage } from "../../core/host-pages";
-import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
-import { canUpgradeToKeep, eventSettings, ON_PLAN } from "./settings-list";
+import { MORE_OPTIONS } from "../../core/setting";
+import { Checklist, DangerGroup, LookGroup, SettingsGroup, SwitchedOn } from "./settings";
+import { canUpgradeToKeep, eventSettings } from "./settings-list";
 import { SettingsSheets } from "./settings-sheets";
 import { CoverSheet } from "./cover-sheet";
+import { SlideshowSheet } from "./slideshow-sheet";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {
@@ -100,14 +102,17 @@ function NotStartedCard({ event }: { event: OwnedEvent }) {
   );
 }
 
-function ShareGroup({ event, wayUp }: { event: OwnedEvent; wayUp: WayUp | null }) {
-  const lockedSlideshow = wayUp === null ? null : (
-    <button type="button" class="secondary action paid-only" data-sheet="upgrade-sheet" id="paid-features">
-      {raw(SLIDESHOW_ICON)}
-      <span>Slideshow</span>
-      <span class="plan-stamp">{wayUp === "plan" ? ON_PLAN : "Paid plan"}</span>
-    </button>
+function AddPhotos({ event }: { event: OwnedEvent }) {
+  if (isStudioOver(event)) return null;
+  return (
+    <a class="pill" id="add-photos" href={`/e/${event.share_token}`}>
+      {raw(PLUS_ICON)}
+      Add photos
+    </a>
   );
+}
+
+function ShareGroup({ event }: { event: OwnedEvent }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
   return (
     <div class="sharecard" id="share">
@@ -141,16 +146,6 @@ function ShareGroup({ event, wayUp }: { event: OwnedEvent; wayUp: WayUp | null }
           {raw(QR_ICON)}
           Show QR code
         </button>
-        {hasPaidFeatures(event.plan) ? (
-          <button type="button" class="secondary action" id="slideshow-open" data-sheet="slideshow-sheet">
-            {raw(SLIDESHOW_ICON)}
-            Slideshow
-          </button>
-        ) : lockedSlideshow}
-        <a class="secondary action" id="manage-photos" href={`/e/${event.share_token}`}>
-          {raw(ALBUM_ICON)}
-          Manage photos
-        </a>
         <a class="secondary action" id="preview" href={`/e/${event.share_token}?preview=1`}>
           {raw(EYE_ICON)}
           See it as a guest
@@ -195,41 +190,20 @@ function QrSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-function venueScreenNote(event: OwnedEvent): string | null {
-  if (event.invite_only === 1) return "This event is invite-only, so that link opens only for invited guests. To run the slideshow yourself, sign in on the venue screen and press Start slideshow there.";
-  if (event.protected === 1) return "The venue screen will ask for the event’s password first.";
-  return null;
-}
+const PAGE_LABELS: Record<HostPage, string> = { share: "Share", "guest-page": "Look", settings: MORE_OPTIONS, stats: "Stats" };
+const TABS = HOST_PAGES.filter((page) => page !== "stats");
 
-function SlideshowSheet({ event }: { event: OwnedEvent }) {
-  const slideshowLink = `${originFor(event)}/e/${event.share_token}/slideshow`;
-  const note = venueScreenNote(event);
-  return (
-    <dialog id="slideshow-sheet" class="sheet" aria-labelledby="slideshow-title">
-      <SheetHeader>
-        <h2 id="slideshow-title">Slideshow</h2>
-      </SheetHeader>
-      <a class="action" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
-        {raw(SLIDESHOW_ICON)}
-        Start slideshow
-      </a>
-      <div class="slideshow-device" id="slideshow-device" data-qr-link={slideshowLink}>
-        <div class="slideshow-qr" role="img" aria-label="QR code for the slideshow">{raw(qrSvg(slideshowLink))}</div>
-        <p class="slideshow-text">Or scan to open it on the venue screen: <span class="slideshow-url">{slideshowLink.replace("https://", "")}</span></p>
-      </div>
-      <div id="slideshow-note">{note ? <p class="note">{note}</p> : null}</div>
-    </dialog>
-  );
+function currentTab(tab: HostPage, open: HostPage): "page" | "true" | undefined {
+  if (tab === open) return "page";
+  return tab === "settings" && open === "stats" ? "true" : undefined;
 }
-
-const PAGE_LABELS: Record<HostPage, string> = { share: "Share", "guest-page": "Look", settings: "Settings", stats: "Stats" };
 
 function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken: string; current: HostPage }) {
   return (
     <nav id="section-nav" aria-label="Event pages">
       <div class="tabs">
-        {HOST_PAGES.map((page) => (
-          <a href={hostPagePath(eventId, page)} aria-current={page === current ? "page" : undefined}>
+        {TABS.map((page) => (
+          <a href={hostPagePath(eventId, page)} aria-current={currentTab(page, current)}>
             {PAGE_LABELS[page]}
           </a>
         ))}
@@ -243,13 +217,14 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
 
 function PageContent({ event, page, counts, stats, hasPhotos, url, country, parts, spots }: HostEventProps) {
   const wayUp = wayUpIn(spots);
-  if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts, wayUp).look} notes={parts.map((part) => [part.guestPageNote?.(event), part.guestPageLink?.(event)])} />;
+  const { look, settings, danger } = eventSettings(event, parts, wayUp);
+  if (page === "guest-page") return <LookGroup settings={look} notes={parts.map((part) => [part.guestPageNote?.(event), part.guestPageLink?.(event)])} />;
   if (stats) return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
-    const { settings, danger } = eventSettings(event, parts, wayUp);
     return (
       <>
-        <SettingsGroup settings={settings} />
+        <SettingsGroup settings={settings} statsPath={hostPagePath(event.id, "stats")} />
+        <Checklist event={event} hasPhotos={hasPhotos} />
         <DangerGroup settings={danger} />
       </>
     );
@@ -259,10 +234,11 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
       <EventHeader event={event} counts={counts} wayUp={wayUp} />
       {spots.map((spot) => spot.cardAfterHeader)}
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, spots))}
-      <ShareGroup event={event} wayUp={wayUp} />
+      <AddPhotos event={event} />
+      <ShareGroup event={event} />
       {spots.map((spot) => spot.cardAfterShare)}
       <NotStartedCard event={event} />
-      <Checklist event={event} hasPhotos={hasPhotos} />
+      <SwitchedOn settings={settings.filter((setting) => setting.isExtraOn)} />
       {parts.map((part) => part.cardAfterChecklist?.(event, url, country, spots))}
     </>
   );
@@ -273,7 +249,7 @@ export function HostEventPage(props: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={`${PAGE_LABELS[page]} · ${event.name}`} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
-      <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "share" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={counts.photos} dateline={`${formatEventDates(event)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
+      <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "guest-page" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={counts.photos} dateline={`${formatEventDates(event)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <HostMain>
         <PageNav eventId={event.id} shareToken={event.share_token} current={page} />
         <section class="event">
@@ -288,7 +264,7 @@ export function HostEventPage(props: HostEventProps) {
       {spots.map((spot) => spot.sheetAtEnd)}
       {parts.map((part) => part.sheet?.(event, url, country, spots))}
       <script type="module" src={clientScriptUrl("host")} />
-      {page === "share" ? <EventLinks event={event} makesKey={event.faces_enabled === 1} /> : null}
+      {page === "share" || page === "settings" ? <EventLinks event={event} makesKey={page === "share" && event.faces_enabled === 1} /> : null}
       {page === "share" ? <script type="module" src={clientScriptUrl("host-share")} /> : null}
       {page === "stats" ? <script type="module" src={clientScriptUrl("host-stats")} /> : null}
     </Layout>

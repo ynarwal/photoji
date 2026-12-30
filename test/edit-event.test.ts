@@ -71,7 +71,7 @@ beforeAll(async () => {
 
 describe("what Edit event can change", () => {
   for (const [kind, settings] of Object.entries(EVERY_KIND)) {
-    it(`reaches every setting on the Look and Settings pages of an event ${kind}`, async () => {
+    it(`reaches every setting on the Look and More options pages of an event ${kind}`, async () => {
       const event = await makeEvent(settings);
       const edit = await editParts(event);
       const opened = openedIn(edit);
@@ -100,14 +100,18 @@ describe("what Edit event can change", () => {
     }
   });
 
-  it("uses the Settings page's own words for what it lists", async () => {
+  it("uses the More options page's own words for what it lists", async () => {
     const event = await makeEvent();
     const more = sheetIn(await editParts(event), "edit-more-sheet") ?? "";
     const pages = (await text(`/host/events/${event.id}/guest-page`)) + (await text(`/host/events/${event.id}/settings`));
     const wordsIn = (html: string) => all(html, /<span class="(?:title|hint)"[^>]*>([^<]+)<\/span>/g).map((words) => words.trim());
     const ownWords = wordsIn(more).filter((words) => !pages.includes(words));
+    expect(more).toContain('<h2 id="edit-more-sheet-title">More options</h2>');
     expect(wordsIn(more)).toEqual(expect.arrayContaining(["Who can join", "Let guests add photos", "When guests see photos", "Extend by 30 days", "Revoke link", "Delete event"]));
-    expect(ownWords).toEqual(["Let guests like photos.", "Let guests comment on photos.", "Share, print and stats", "Your link and QR code, print kit, photo download, stats and plan."]);
+    const linkTo = (title: string) => new RegExp(`<a class="edit-row" href="([^"]+)"><span class="about"><span class="title">${title}<`).exec(more)?.[1];
+    expect([linkTo("Share and print"), linkTo("Slideshow"), linkTo("Stats")]).toEqual(["", "/settings", "/stats"].map((page) => `/host/events/${event.id}${page}`));
+    expect(wordsIn(more).filter((words) => ["Stats", "Revoke link", "Delete event"].includes(words))).toEqual(["Stats", "Revoke link", "Delete event"]);
+    expect(ownWords).toEqual(["Let guests like photos.", "Let guests comment on photos.", "Share and print", "Your link and QR code, print kit and plan."]);
   });
 
   it("shows each switch as it is saved, named by its title and described by its hint", async () => {
@@ -241,7 +245,7 @@ describe("a guest's page", () => {
     const guest = await text(`/e/${event.token}`, GUEST_COOKIE);
     expect(guest).not.toContain(`/host/events/${event.id}`);
     for (const page of [guest, await text(`/e/${event.token}?preview=1`)]) {
-      for (const trace of ["Edit event", "edit-open", "edit-event", "Tap anything outlined", "More settings", "Your events"]) expect(page).not.toContain(trace);
+      for (const trace of ["Edit event", "edit-open", "edit-event", "Tap anything outlined", "More options", "Your events"]) expect(page).not.toContain(trace);
     }
     const files = await scriptsAndStyles(guest);
     for (const trace of ["edit-event", "edit-part", "edit-open", ".editing"]) expect(files).not.toContain(trace);

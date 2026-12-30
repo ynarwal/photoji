@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { hostEvent, signedInPage } from "./host-event";
 import { joinAs } from "./join";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -20,7 +21,7 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Report party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
   const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
@@ -81,7 +82,7 @@ test("the host sees how many guests reported a photo and can keep it", async ({ 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Report count ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
   const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;

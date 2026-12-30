@@ -2,7 +2,7 @@ import { raw } from "../../core/html";
 import type { Setting } from "../../core/setting";
 import { CHEVRON_ICON } from "../../icons";
 
-export function SettingRow({ setting }: { setting: Setting }) {
+export function SettingRow({ setting, isShort = false }: { setting: Setting; isShort?: boolean }) {
   const { sheet, icon, title, hint, value, id, isPaidOnly, isDestructive, isHidden } = setting;
   const classes = ["secondary setting-row", isPaidOnly ? "paid-only" : "", isDestructive ? "destructive" : ""];
   return (
@@ -10,9 +10,9 @@ export function SettingRow({ setting }: { setting: Setting }) {
       {raw(icon)}
       <span class="about">
         <span class="title">{title}</span>
-        <span class="hint">{hint}</span>
+        {isShort ? null : <span class="hint">{hint}</span>}
       </span>
-      {isPaidOnly ? <span class="plan-stamp">{value ?? "Paid plan"}</span> : <span class="value">{value}</span>}
+      <span class={isPaidOnly ? "plan-stamp" : "value"}>{value}</span>
       {raw(CHEVRON_ICON)}
     </button>
   );

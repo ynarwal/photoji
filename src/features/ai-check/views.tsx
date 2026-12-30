@@ -12,6 +12,7 @@ export function flagPhotosSetting(isOn: boolean): Setting {
     title: TITLE,
     hint: HINT,
     value: isOn ? "On" : "Off",
+    isExtraOn: isOn,
     edit: { in: "more", group: "guests", switches: [{ path: "flag-photos", field: "flag_photos", title: TITLE, hint: HINT, isOn }] },
   };
 }

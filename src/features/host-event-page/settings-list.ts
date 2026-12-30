@@ -1,4 +1,4 @@
-import { CHECK_CIRCLE_ICON, COMMENT_ICON, DELETE_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
+import { CHECK_CIRCLE_ICON, COMMENT_ICON, DELETE_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, SLIDESHOW_ICON, UNLINK_ICON } from "../../icons";
 import { formatEventDates } from "../../core/html";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, WayUp } from "../../core/feature";
@@ -30,6 +30,7 @@ function welcomeSetting(event: OwnedEvent): Setting {
     title: "Welcome note",
     hint: "Your message and cover photo at the top of the guest page.",
     value: hasNote ? "Added" : "None",
+    isExtraOn: false,
     edit: hasNote ? { in: "part", covers: "#welcome", label: "Edit the welcome note" } : { in: "gap", title: "Add a welcome note", hint: "Guests read it before the photos." },
   };
 }
@@ -40,25 +41,29 @@ const EXTEND: Setting = {
   title: `Extend by ${EXTENSION_DAYS} days`,
   hint: "Keep the photos online for longer.",
   value: "Once",
+  isExtraOn: false,
   edit: { in: "more", group: "event" },
 };
+
+function soldWith(wayUp: WayUp): string {
+  return wayUp === "plan" ? "Monthly plan" : "Paid plan";
+}
 
 const KEEP_LONGER: Setting = {
   sheet: "upgrade-sheet",
   icon: EXTEND_ICON,
   title: "Keep photos longer",
   hint: `A paid event is kept for ${PAID_KEPT_DAYS} days after its last day, and you can extend it once.`,
-  value: null,
+  value: soldWith("event"),
+  isExtraOn: false,
   id: "keep-longer",
   isPaidOnly: true,
   edit: { in: "more", group: "event" },
 };
 
-export const ON_PLAN = "Monthly plan";
-
 const KEEP_LONGER_ON_PLAN: Setting = {
   ...KEEP_LONGER,
-  value: ON_PLAN,
+  value: soldWith("plan"),
   hint: `With the monthly plan it’s kept for ${PAID_KEPT_DAYS} days after its last day, and you can extend it as often as you like.`,
 };
 
@@ -67,15 +72,15 @@ const PAID_CONTROLS: Setting = {
   icon: LOCK_ICON,
   title: "Approval, password, invite-only and reveal",
   hint: "Choose who gets in and what they see.",
-  value: null,
+  value: soldWith("event"),
+  isExtraOn: false,
   id: "paid-host-controls",
   isPaidOnly: true,
   edit: { in: "more", group: "join" },
 };
 
 function lockedControls(wayUp: WayUp | null): Setting | null {
-  if (wayUp === null) return null;
-  return wayUp === "plan" ? { ...PAID_CONTROLS, value: ON_PLAN } : PAID_CONTROLS;
+  return wayUp === null ? null : { ...PAID_CONTROLS, value: soldWith(wayUp) };
 }
 
 export function canUpgradeToKeep(event: OwnedEvent, wayUp: WayUp | null): boolean {
@@ -96,6 +101,7 @@ function detailsSetting(event: OwnedEvent): Setting {
     title: "Name and date",
     hint: "Shown at the top of the guest page.",
     value: formatEventDates(event),
+    isExtraOn: false,
     edit: { in: "part", covers: "#top", outlines: "h1, #dateline, .photo-count", label: "Edit name and date" },
   };
 }
@@ -107,6 +113,7 @@ function joinSetting(event: OwnedEvent): Setting {
     title: "Who can join",
     hint: "Let in anyone with the link, or ask for a password or an invite.",
     value: joinValue(event),
+    isExtraOn: hasLimitedEntry(event),
     edit: { in: "more", group: "join" },
   };
 }
@@ -119,6 +126,7 @@ function approvalSetting(event: OwnedEvent): Setting {
     sheet: "approval-sheet",
     icon: CHECK_CIRCLE_ICON,
     value: onOff(isOn),
+    isExtraOn: isOn,
     edit: { in: "more", group: "guests", switches: [{ ...words, path: "approval", field: "approval", isOn }] },
   };
 }
@@ -130,6 +138,7 @@ function reactionsSetting(event: OwnedEvent): Setting {
     title: "Likes and comments",
     hint: "Let guests like photos and comment on them.",
     value: likesAndCommentsValue(event),
+    isExtraOn: false,
     edit: {
       in: "more",
       group: "guests",
@@ -144,8 +153,17 @@ function reactionsSetting(event: OwnedEvent): Setting {
 function justMeSetting(event: OwnedEvent): Setting {
   const isOn = event.just_me !== 1;
   const words = { title: "Let guests add photos", hint: "Guests upload from their camera roll. Off, only you add photos." };
-  return { ...words, sheet: "just-me-sheet", icon: PERSON_ICON, value: onOff(isOn), edit: { in: "more", group: "join", switches: [{ ...words, path: "just-me", field: "guests_add", isOn }] } };
+  return { ...words, sheet: "just-me-sheet", icon: PERSON_ICON, value: onOff(isOn), isExtraOn: isOn, edit: { in: "more", group: "join", switches: [{ ...words, path: "just-me", field: "guests_add", isOn }] } };
 }
+
+function slideshowSetting(event: OwnedEvent, wayUp: WayUp | null): Setting | null {
+  const shared = { icon: SLIDESHOW_ICON, title: "Slideshow", hint: "Show the photos on a screen at the event.", isExtraOn: false, edit: { in: "host-page" } } as const;
+  if (hasPaidFeatures(event.plan)) return { ...shared, sheet: "slideshow-sheet", value: "", id: "slideshow-open" };
+  if (wayUp === null) return null;
+  return { ...shared, sheet: "upgrade-sheet", value: soldWith(wayUp), id: "paid-features", isPaidOnly: true };
+}
+
+export const STATS_WORDS = { title: "Stats", hint: "Photos and guests, hour by hour." };
 
 const DANGER: Setting[] = [
   {
@@ -154,17 +172,21 @@ const DANGER: Setting[] = [
     title: "Revoke link",
     hint: "Stop the current link and QR code working, and get new ones.",
     value: "",
+    isExtraOn: false,
     isDestructive: true,
     edit: { in: "more", group: "event" },
   },
-  { sheet: "delete-event-sheet", icon: DELETE_ICON, title: "Delete event", hint: "Delete every photo for good.", value: "", isDestructive: true, edit: { in: "more", group: "event" } },
+  { sheet: "delete-event-sheet", icon: DELETE_ICON, title: "Delete event", hint: "Delete every photo for good.", value: "", isExtraOn: false, isDestructive: true, edit: { in: "more", group: "event" } },
 ];
 
 export type EventSettings = { look: Setting[]; settings: Setting[]; danger: Setting[] };
 
+function hasLimitedEntry(event: OwnedEvent): boolean {
+  return event.protected === 1 || event.invite_only === 1;
+}
+
 export function canSetWhoJoins(event: OwnedEvent): boolean {
-  const isLimited = event.protected === 1 || event.invite_only === 1;
-  return hasPaidFeatures(event.plan) || isLimited;
+  return hasPaidFeatures(event.plan) || hasLimitedEntry(event);
 }
 
 export function canSetApproval(event: OwnedEvent): boolean {
@@ -174,7 +196,6 @@ export function canSetApproval(event: OwnedEvent): boolean {
 
 export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[], wayUp: WayUp | null): EventSettings {
   const settings = [
-    detailsSetting(event),
     keptSetting(event, wayUp),
     canSetWhoJoins(event) ? joinSetting(event) : null,
     ...parts.map((part) => part.settingAfterJoin?.(event)),
@@ -183,7 +204,7 @@ export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[], wa
     ...parts.map((part) => part.settingBeforeJustMe?.(event)),
     reactionsSetting(event),
     justMeSetting(event),
+    slideshowSetting(event, wayUp),
   ];
-  const look = [welcomeSetting(event)];
-  return { look: look.filter((setting) => setting != null), settings: settings.filter((setting) => setting != null), danger: DANGER };
+  return { look: [detailsSetting(event), welcomeSetting(event)], settings: settings.filter((setting) => setting != null), danger: DANGER };
 }

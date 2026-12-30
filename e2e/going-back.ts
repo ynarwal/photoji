@@ -26,7 +26,7 @@ export async function hostGoesBackAfterLinkChanged(browser: Browser) {
   const { host, id }: HostEvent = await hostEvent(browser, { name: "Changed link" });
   await host.goto("/host");
   await host.goto(`/host/events/${id}`);
-  await host.getByRole("navigation", { name: "Event pages" }).getByRole("link", { name: "Settings", exact: true }).click();
+  await host.getByRole("navigation", { name: "Event pages" }).getByRole("link", { name: "More options", exact: true }).click();
   await expect(host).toHaveURL(/\/settings$/);
   const token = changeLink(id);
 

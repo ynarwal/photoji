@@ -287,11 +287,13 @@ describe("features a free event doesn't have", () => {
     const email = "locked@example.com";
     const event = await addEvent(email, nearItsEnd());
     const share = await read(`/host/events/${event.id}`, email);
-    expect(share).toMatch(/id="paid-features".*?Slideshow.*?<span class="plan-stamp">Monthly plan<\/span>/s);
     expect(share).toMatch(/class="extend-soon" data-sheet="upgrade-sheet">Start the plan to keep it longer</);
-    const settings = await read(`/host/events/${event.id}/settings`, email);
-    for (const id of ["paid-host-controls", "keep-longer"]) expect(settings).toMatch(new RegExp(`id="${id}".*?<span class="plan-stamp">Monthly plan</span>`, "s"));
-    for (const page of [share, settings, await read(`/e/${event.token}`, email)]) expect(wordsOf(page)).not.toMatch(/Paid plan|Upgrade/);
+    const [moreOptions, editEvent] = [await read(`/host/events/${event.id}/settings`, email), await read(`/host/events/${event.id}/edit`, email)];
+    const soldWith = (page: string, id: string) => new RegExp(`<button[^>]*data-sheet="upgrade-sheet" id="${id}".*?</button>`, "s").exec(page)?.[0];
+    for (const id of ["paid-features", "paid-host-controls", "keep-longer"]) expect(soldWith(moreOptions, id), id).toContain('<span class="plan-stamp">Monthly plan</span>');
+    for (const id of ["paid-host-controls", "keep-longer"]) expect(soldWith(editEvent, id), id).toContain('<span class="plan-stamp">Monthly plan</span>');
+    expect(wordsOf(soldWith(moreOptions, "paid-features")!)).toContain("Slideshow");
+    for (const page of [share, moreOptions, editEvent]) expect(wordsOf(page)).not.toMatch(/Paid plan|Upgrade/);
   });
 });
 
@@ -314,7 +316,7 @@ describe("a company's event, which the plan doesn't cover", () => {
     const email = "acme-host@example.com";
     const event = await companyEvent(email);
     await addPhotos(event.id, 200);
-    for (const page of ["", "/upgrade", "/settings", "/guest-page", "/edit"]) expect(await read(`/host/events/${event.id}${page}`, email), page).not.toMatch(/"upgrade-sheet"|\$9|\$19/);
+    for (const page of ["", "/upgrade", "/settings", "/guest-page", "/edit"]) expect(await read(`/host/events/${event.id}${page}`, email), page).not.toMatch(/"upgrade-sheet"|class="plan-stamp"|\$9|\$19/);
     expect(wordsOf(await read(`/host/events/${event.id}`, email))).toContain("To make room, open your event and delete photos you don’t need.");
     expect(await read("/host", email)).not.toContain("/upgrade");
     expect(await room(event, email)).toEqual({ left: 0, upgrade: null });

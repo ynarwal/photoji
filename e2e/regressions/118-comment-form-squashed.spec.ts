@@ -1,6 +1,7 @@
 import { expect, test } from "../test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
 import { joinAs } from "../join";
+import { letGuestsAdd } from "../new-event";
 import { TODAY } from "../worker";
 
 test("#118 the comment input fills the row and the Post button stays compact", async ({ browser, page }) => {
@@ -8,7 +9,7 @@ test("#118 the comment input fills the row and the Post button stays compact", a
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Reg 118 ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

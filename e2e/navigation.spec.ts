@@ -25,9 +25,16 @@ test("the host moves between the list, event settings and the event", async ({ b
   const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
+  for (const [row, heading] of [["Slideshow", "More options"], ["Stats", "Stats"]] as const) {
+    await page.getByRole("button", { name: "Edit event" }).click();
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("link", { name: row }).click();
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await page.goto(new URL(link).pathname);
+  }
   await page.getByRole("button", { name: "Edit event" }).click();
-  await page.getByRole("button", { name: "More settings" }).click();
-  await page.getByRole("link", { name: "Share, print and stats" }).click();
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("link", { name: "Share and print" }).click();
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
   const eventUrl = page.url();
   await page.getByRole("link", { name: "Your events" }).click();
@@ -39,16 +46,16 @@ test("the host moves between the list, event settings and the event", async ({ b
 
   await page.goto(eventUrl);
   const jumpRow = page.getByRole("navigation", { name: "Event pages" });
-  await jumpRow.getByRole("link", { name: "Settings" }).click();
+  await jumpRow.getByRole("link", { name: "More options" }).click();
   await expect(page).toHaveURL(`${eventUrl}/settings`);
-  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeInViewport();
-  await expect(jumpRow.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "More options", exact: true })).toBeInViewport();
+  await expect(jumpRow.getByRole("link", { name: "More options" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Share with guests" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeHidden();
   await jumpRow.getByRole("link", { name: "Share" }).click();
   await expect(page).toHaveURL(eventUrl);
   await expect(jumpRow.getByRole("link", { name: "Share" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "More options", exact: true })).toBeHidden();
   await page.getByRole("link", { name: "Print kit" }).click();
   await page.getByRole("link", { name: `Nav ${RUN}` }).click();
   await expect(page).toHaveURL(eventUrl);

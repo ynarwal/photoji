@@ -126,6 +126,7 @@ export function bookingSetting(booking: Booking): Setting {
     title: SETTING_TITLE,
     hint: "Let guests ask to book you, right from the gallery.",
     value: booking.kind === "shown" ? "On" : "Off",
+    isExtraOn: booking.kind === "shown",
     edit: { in: "more", group: "event" },
   };
 }

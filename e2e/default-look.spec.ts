@@ -25,7 +25,7 @@ test("an event that was given a colour and a logo shows no coloured line and no 
   await expect(more.getByRole("button", { name: COLOUR_OR_LOGO })).toHaveCount(0);
 
   await host.goto(`/host/events/${id}`);
-  for (const name of ["Look", "Settings"] as const) {
+  for (const name of ["Look", "More options"] as const) {
     await goToHostPage(host, name);
     await expect(host.getByRole("button", { name: COLOUR_OR_LOGO })).toHaveCount(0);
   }

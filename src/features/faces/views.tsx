@@ -26,6 +26,7 @@ export function facesSetting(isOn: boolean): Setting {
     title: TITLE,
     hint: HINT,
     value: isOn ? "On" : "Off",
+    isExtraOn: false,
     edit: { in: "more", group: "guests", switches: [{ path: "faces", field: "faces", title: TITLE, hint: HINT, isOn }] },
   };
 }

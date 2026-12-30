@@ -121,7 +121,7 @@ describe("where the days are shown", () => {
     const { id } = await makeEvent();
     expect(await get("/host")).toContain(`<span>${RANGE}</span>`);
     expect(await get(`/host/events/${id}`)).toContain(`<p class="dateline">${RANGE} · `);
-    expect(await get(`/host/events/${id}/settings`)).toMatch(new RegExp(`Name and date[\\s\\S]{0,300}${RANGE}`));
+    expect(await get(`/host/events/${id}/guest-page`)).toMatch(new RegExp(`Name and date[\\s\\S]{0,300}${RANGE}`));
     expect(await get(`/host/events/${id}/cards`)).toContain(`<p class="when">${RANGE}</p>`);
   });
 

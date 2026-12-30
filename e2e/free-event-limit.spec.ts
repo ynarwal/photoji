@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { signedInPage } from "./host-event";
+import { letGuestsAdd } from "./new-event";
 import { expect, test } from "./test";
 import { runSql, TODAY } from "./worker";
 
@@ -21,13 +22,15 @@ test("a host with 5 free events keeps what they typed, deletes one in a new tab 
   addFreeEvents(email, 1);
   await host.getByLabel("Event name").fill(`Summer fair ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByRole("switch", { name: "Let guests add photos" }).check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
 
   await expect(host.getByRole("alert")).toContainText(TITLE);
   await expect(host.getByLabel("Event name")).toHaveValue(`Summer fair ${RUN}`);
   await expect(host.getByLabel("Date")).toHaveValue(TODAY);
-  await expect(host.getByRole("switch", { name: "Let guests add photos" })).toBeChecked();
+  const guestUploads = host.getByRole("switch", { name: "Let guests add photos" });
+  await expect(guestUploads).toBeVisible();
+  await expect(guestUploads).toBeChecked();
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   for (const link of await host.getByRole("alert").getByRole("link").all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 

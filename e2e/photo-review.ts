@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { goToHostPage } from "./host-pages";
 import { expect, type Locator, type Page } from "./test";
 import { runSql, type TestServer } from "./worker";
 
@@ -139,16 +140,22 @@ export async function onlyMovedPhotosWait(page: Page, server: TestServer): Promi
 export async function firstApprovalOffersTheCover(page: Page, server: TestServer): Promise<void> {
   await openReview(page, server, { waiting: 2 });
   await expect(page.locator(".last-photo")).toHaveCount(0);
+  await goToHostPage(page, "Look");
+  await expect(page.locator("#cover-slot")).toHaveCount(1);
   await expect(page.locator("#cover-change-hero")).toHaveCount(0);
+  await goToHostPage(page, "Share");
   const reloads = countReloads(page);
   await approveButton(page, "Guest 01").click();
   await expect(page.locator(".appbar .last-photo")).toBeVisible();
   await expect(approveButton(page, "Guest 02")).toBeFocused();
+  expect(reloads()).toBe(0);
+  await goToHostPage(page, "Look");
+  const loads = reloads();
   await page.getByRole("button", { name: "Add a cover photo" }).click();
   const sheet = page.getByRole("dialog", { name: "Cover photo" });
   await expect(sheet.locator(".tile")).toHaveCount(1);
   await sheet.locator(".tile").click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("button", { name: "Change the cover photo" })).toBeVisible();
-  expect(reloads()).toBe(0);
+  expect(reloads()).toBe(loads);
 }

@@ -53,7 +53,7 @@ describe("host event page", () => {
     expect(settings).toContain("Revoke link");
   });
 
-  it("groups the page into Share, Settings and Event cards with one primary button", async () => {
+  it("groups the page into Share, Look and More options, with Add photos as the one filled button", async () => {
     const cookie = await signIn("page-cards@example.com", "tok-page-cards");
     const row = await env.DB.prepare(
       "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Cards', '2026-06-01', ?, ?) RETURNING id",
@@ -62,9 +62,9 @@ describe("host event page", () => {
       .first<{ id: number }>();
     const sheets = ["You can only do this once.", "Printed QR codes and shared links will stop working"];
     const pages: { path: string; texts: string[]; labels: number; pills: number }[] = [
-      { path: "", texts: ["0 guests", "Share with guests", "Print kit"], labels: 1, pills: 1 },
+      { path: "", texts: ["0 guests", "Add photos", "Share with guests", "Print kit", "Switched on"], labels: 2, pills: 2 },
       { path: "/guest-page", texts: ["Look"], labels: 1, pills: 1 },
-      { path: "/settings", texts: ["Settings", "Extend by 30 days", "Danger", "Revoke link"], labels: 2, pills: 1 },
+      { path: "/settings", texts: ["More options", "Extend by 30 days", "Slideshow", "Stats", "Danger", "Revoke link"], labels: 2, pills: 1 },
       { path: "/stats", texts: ["Stats"], labels: 1, pills: 1 },
     ];
     for (const { path, texts, labels, pills } of pages) {
@@ -74,6 +74,7 @@ describe("host event page", () => {
       expect(at, path).toEqual([...at].sort((a, b) => a - b));
       expect(body.match(/<h2 class="section-label">/g) ?? [], path).toHaveLength(labels);
       expect(body.match(/class="pill"/g) ?? [], path).toHaveLength(pills);
+      expect(body.match(/<a class="pill" id="add-photos"/g) ?? [], path).toHaveLength(pills - 1);
       const outsideSheets = body.replace(/<dialog[\s\S]*?<\/dialog>/g, "").replace(/<div id="toast"[\s\S]*?<\/div>/, "");
       const buttons = outsideSheets.match(/<button [^>]*>/g) ?? [];
       expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b)), path).toEqual([]);
@@ -105,7 +106,7 @@ describe("host event page", () => {
       .first<{ id: number }>();
     const pages = await Promise.all(["", ...SUBPAGES].map(async (path) => (await page(row!.id, cookie, path)).text()));
     const titles = pages.map((body) => /<title>([^<]*)<\/title>/.exec(body)?.[1]);
-    expect(titles).toEqual(["Share · Lena and Tom", "Look · Lena and Tom", "Settings · Lena and Tom", "Stats · Lena and Tom"]);
+    expect(titles).toEqual(["Share · Lena and Tom", "Look · Lena and Tom", "More options · Lena and Tom", "Stats · Lena and Tom"]);
     expect(pages[0]).toMatch(/role="img" aria-label="QR code for the event link">\s*<svg/);
     expect(pages[0]).toMatch(/role="img" aria-label="QR code for the slideshow">\s*<svg/);
   });
@@ -198,10 +199,10 @@ describe("host event header", () => {
     expect(body).toMatch(/#section-nav a\.pill \{[^}]*min-height: 44px/);
   });
 
-  it("names the way to the photos on the share card, and tells the host to note the password down", async () => {
+  it("names the way to add photos above the share card, and tells the host to note the password down", async () => {
     const { id, shareToken, cookie } = await eventWithCover("hdr-photos@example.com", "tok-hdr-photos", false);
     const body = await (await page(id, cookie)).text();
-    expect(body).toMatch(new RegExp(`<a class="secondary action" id="manage-photos" href="/e/${shareToken}">.*?Manage photos</a>`, "s"));
+    expect(body).toMatch(new RegExp(`<a class="pill" id="add-photos" href="/e/${shareToken}">.*?Add photos</a><div class="sharecard" id="share">`, "s"));
     expect(body).toContain("We can’t show it again, so note it down.");
   });
 
@@ -270,18 +271,19 @@ describe("host event header", () => {
     expect(body).toMatch(/\.event-header \.extend-soon \{[^}]*min-height: 44px;[^}]*border: 1px solid var\(--hairline-strong\); background: var\(--raised\); color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
   });
 
-  it("offers to add a cover beside the event's name when there are photos but no cover", async () => {
+  it("offers to add a cover beside the event's name on Look when there are photos but no cover", async () => {
     const { id, cookie } = await eventWithCover("hdr2@example.com", "tok-hdr-2", false);
     await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('hdr2-photo', ?, 'Ann', 'image/jpeg', ?)").bind(id, Date.now()).run();
-    const body = await (await page(id, cookie)).text();
+    const body = await (await page(id, cookie, "/guest-page")).text();
     expect(body).toMatch(/<div id="cover-slot"><button type="button" id="cover-change-hero" class="no-cover" aria-haspopup="dialog" aria-label="Add a cover photo"><svg.*?<\/svg><\/button><\/div><h1>Header<\/h1>/s);
     expect(body).not.toContain("Change the cover photo");
-    expect(body.match(/<span class="guest-count">([^<]*)</)?.[1]).toBe("1 guest");
+    const firstPage = await (await page(id, cookie)).text();
+    expect(firstPage.match(/<span class="guest-count">([^<]*)</)?.[1]).toBe("1 guest");
   });
 
   it("shows no cover button while there are no photos to pick from", async () => {
     const { id, cookie } = await eventWithCover("hdr-nocover@example.com", "tok-hdr-nocover", false);
-    const body = await (await page(id, cookie)).text();
+    const body = await (await page(id, cookie, "/guest-page")).text();
     expect(body).toContain('<div id="cover-slot"></div><h1>Header</h1>');
     expect(body).toContain("body.host .appbar:has(#cover-change-hero) h1 { padding-left: 52px; }");
     expect(body).not.toContain("Add a cover photo");
@@ -298,7 +300,8 @@ describe("host event header", () => {
     expect(body.indexOf('id="download-qr-png"')).toBeGreaterThan(qrSheetAt);
     expect(body.indexOf('id="slideshow-device"')).toBeGreaterThan(slideshowSheetAt);
     expect(body.indexOf('id="slideshow"')).toBeGreaterThan(slideshowSheetAt);
-    expect(body).toContain('id="slideshow-open" data-sheet="slideshow-sheet"');
+    expect(body).not.toContain('id="slideshow-open"');
+    expect(await (await page(id, cookie, "/settings")).text()).toContain('data-sheet="slideshow-sheet" id="slideshow-open"');
   });
 
   it("lines up the tickable checklist rows with the automatic ones on wide screens", async () => {
@@ -310,14 +313,14 @@ describe("host event header", () => {
 
   it("shows the cover beside the event's name, small, as the button that changes it", async () => {
     const { id, shareToken, cookie } = await eventWithCover("hdr3@example.com", "tok-hdr-3", true);
-    const body = await (await page(id, cookie)).text();
+    const body = await (await page(id, cookie, "/guest-page")).text();
     const button = body.match(/<div id="cover-slot">(.*?)<\/div><h1>Header<\/h1>/s)?.[1];
     expect(button).toContain('aria-label="Change the cover photo"');
     expect(button).toContain(`<img src="/e/${shareToken}/photos/cover-1/thumb" alt=""`);
     expect(button).toMatch(/<span class="badge"><svg/);
     expect(body).not.toContain("cover-1/display");
     expect(body).not.toContain("Add a cover photo");
-    for (const path of SUBPAGES) {
+    for (const path of ["", "/settings", "/stats"]) {
       const other = await (await page(id, cookie, path)).text();
       expect(other, path).not.toContain('id="cover-change-hero"');
       expect(other, `${path} keeps the welcome note's own cover control`).toContain('id="cover-change"');

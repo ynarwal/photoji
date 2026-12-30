@@ -23,7 +23,7 @@ test("a host deletes an event after confirming, and its link stops working", asy
   const guestPath = new URL(link!).pathname;
   const sheet = host.locator("#delete-event-sheet");
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await host.getByRole("button", { name: "Delete event" }).click();
   await sheet.getByRole("button", { name: "Cancel" }).click();
   await expect(sheet).toBeHidden();

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "./test";
 import { standInFaceWorker } from "./face-stand-in";
 import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
+import { letGuestsAdd } from "./new-event";
 import { saveBrand } from "./save-brand";
 import { BASE_URL, distinct, runSql, TODAY, TODAY_IN_WORDS } from "./worker";
 
@@ -85,7 +86,7 @@ for (const scheme of ["light", "dark"] as const) {
     await shot(host, "host-new", scheme);
     await host.getByLabel("Event name").fill("Snapshot party");
     await host.getByLabel("Date").fill(TODAY);
-    await host.getByLabel("Let guests add photos").check();
+    await letGuestsAdd(host);
     await host.getByRole("button", { name: "Create event" }).click();
     const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     await showPicturedDate(host);

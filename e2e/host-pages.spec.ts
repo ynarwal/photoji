@@ -1,4 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
+import { hostEvent } from "./host-event";
+import { goToHostPage } from "./host-pages";
 import { expect, test } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
@@ -22,14 +24,16 @@ test("each page of the host's event shows only its own part, and a save stays on
   const headings = {
     Share: page.getByRole("heading", { name: "Share with guests" }),
     "Look": page.getByRole("heading", { name: "Look", exact: true }),
-    Settings: page.getByRole("heading", { name: "Settings", exact: true }),
+    "More options": page.getByRole("heading", { name: "More options", exact: true }),
     Stats: page.getByRole("heading", { name: "Stats", exact: true }),
   };
-  const paths = { Share: "", "Look": "/guest-page", Settings: "/settings", Stats: "/stats" };
-  for (const name of ["Look", "Settings", "Stats", "Share"] as const) {
-    await nav.getByRole("link", { name, exact: true }).click();
+  const paths = { Share: "", "Look": "/guest-page", "More options": "/settings", Stats: "/stats" };
+  for (const name of ["Look", "More options", "Stats", "Share"] as const) {
+    if (name === "Stats") await page.locator("#settings-card").getByRole("link", { name: /^Stats/ }).click();
+    else await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(`${eventUrl}${paths[name]}`);
-    await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+    if (name === "Stats") await expect(nav.getByRole("link", { name: "More options", exact: true })).toHaveAttribute("aria-current", "true");
+    else await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
     for (const [other, heading] of Object.entries(headings)) {
       if (other === name) await expect(heading).toBeVisible();
       else await expect(heading).toHaveCount(0);
@@ -48,15 +52,43 @@ test("each page of the host's event shows only its own part, and a save stays on
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(`${eventUrl}/settings`);
 
+  await nav.getByRole("link", { name: "Look", exact: true }).click();
   await page.getByRole("button", { name: /^Name and date/ }).click();
   await page.getByRole("textbox", { name: "Event name" }).fill(`Pages renamed ${RUN}`);
   await page.locator(".details").getByRole("button", { name: "Save" }).click();
-  await expect(page).toHaveURL(`${eventUrl}/settings`);
+  await expect(page).toHaveURL(`${eventUrl}/guest-page`);
   await expect(page.getByRole("heading", { name: `Pages renamed ${RUN}` })).toBeVisible();
-  await expect(headings.Settings).toBeVisible();
+  await expect(headings.Look).toBeVisible();
+  await page.goto(`${eventUrl}/settings`);
   await expect(reactions).toContainText("Likes only");
 
   await page.goto(`${eventUrl}#stats`);
   await expect(page).toHaveURL(`${eventUrl}/stats`);
   await expect(headings.Stats).toBeVisible();
+});
+
+test("an extra shows on the event's first page only while it is on, and its line opens and closes by keyboard", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `Extras ${RUN}`, settings: "just_me = 1" });
+  await host.goto(`/host/events/${id}`);
+  const extras = host.locator("#switched-on");
+  await expect(extras.getByRole("button")).toHaveCount(0);
+
+  await goToHostPage(host, "More options");
+  await host.getByRole("button", { name: /^Let guests add photos/ }).click();
+  await host.getByRole("switch", { name: "Let guests add photos" }).click();
+  await expect(host.locator("#toast")).toHaveText("Saved");
+
+  await goToHostPage(host, "Share");
+  const line = extras.getByRole("button", { name: /^Let guests add photos/ });
+  await expect(line).toContainText("On");
+  await line.focus();
+  await host.keyboard.press("Enter");
+  const guestUploads = host.getByRole("switch", { name: "Let guests add photos" });
+  await guestUploads.focus();
+  await host.keyboard.press("Space");
+  await expect(line).toHaveCount(0);
+  await expect(guestUploads).toBeFocused();
+  await host.keyboard.press("Escape");
+  await expect(host.locator("#just-me-sheet")).toBeHidden();
+  await expect(extras).toBeFocused();
 });

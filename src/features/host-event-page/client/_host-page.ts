@@ -1,7 +1,7 @@
 import { EXTENSION_DAYS } from "../../../core/kept-days";
 import { HOST_PAGES, parseHostPage, RELOADING_SAVES, SAVED_COOKIE, type HostPage, type ReloadingSave, type SavedFrom } from "../../../core/host-pages";
 
-// `/host/events/7/settings` is Settings; the event's own address, and `/upgrade` on it, are Share.
+// `/host/events/7/settings` is More options; the event's own address, and `/upgrade` on it, are Share.
 export function pageAt(pathname: string): HostPage {
   return parseHostPage(pathname.split("/")[4]);
 }

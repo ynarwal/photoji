@@ -7,7 +7,7 @@ const settingRow = (host: Page, name: RegExp) => host.locator("section.event").g
 test("renaming, extending and revoking say what changed and go back to the row", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Said aloud" });
   const settings = `/host/events/${id}/settings`;
-  await host.goto(settings);
+  await host.goto(`/host/events/${id}/guest-page`);
 
   await settingRow(host, /^Name and date/).click();
   await host.locator("#details-sheet").getByLabel("Event name").fill("Said twice");
@@ -16,10 +16,11 @@ test("renaming, extending and revoking say what changed and go back to the row",
   await expect(message(host)).toHaveText("Name and date saved.");
   await expect(settingRow(host, /^Name and date/)).toBeFocused();
 
+  await host.goto(settings);
   await settingRow(host, /^Extend by 30 days/).click();
   await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 30 days" }).click();
   await expect(message(host)).toHaveText("Extended by 30 days.");
-  await expect(settingRow(host, /^Name and date/)).toBeFocused();
+  await expect(settingRow(host, /^Who can join/)).toBeFocused();
 
   await settingRow(host, /^Revoke link/).click();
   await host.getByRole("button", { name: "Revoke and make a new link" }).click();
