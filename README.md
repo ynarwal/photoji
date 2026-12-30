@@ -63,7 +63,7 @@ The Stripe account can be shared with another site. Stripe sends every payment t
 
 ## Feature flags and R2 secrets on the live site
 
-Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A flag is on only when its value is `on`. None of these are set on the live site yet:
+Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A flag is on only when its value is `on`. On the live site only `FEATURE_FLAG_STUDIO` is set, to `on` since 30 December 2026:
 
 - `VAPID_PRIVATE_KEY` signs photo notifications. Without it they are off. `docs/notifications.md` explains the setup.
 - `FEATURE_FLAG_PRESIGNED_URLS` lets browsers send and fetch photo files straight from R2. Without it they go through the Worker. `docs/presigned-urls.md` explains the setup.
