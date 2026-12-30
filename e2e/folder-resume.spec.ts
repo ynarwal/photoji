@@ -131,8 +131,13 @@ function photosInEvent(id: number): number {
   return counted!.results[0]!.n;
 }
 
+function namesKept(id: number): string[] {
+  const [found] = JSON.parse(runSql(`SELECT original_name FROM photos WHERE event_id = ${id}`)) as { results: { original_name: string }[] }[];
+  return found!.results.map((photo) => photo.original_name);
+}
+
 test("a folder closed halfway carries on after one press, without a copy of any photo", async ({ browser }) => {
-  const { host, path } = await photographer(browser);
+  const { host, path, id } = await photographer(browser);
   await uploadSome(host, path, 5);
   await expect(host.locator("#upload-detail")).toHaveText("19 left. If you close this page, open it again and press Continue.");
   expect(await copiesKept(host)).toBe(0);
@@ -153,6 +158,7 @@ test("a folder closed halfway carries on after one press, without a copy of any 
   await later.reload();
   await expect(later.locator("#grid button.open")).toHaveCount(PHOTOS);
   await expect(card(later)).toBeHidden();
+  expect(namesKept(id).sort()).toEqual(Array.from({ length: PHOTOS }, (_, i) => `IMG_${i}.png`).sort());
 });
 
 test("a photo that arrived just before the page closed isn't added twice", async ({ browser }) => {

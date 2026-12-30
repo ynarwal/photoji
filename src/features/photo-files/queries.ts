@@ -7,6 +7,7 @@ import { STUDIO_BYTES } from "../../core/studio-room";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
+import type { OriginalName } from "./original-name";
 import type { ZipViewer } from "./zip-link";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
@@ -18,6 +19,7 @@ export type NewPhoto = {
   eventId: number;
   guestName: string;
   guestId: string;
+  originalName: OriginalName | null;
   contentType: string;
   originalBytes: number;
   copyBytes: number;
@@ -197,11 +199,11 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
     const closePending = source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : [];
     const results = await env.DB.batch([
       env.DB.prepare(
-        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, flag, copy_bytes)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?21 WHERE (?17 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
+        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, flag, copy_bytes, original_name)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?21, ?22 WHERE (?17 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
             AND (EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR (?15 IS NULL OR ${roomTakenSql("?2", "?16")} < ?15) AND ${studioBytesSql("?19", "?5")} < ?20)
             AND (SELECT event_date FROM events WHERE id = ?2) = ?18`,
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0, room.eventDate, room.studioId, STUDIO_BYTES, photo.copyBytes),
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, flag, room.limit, room.since, source === "pending upload" ? 1 : 0, room.eventDate, room.studioId, STUDIO_BYTES, photo.copyBytes, photo.originalName),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
       ...countBytes,
       ...closePending,
@@ -271,11 +273,12 @@ function fileStatement(env: Env, photoId: string, eventId: number, albumId: numb
 }
 
 // Returns the album the photo ends up in, which is another one when it was already filed.
-export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null): Promise<number | null> {
+export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string, { albumId, originalName }: { albumId: number | null; originalName: OriginalName | null }): Promise<number | null> {
   const [, , photos] = await env.DB.batch<Pick<PhotosRow, "album_id">>([
     uploaderStatement(env, photoId, eventId, guestId),
     fileStatement(env, photoId, eventId, albumId),
     env.DB.prepare("SELECT album_id FROM photos WHERE id = ? AND event_id = ?").bind(photoId, eventId),
+    env.DB.prepare("UPDATE photos SET original_name = ?3 WHERE id = ?1 AND event_id = ?2 AND original_name IS NULL AND ?3 IS NOT NULL").bind(photoId, eventId, originalName),
   ]);
   return photos?.results[0]?.album_id ?? null;
 }

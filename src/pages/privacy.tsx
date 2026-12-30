@@ -29,6 +29,10 @@ export function privacyPage(company: CompanySite | null = null, isHost = false, 
           <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>
           <li>A guest’s request to book the photographer, if they send one.</li>
           <li>The photos guests upload, and the thumbnails we make from them.</li>
+          <li>
+            The file names of photos the host adds, like DSC_0412.jpg, so a photo can be matched to the file on the host’s computer. Guests never see them, and we don’t keep the names of guests’
+            files. Each name is deleted with its photo.
+          </li>
           <li>Face data for the photos, locked so that we cannot read it, while the host lets guests find the photos they’re in. “Finding photos you’re in” below says how.</li>
           <li>Likes and comments.</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
