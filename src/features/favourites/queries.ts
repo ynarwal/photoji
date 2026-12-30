@@ -20,10 +20,6 @@ function parseLikedPhoto({ id, original_name: fileName, guest_name: likerName, l
   return isFavourite && hasLiker ? { id, fileName, likerName, likedAt } : wrongColumn();
 }
 
-export function anyFavouriteStatement(env: Env, eventId: number): D1PreparedStatement {
-  return env.DB.prepare(`SELECT 1 FROM photos JOIN guest_likes ON guest_likes.photo_id = photos.id WHERE photos.event_id = ? AND ${SHARED_SQL} LIMIT 1`).bind(eventId);
-}
-
 // Whole guest ids stay out of pages and addresses, because anyone holding one sees that guest's own photos.
 // With one MAX, SQLite takes guest_name from the row that has it: the name they had at their latest like.
 export async function loadPeople(env: Env, eventId: number): Promise<Person[]> {

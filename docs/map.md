@@ -191,9 +191,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/_keep-found.ts`: which way of keeping photos comes first on this device, which photos go in the next share, what the buttons say, and when a zip is too big to make on the phone.
 - `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.
 - `src/features/faces/client/dom/event-photos.ts`: reads the guest's own grid page by page, for the photo ids in it and the tiles of the ones found. It never asks for found photos by id.
-- `src/features/favourites/index.ts`: the favourites feature, which lists for the host who liked how many photos, on Share after the booking requests.
+- `src/features/favourites/index.ts`: the favourites feature, which lists for the host who liked how many photos, on Share after the booking requests, with a tip until someone does.
 - `src/features/favourites/routes.ts`: the list of people, which the card on Share loads, and the page with one person's favourites.
-- `src/features/favourites/queries.ts`: whether anyone liked a photo, which is all Share reads, who liked how many of an event's approved photos, and one person's photos with their file names. People are told apart by guest id, and only the start of it leaves here.
+- `src/features/favourites/queries.ts`: who liked how many of an event's approved photos, and one person's photos with their file names. People are told apart by guest id, and only the start of it leaves here.
 - `src/features/favourites/lightroom.ts`: turns file names into the text Lightroom Classic's filter can search for, and picks out the names it can't.
 - `src/features/favourites/views.tsx`: the Favourites card, the page with one person's favourites, and their styles.
 - `src/features/favourites/client/favourites-card.ts`: loads the list of people once the Favourites card is on screen.

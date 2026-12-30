@@ -29,6 +29,13 @@ test("a client taps hearts, and the photographer copies those file names with th
   ]);
   await expect(host.locator("#grid button.open")).toHaveCount(2);
 
+  const list = host.waitForResponse((response) => response.url().endsWith("/favourites"));
+  await host.goto(`/host/events/${id}`);
+  await favourites(host).scrollIntoViewIfNeeded();
+  expect((await list).status()).toBe(200);
+  await expect(favourites(host)).toContainText("Ask your client to tap the heart");
+  await expect(favourites(host).getByRole("link")).toHaveCount(0);
+
   const client = await (await browser.newContext()).newPage();
   await client.goto(path);
   await joinAs(client, "Priya");
@@ -96,4 +103,18 @@ test("the list waits until the card is on screen, opens in full with the keyboar
   await host.reload();
   await favourites(host).scrollIntoViewIfNeeded();
   await expect(favourites(host).getByRole("status")).toHaveText("Couldn’t load the list. Check your signal, then reload the page.");
+});
+
+test("with likes off the card shows only the picks from before", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Likes off", settings: "likes_enabled = 0" });
+  const photo = addNamedPhoto(id, "DSC_0001.jpg");
+  const list = host.waitForResponse((response) => response.url().endsWith("/favourites"));
+  await host.goto(`/host/events/${id}`);
+  expect((await list).status()).toBe(200);
+  await expect(favourites(host)).toBeHidden();
+
+  like(photo, 1, "Sam");
+  await host.reload();
+  await expect(favourites(host).getByRole("link", { name: "Sam 1 photo" })).toBeVisible();
+  await expect(favourites(host)).toContainText("Likes are off");
 });

@@ -32,12 +32,17 @@ async function openAsHost(path: string) {
 
 it("reads an event's likes only for the list, once, and nobody else's likes", async () => {
   const id = await largeWedding();
-  await largeWedding();
+  const unliked = await largeWedding();
   await largeWedding();
 
   const share = await openAsHost(`/host/events/${id}`);
   expect(share.body).toContain('id="favourites"');
   expect(share.rowsRead).toBeLessThan(3 * PHOTOS + 500);
+
+  await env.DB.prepare("DELETE FROM guest_likes WHERE photo_id LIKE ? || '-%'").bind(unliked).run();
+  const withoutLikes = await openAsHost(`/host/events/${unliked}`);
+  expect(withoutLikes.body).toContain('id="favourites"');
+  expect(withoutLikes.rowsRead).toBeLessThan(3 * PHOTOS + 500);
 
   const list = await openAsHost(`/host/events/${id}/favourites`);
   expect(list.body.match(/<li>/g)).toHaveLength(GUESTS);

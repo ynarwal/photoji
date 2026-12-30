@@ -17,8 +17,9 @@ export const FAVOURITES_CARD_ID = "favourites";
 const SHOWN_FIRST = 5;
 
 export const FAVOURITES_CARD_CSS = `
-#favourites > .note { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
+#favourites > .note { margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
 #favourites ul { margin: 0; padding: 0; list-style: none; }
+#favourites > .note:not(:empty) + .note:not(:empty), #favourites > ul { margin-top: var(--space-md); }
 #favourites li { border-top: 1px solid var(--hairline); }
 #favourites li a { display: flex; align-items: center; gap: 12px; min-height: 48px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: none; }
 #favourites li strong { flex: 1; min-width: 0; padding: var(--space-sm) 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -83,20 +84,20 @@ export function People({ eventId, people, listed }: { eventId: number; people: P
   );
 }
 
+// With likes off the card stays hidden until its script finds picks from before.
 export function FavouritesCard({ event }: { event: OwnedEvent }) {
+  const canLike = event.likes_enabled === 1;
   return (
-    <div class="card" id={FAVOURITES_CARD_ID} data-event-id={event.id}>
+    <div class="card" id={FAVOURITES_CARD_ID} data-event-id={event.id} hidden={!canLike}>
       <h2>Favourites</h2>
-      {event.likes_enabled === 1 ? (
-        <p class="note">Ask your client to tap the heart on the photos they want. Open their name to copy the file names.</p>
+      {canLike ? (
+        <p class="note">Ask your client to tap the heart on the photos they want. You’ll see their picks here, with file names for Lightroom.</p>
       ) : (
         <p class="note">
           Likes are off, so nobody can add more. <a href={hostPagePath(event.id, "settings")}>Switch them on in More options</a>.
         </p>
       )}
-      <p class="note" id="favourites-status" role="status">
-        Loading…
-      </p>
+      <p class="note" id="favourites-status" role="status"></p>
       <script type="module" src={clientScriptUrl("favourites-card")} />
     </div>
   );

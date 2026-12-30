@@ -8,6 +8,7 @@ import type { Setting } from "./setting";
 export type HostEventPageParts = {
   css?: string;
   cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) => Child;
+  cardAfterShare?: (event: OwnedEvent, photos: number) => Child;
   cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, spots: HostEventPageSpots[]) => Child;
   guestPageNote?: (event: OwnedEvent) => Child;
   guestPageLink?: (event: OwnedEvent) => Child;

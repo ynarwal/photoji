@@ -63,12 +63,16 @@ const copiedOf = (text: string) => /<textarea id="names"[^>]*>([^<]*)<\/textarea
 const thumbsOf = (text: string) => [...text.matchAll(/\/photos\/([0-9a-f-]{36})\/thumb/g)].map(([, id]) => id);
 
 describe("the Favourites card on the event page", () => {
-  it("isn't there until somebody likes a photo", async () => {
+  it("tells the photographer how it works once there is a photo a client can like", async () => {
     const event = await makeEvent();
-    const photo = await addPhoto(event);
     expect(await card(event)).toBeNull();
-    await like(photo, SAM, "Sam");
-    expect(await card(event)).toContain("tap the heart on the photos they want");
+    await addPhoto(event, { approved: 0 });
+    expect(await card(event)).toBeNull();
+    await addPhoto(event);
+    const tip = (await card(event))!;
+    expect(tip).toContain("Ask your client to tap the heart on the photos they want. You’ll see their picks here, with file names for Lightroom.");
+    expect(tip).not.toMatch(/^<div[^>]* hidden/);
+    expect(await people(event)).not.toContain("<li>");
   });
 
   it("lists each person once, most photos first, and keeps two people called Sam apart", async () => {
@@ -145,15 +149,16 @@ describe("the Favourites card on the event page", () => {
     expect(text).toContain(`Show the first ${PEOPLE_LISTED}`);
   });
 
-  it("says when likes are off and where to switch them on, only if someone had liked a photo", async () => {
+  it("stays hidden with likes off until its script finds picks, and then says where to switch likes on", async () => {
     const event = await makeEvent(0);
-    const photo = await addPhoto(event);
     expect(await card(event)).toBeNull();
-    await like(photo, SAM, "Sam");
+    const photo = await addPhoto(event);
     const text = (await card(event))!;
+    expect(text).toMatch(/^<div[^>]* hidden>/);
     expect(text).toContain("Likes are off");
     expect(text).toContain(`<a href="/host/events/${event.id}/settings">Switch them on in More options</a>`);
     expect(text).not.toContain("tap the heart");
+    await like(photo, SAM, "Sam");
     expect(rowsOf(await people(event))).toHaveLength(1);
   });
 
@@ -166,13 +171,6 @@ describe("the Favourites card on the event page", () => {
     expect(list).toContain("<strong>&#60;b&#62;Sam&#60;/b&#62;</strong>");
     for (const path of ["/guest-page", "/settings", "/stats", "/edit"]) expect((await request(`/host/events/${event.id}${path}`)).text, path).not.toContain('id="favourites"');
     for (const text of [first, list, (await page(event, SAM)).text]) expect(text).not.toContain(SAM);
-  });
-
-  it("isn't there when only photos waiting for approval were liked", async () => {
-    const event = await makeEvent();
-    await like(await addPhoto(event, { approved: 0 }), SAM, "Sam");
-    expect(await card(event)).toBeNull();
-    expect(rowsOf(await people(event))).toEqual([]);
   });
 
   it("sends a host who opens the list's own address to the card", async () => {
