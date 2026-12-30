@@ -8,6 +8,7 @@ test("a host makes an event that runs for several days, and a guest sees both da
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill("Lake weekend");
   await host.getByLabel("Date").fill("2027-03-12");
+  await host.getByText("More options").click();
   await host.getByLabel("Ends on (optional)").fill("2027-03-11");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host.locator("#end-date-error")).toHaveText("The event can’t end before it starts.");
@@ -32,7 +33,7 @@ test("a host adds a last day to an event and takes it away again", async ({ brow
   const { host, id, path } = await hostEvent(browser, { name: "Long party", settings: "event_date = '2027-01-15'" });
   const guest = await (await browser.newContext()).newPage();
   await host.goto(`/host/events/${id}`);
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "Look");
   const details = host.locator("#details-sheet");
 
   await host.getByRole("button", { name: /^Name and date/ }).click();

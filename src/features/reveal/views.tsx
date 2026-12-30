@@ -93,12 +93,14 @@ function revealValue(reveal: Reveal): Child {
 }
 
 export function revealSetting(columns: RevealColumns): Setting {
+  const reveal = parseReveal(columns);
   return {
     sheet: "reveal-sheet",
     icon: CLOCK_ICON,
     title: "When guests see photos",
     hint: "Show everyone’s photos right away, later or never.",
-    value: revealValue(parseReveal(columns)),
+    value: revealValue(reveal),
+    isExtraOn: reveal.mode !== "now",
     edit: { in: "more", group: "guests" },
   };
 }

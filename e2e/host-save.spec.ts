@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -28,7 +29,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Save party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
@@ -63,7 +64,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
 
   await host.clock.fastForward(12_000);
   await expect(host.locator("#toast")).toBeHidden();
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   navigations = 0;
   await markPage();
   const approvalRow = host.getByRole("button", { name: /^Approve photos first/ });
@@ -95,7 +96,7 @@ test("a setting switch is disabled with a spinner while saving and flips back on
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Spin party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
@@ -104,7 +105,7 @@ test("a setting switch is disabled with a spinner while saving and flips back on
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.fulfill({ status: 500, body: "nope" });
   });
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await host.getByRole("button", { name: /^Approve photos first/ }).click();
   const approval = host.getByRole("switch", { name: APPROVAL });
   await approval.click();
@@ -130,7 +131,7 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   const protect = host.getByRole("switch", { name: "Password protect this event" });
   await protect.check();
@@ -205,6 +206,7 @@ test("a sheet gives focus back to its own button, not to the one before it", asy
   await host.keyboard.press("Escape");
   await expect(host.locator("#show-qr")).toBeFocused();
 
+  await goToHostPage(host, "More options");
   const noteRow = host.locator('#checklist [data-sheet="welcome-sheet"]');
   await noteRow.click();
   await expect(host.locator("#welcome-sheet")).toBeVisible();
@@ -245,7 +247,6 @@ test("saving by keyboard keeps the host's place in the sheet, on the page and in
   await expect(host.locator("#reactions-sheet")).toBeHidden();
   await expect(row).toBeFocused();
 
-  await host.goto(`/host/events/${id}`);
   const printed = host.getByRole("button", { name: "Print the kit" });
   await printed.focus();
   await host.keyboard.press("Enter");

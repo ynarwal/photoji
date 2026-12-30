@@ -95,17 +95,18 @@ describe("host settings rows", () => {
     after("Printed QR codes and shared links will stop working", "revoke-sheet");
   });
 
-  it("puts only the welcome note under Look, Extend under Settings and Revoke under Danger", async () => {
+  it("puts the name, date and welcome note under Look, Extend under More options and Revoke under Danger", async () => {
     const id = await makeEvent("a5".repeat(16));
     let guestPage = await page(id, "/guest-page");
     let settings = await page(id, "/settings");
     const stats = await page(id, "/stats");
-    expect(guestPage.match(/<button [^>]*class="[^"]*setting-row/g)).toHaveLength(1);
+    expect(guestPage.match(/<button [^>]*class="[^"]*setting-row/g)).toHaveLength(2);
+    expect(rowText(guestPage, "details-sheet")).toMatch(/^Name and date Mon 1 Jun( 2026)?$/);
     expect(rowText(guestPage, "welcome-sheet")).toBe("Welcome note None");
     expect(rowText(settings, "extend-sheet")).toBe("Extend by 30 days Once");
     expect(rowText(settings, "revoke-sheet")).toBe("Revoke link");
-    const guestPageItems = [">Look</h2>", 'data-sheet="welcome-sheet"'];
-    const settingsItems = [">Settings</h2>", 'data-sheet="extend-sheet"', 'data-sheet="join-sheet"', "<h2 class=\"section-label\">Danger</h2>", 'data-sheet="revoke-sheet"'];
+    const guestPageItems = [">Look</h2>", 'data-sheet="details-sheet"', 'data-sheet="welcome-sheet"'];
+    const settingsItems = [">More options</h2>", 'data-sheet="extend-sheet"', 'data-sheet="join-sheet"', "<h2 class=\"section-label\">Danger</h2>", 'data-sheet="revoke-sheet"'];
     const statsLabel = "<h2 class=\"section-label\">Stats</h2>";
     for (const [html, items] of [[guestPage, guestPageItems], [settings, settingsItems]] as const) {
       const order = items.map((t) => html.indexOf(t));

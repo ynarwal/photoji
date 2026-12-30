@@ -290,11 +290,13 @@ describe("the host event page with parts", () => {
     const settings = await pageAt("/settings");
     const inOrder = (html: string, texts: string[]) => texts.map((text) => html.indexOf(text)).every((index, i, all) => index > 0 && (i === 0 || index > all[i - 1]!));
 
-    expect(inOrder(share, ['class="event-header"', 'id="share"', 'id="checklist"', 'class="sharecard upgrade-card"'])).toBe(true);
+    expect(inOrder(share, ['class="event-header"', 'id="add-photos"', 'id="share"', 'id="switched-on"', 'class="sharecard upgrade-card"'])).toBe(true);
+    expect(inOrder(share.slice(share.indexOf('id="switched-on"')), ['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'class="sharecard upgrade-card"'])).toBe(true);
     expect(guestPage).toContain('data-sheet="welcome-sheet"');
     expect(settings).toContain('id="settings-card"');
     expect(guestPage).not.toContain('id="settings-card"');
-    expect(settings).not.toContain('data-sheet="welcome-sheet"');
+    const settingRows = settings.slice(settings.indexOf('id="settings-card"'), settings.indexOf('id="checklist"'));
+    expect(settingRows).not.toContain('data-sheet="welcome-sheet"');
     expect(inOrder(settings, ['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"'])).toBe(true);
     for (const row of ['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"']) expect(guestPage).not.toContain(row);
     expect(inOrder(settings, ['<dialog id="welcome-sheet"', '<dialog id="join-sheet"', 'class="invite-add"', "amy@example.com", 'class="protect"', '<dialog id="reveal-sheet"', '<dialog id="approval-sheet"'])).toBe(true);

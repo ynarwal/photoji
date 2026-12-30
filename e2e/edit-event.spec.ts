@@ -246,14 +246,14 @@ test("Edit event says so when it can't open, and opens on the next try", async (
 });
 
 for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 740, height: 360 }]) {
-  test(`at ${viewport.width} by ${viewport.height} More settings takes the place of the words Add photos, and a failure covers neither it nor a sheet`, async ({ browser }) => {
+  test(`at ${viewport.width} by ${viewport.height} More options takes the place of the words Add photos, and a failure covers neither it nor a sheet`, async ({ browser }) => {
     const { host, path } = await hostEvent(browser, { name: "Words", photos: 1, viewport });
     await host.goto(path);
     const words = host.locator("#add .add-label");
     await expect(words).toBeInViewport({ ratio: 1 });
     await startEditing(host);
     await expect(words).toBeHidden();
-    const moreButton = host.getByRole("button", { name: /^More settings/ });
+    const moreButton = host.getByRole("button", { name: /^More options/ });
     await expect(moreButton).toBeInViewport({ ratio: 1 });
 
     const more = await openMore(host);
@@ -277,7 +277,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }
   });
 }
 
-test("extending an event keeps More settings open and shows the new days left", async ({ browser }) => {
+test("extending an event keeps More options open and shows the new days left", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "Longer", photos: 1, settings: `expires_at = ${Date.now() + 40 * 86_400_000}` });
   await host.goto(path);
   await startEditing(host);

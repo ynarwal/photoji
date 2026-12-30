@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -27,7 +28,7 @@ async function lockedEvent(host: Page, name: string): Promise<string> {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -35,7 +36,7 @@ async function lockedEvent(host: Page, name: string): Promise<string> {
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
   await host.reload();
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Password protect this event" }).check();
   await host.getByLabel("Password", { exact: true }).fill("hunter22");
@@ -85,7 +86,8 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
 test("a screen that opens the slideshow of a password event is asked for the password, then shows the slideshow", async ({ browser, page }) => {
   const host = await signedInHost(browser, `pw-screen-${RUN}@example.com`);
   const path = await lockedEvent(host, `Big screen ${RUN}`);
-  await host.getByRole("button", { name: "Slideshow", exact: true }).click();
+  await goToHostPage(host, "More options");
+  await host.getByRole("button", { name: /^Slideshow/ }).click();
   await expect(host.locator("#slideshow-sheet")).toContainText("The venue screen will ask for the event’s password first.");
 
   await page.goto(`${path}/slideshow`);

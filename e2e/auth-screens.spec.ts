@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { letGuestsAdd } from "./new-event";
 import { expect, test, type Locator, type Page } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
@@ -18,7 +19,7 @@ test("guest name prompt focuses the name field and shows the button without scro
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Auth party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

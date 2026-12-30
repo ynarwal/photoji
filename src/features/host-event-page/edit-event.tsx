@@ -3,12 +3,13 @@ import { CHEVRON_ICON, COVER_ICON, FILTER_ICON, PEN_ICON } from "../../icons";
 import { raw, styleText } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { SheetHeader } from "../../core/layout";
+import { hostPagePath } from "../../core/host-pages";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
-import type { OnPart, Setting, SettingSwitch } from "../../core/setting";
+import { MORE_OPTIONS, type OnPart, type Setting, type SettingSwitch } from "../../core/setting";
 import { CoverSheet } from "./cover-sheet";
 import { EDIT_EVENT_CSS } from "./edit-styles";
-import { canSetWhoJoins, eventSettings } from "./settings-list";
+import { canSetWhoJoins, eventSettings, STATS_WORDS } from "./settings-list";
 import { DeleteEventSheet, DetailsSheet, ExtendSheet, JoinSheet, RevokeSheet, WelcomeSheet } from "./settings-sheets";
 
 const MORE_GROUPS = [
@@ -59,8 +60,21 @@ function SwitchRow({ eventId, option }: { eventId: number; option: SettingSwitch
   );
 }
 
+function PageRow({ path, title, hint }: { path: string; title: string; hint: string }) {
+  return (
+    <a class="edit-row" href={path}>
+      <span class="about">
+        <span class="title">{title}</span>
+        <span class="hint">{hint}</span>
+      </span>
+      {raw(CHEVRON_ICON)}
+    </a>
+  );
+}
+
 function MoreRow({ eventId, setting }: { eventId: number; setting: Setting }) {
   const { edit, sheet, title, hint, value, id, isPaidOnly, isDestructive, isHidden } = setting;
+  if (edit.in === "host-page") return <PageRow path={hostPagePath(eventId, "settings")} title={title} hint={hint} />;
   if (edit.in !== "more") return null;
   if (edit.switches) return edit.switches.map((option) => <SwitchRow eventId={eventId} option={option} />);
   const classes = ["edit-row", isPaidOnly ? "paid-only" : "", isDestructive ? "destructive" : ""];
@@ -76,31 +90,20 @@ function MoreRow({ eventId, setting }: { eventId: number; setting: Setting }) {
   );
 }
 
-function HostPageRow({ eventId }: { eventId: number }) {
-  return (
-    <a class="edit-row" href={`/host/events/${eventId}`}>
-      <span class="about">
-        <span class="title">Share, print and stats</span>
-        <span class="hint">Your link and QR code, print kit, photo download, stats and plan.</span>
-      </span>
-      {raw(CHEVRON_ICON)}
-    </a>
-  );
-}
-
 function MoreSheet({ eventId, settings }: { eventId: number; settings: Setting[] }) {
   return (
     <dialog id="edit-more-sheet" class="sheet" aria-labelledby="edit-more-sheet-title">
       <SheetHeader>
-        <h2 id="edit-more-sheet-title">More settings</h2>
+        <h2 id="edit-more-sheet-title">{MORE_OPTIONS}</h2>
       </SheetHeader>
       {MORE_GROUPS.map(({ group, title }) => (
         <>
           <h3>{title}</h3>
           <div class="edit-group">
-            {group === "event" ? <HostPageRow eventId={eventId} /> : null}
+            {group === "event" ? <PageRow path={hostPagePath(eventId, "share")} title="Share and print" hint="Your link and QR code, print kit and plan." /> : null}
+            {group === "event" ? <PageRow path={hostPagePath(eventId, "stats")} {...STATS_WORDS} /> : null}
             {settings
-              .filter(({ edit }) => edit.in === "more" && edit.group === group)
+              .filter(({ edit }) => (edit.in === "more" ? edit.group === group : edit.in === "host-page" && group === "event"))
               .map((setting) => (
                 <MoreRow eventId={eventId} setting={setting} />
               ))}
@@ -157,7 +160,7 @@ export function EditEvent({ event, hasPhotos, storedPhotos, url, country, parts,
         <button type="button" data-sheet="edit-more-sheet">
           {raw(FILTER_ICON)}
           <span class="edit-words">
-            <b>More settings</b>
+            <b>{MORE_OPTIONS}</b>
             <small>Who can join, approving photos, likes</small>
           </span>
         </button>

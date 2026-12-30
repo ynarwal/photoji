@@ -29,7 +29,7 @@ test("Enter pressed twice on a waiting photo's Delete leaves the photo there", a
 test("the questions before deleting an event and replacing its link start on Cancel and read out what is lost", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Kept event", viewport: PHONE });
   await host.goto(`/host/events/${id}`);
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
 
   await host.locator('[data-sheet="delete-event-sheet"]').press("Enter");
   await startsOnCancel(host.locator("#delete-event-sheet"), /Every photo is deleted for good.*isn’t refunded/);

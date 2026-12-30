@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "./test";
 import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -21,7 +22,7 @@ test("holding a photo for half a second starts selecting it; a tap still opens i
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Hold party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -65,7 +66,7 @@ test("guests download two selected photos as a zip, and one as the photo itself"
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Select party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -150,7 +151,7 @@ test("the host selects three photos and deletes them after one confirmation", as
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Bulk delete ${RUN}`);
   await page.getByLabel("Date").fill(TODAY);
-  await page.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(page);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

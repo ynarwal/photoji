@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -84,7 +85,7 @@ test("the host page hides approval and upload stats until guests can add photos,
     await host.goto("/host/new");
     await host.getByLabel("Event name").fill(name);
     await host.getByLabel("Date").fill(TODAY);
-    await host.getByLabel("Let guests add photos").setChecked(guestsAdd);
+    await letGuestsAdd(host, guestsAdd);
     await host.getByRole("button", { name: "Create event" }).click();
     await expect(host).toHaveURL(/\/host\/events\/\d+$/);
     // Approval comes with a paid plan; new events start free.

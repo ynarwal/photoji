@@ -13,6 +13,7 @@ export function notificationsSetting(): Setting {
     title: TITLE,
     hint: "Get a message on this device when guests add photos.",
     value: "Off",
+    isExtraOn: false,
     id: "notifications-row",
     isHidden: true,
     edit: { in: "more", group: "event" },

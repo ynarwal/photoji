@@ -3,6 +3,7 @@ import { expect, test, type Browser } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
+import { letGuestsAdd } from "./new-event";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -26,7 +27,7 @@ async function newEventLink(browser: Browser, label: string): Promise<string> {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Sheets ${label} ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();

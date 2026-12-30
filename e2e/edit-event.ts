@@ -11,8 +11,8 @@ export async function startEditing(page: Page) {
 }
 
 export async function openMore(page: Page) {
-  await page.getByRole("button", { name: /^More settings/ }).click();
-  const more = page.getByRole("dialog", { name: "More settings" });
+  await page.getByRole("button", { name: /^More options/ }).click();
+  const more = page.getByRole("dialog", { name: "More options" });
   await expect(more).toBeVisible();
   return more;
 }

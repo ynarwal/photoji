@@ -38,7 +38,7 @@ async function openSettings(page: Page): Promise<string[]> {
   await page.goto("/host");
   await page.getByRole("link", { name: "Manage Push party" }).click();
   await page.waitForURL(/\/host\/events\/\d+$/);
-  await goToHostPage(page, "Settings");
+  await goToHostPage(page, "More options");
   return sent;
 }
 

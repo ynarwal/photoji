@@ -77,11 +77,6 @@ function showCounts(page: Document): void {
   }
   const lastPhoto = page.querySelector(".appbar .last-photo");
   if (lastPhoto) document.querySelector(".appbar .dateline")?.after(lastPhoto);
-  for (const id of ["cover-slot", "checklist"]) {
-    const now = document.getElementById(id);
-    const next = page.getElementById(id);
-    if (now && next && now.innerHTML !== next.innerHTML) now.replaceChildren(...next.childNodes);
-  }
 }
 
 function showSaved(page: Document, turn: number): void {

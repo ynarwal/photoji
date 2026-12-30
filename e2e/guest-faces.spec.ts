@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
+import { letGuestsAdd } from "./new-event";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -26,12 +27,12 @@ test("guests opt in to photos I'm in only while the host leaves it on", async ({
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Faces party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "More options");
   const row = host.getByRole("button", { name: /^Let guests find photos/ });
   await expect(row).toContainText("On");
   await row.click();

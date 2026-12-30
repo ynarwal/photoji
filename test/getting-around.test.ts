@@ -118,20 +118,26 @@ describe("landmarks and headings", () => {
   });
 });
 
+it("links the stats from More options, at the address they always had", async () => {
+  const moreOptions = await htmlOf(`/host/events/${eventId}/settings`, HOST);
+  expect(moreOptions).toMatch(new RegExp(`<a class="secondary setting-row" href="/host/events/${eventId}/stats">.*?<span class="title">Stats</span>`, "s"));
+});
+
 it("links each page of the event from the row at its top, marking the one open, which holds its part", async () => {
   const pages = [
     { label: "Share", path: `/host/events/${eventId}`, id: "share" },
     { label: "Look", path: `/host/events/${eventId}/guest-page`, id: "guest-page" },
-    { label: "Settings", path: `/host/events/${eventId}/settings`, id: "settings" },
-    { label: "Stats", path: `/host/events/${eventId}/stats`, id: "stats" },
+    { label: "More options", path: `/host/events/${eventId}/settings`, id: "settings" },
   ];
-  for (const open of pages) {
+  const stats = { label: "Stats", path: `/host/events/${eventId}/stats`, id: "stats" };
+  for (const open of [...pages, stats]) {
     const html = await htmlOf(open.path, HOST);
     const nav = html.match(/<nav id="section-nav" aria-label="Event pages">(.*?)<\/nav>/)![1]!;
-    const links = [...nav.matchAll(/<a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a>/g)];
+    const links = [...nav.matchAll(/<a href="([^"]+)"(?: aria-current="(page|true)")?>([^<]+)<\/a>/g)];
     expect(links.map((link) => link[3]), open.label).toEqual(pages.map((page) => page.label));
     expect(links.map((link) => link[1]), open.label).toEqual(pages.map((page) => page.path));
-    expect(links.map((link) => link[2] !== undefined), open.label).toEqual(pages.map((page) => page === open));
-    for (const { id } of pages) expect(html.match(new RegExp(` id="${id}"`, "g")) ?? [], `${id} on ${open.label}`).toHaveLength(id === open.id ? 1 : 0);
+    const currentTab = open === stats ? ["More options", "true"] : [open.label, "page"];
+    expect(links.filter((link) => link[2] !== undefined).map((link) => [link[3], link[2]]), open.label).toEqual([currentTab]);
+    for (const { id } of [...pages, stats]) expect(html.match(new RegExp(` id="${id}"`, "g")) ?? [], `${id} on ${open.label}`).toHaveLength(id === open.id ? 1 : 0);
   }
 });

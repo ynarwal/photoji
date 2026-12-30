@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { letGuestsAdd } from "./new-event";
 import { expect, test, type BrowserContext, type Locator, type Page } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
@@ -67,7 +68,7 @@ test("an open sheet and its field sit above the phone keyboard", async ({ browse
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Keyboard party ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
-  await host.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(host);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = (await host.locator("section.event .copy").getAttribute("data-link")) ?? "";
 

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { letGuestsAdd } from "./new-event";
 import { expect, test, type Browser } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
@@ -16,7 +17,7 @@ async function hostWithPhotos(browser: Browser, name: string, count: number) {
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(name);
   await page.getByLabel("Date").fill(TODAY);
-  await page.getByLabel("Let guests add photos").check();
+  await letGuestsAdd(page);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;

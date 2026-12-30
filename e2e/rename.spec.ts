@@ -21,7 +21,7 @@ test("a host renames an event and changes its date", async ({ browser }) => {
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Name and date/ }).click();
   await host.getByRole("textbox", { name: "Event name" }).fill(`Wedding ${RUN}`);
   await host.getByLabel("Date", { exact: true }).fill("2027-02-20");

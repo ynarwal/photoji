@@ -120,3 +120,49 @@ test("on a computer the date field keeps the browser's own hint", async ({ brows
   const page = await newEventPage(browser, "computer", false);
   expect(await hintOver(page.getByLabel("Date"))).not.toContain(HINT);
 });
+
+// Whether the browser's own dd/mm/yyyy can be seen, by comparing the field with and without it.
+async function drawsItsOwnHint(page: Page, date: Locator): Promise<boolean> {
+  const shown = await date.screenshot({ caret: "hide" });
+  const hidden = await page.addStyleTag({ content: "input::-webkit-datetime-edit { visibility: hidden !important; }" });
+  const without = await date.screenshot({ caret: "hide" });
+  await hidden.evaluate((style) => (style as HTMLStyleElement).remove());
+  return !shown.equals(without);
+}
+
+test("an empty date field shows one hint, whichever the browser draws", async ({ browser }) => {
+  const phone = await newEventPage(browser, "one-hint-phone", true);
+  const date = phone.getByLabel("Date");
+  expect(await hintOver(date)).toContain(HINT);
+  expect(await drawsItsOwnHint(phone, date)).toBe(false);
+  await date.focus();
+  expect(await hintOver(date)).not.toContain(HINT);
+  expect(await drawsItsOwnHint(phone, date)).toBe(true);
+
+  const computer = await newEventPage(browser, "one-hint-computer", false);
+  expect(await drawsItsOwnHint(computer, computer.getByLabel("Date"))).toBe(true);
+});
+
+test("the form asks for a name and a date, and opens More options when half a date in it stops the event being made", async ({ browser }) => {
+  const page = await newEventPage(browser, "half-a-date", false);
+  const lastDay = page.getByLabel("Ends on (optional)");
+  const more = page.locator("summary", { hasText: "More options" });
+  await expect(page.getByLabel("Event name")).toBeVisible();
+  await expect(page.getByLabel("Date")).toBeVisible();
+  await expect(lastDay).toBeHidden();
+  await expect(page.getByLabel("Let guests add photos")).toBeHidden();
+
+  await page.getByLabel("Event name").fill("Half a date");
+  await page.getByLabel("Date").fill(TODAY);
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(lastDay).toBeFocused();
+  await page.keyboard.type("12");
+  await more.click();
+  await expect(lastDay).toBeHidden();
+  await page.getByRole("button", { name: "Create event" }).click();
+  await expect(lastDay).toBeVisible();
+  await expect(lastDay).toBeFocused();
+  await expect(page).toHaveURL(/\/host\/new$/);
+});

@@ -31,6 +31,7 @@ export const DELETE_ICON = icon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-
 export const FLAG_ICON = icon('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>');
 export const BELL_ICON = icon('<path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20.5h4"/>');
 export const CLOSE_ICON = icon('<path d="M6 6l12 12M18 6L6 18"/>');
+export const STATS_ICON = icon('<path d="M5 20v-7M12 20V4M19 20v-11"/>');
 export const COMMENT_ICON = icon('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>');
 export const DOWNLOAD_ICON = icon('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>');
 export const EYE_ICON = icon('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');

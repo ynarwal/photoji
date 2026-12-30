@@ -14,7 +14,7 @@ const dateIn = (days: number) => new Date(Date.now() + days * DAY_MS).toISOStrin
 
 async function openDetails(host: Page, id: number) {
   await host.goto(`/host/events/${id}`);
-  await goToHostPage(host, "Settings");
+  await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Name and date/ }).click();
   return host.locator("#details-sheet");
 }

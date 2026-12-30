@@ -132,6 +132,7 @@ test("a paid company event's link preview shows the company's image from its own
 test("a host in no company sees the create form as before", async ({ browser }) => {
   const dan = await signedInHost(browser, DAN);
   await fillNewEvent(dan, `Dan's party ${RUN}`);
+  await dan.getByText("More options").click();
   await expect(dan.getByRole("switch", { name: "Let guests add photos" })).toBeVisible();
   await expect(dan.getByRole("group", { name: "Whose event is it?" })).toHaveCount(0);
   await expect(dan.getByRole("radio", { name: /^Personal/ })).toHaveCount(0);

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { goToHostPage } from "./host-pages";
 import { expect, test } from "./test";
 import { BASE_URL, runSql, TODAY } from "./worker";
 
@@ -21,9 +22,9 @@ test("the slideshow sheet shows the slideshow URL and a QR code", async ({ brows
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   // The slideshow comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE host_email = 'ssdev-${RUN}@example.com'`);
-  await host.reload();
+  await goToHostPage(host, "More options");
 
-  await host.getByRole("button", { name: "Slideshow", exact: true }).click();
+  await host.getByRole("button", { name: /^Slideshow/ }).click();
   const row = host.locator("#slideshow-sheet #slideshow-device");
   await expect(row.locator(".slideshow-qr svg")).toBeVisible();
   const href = await host.locator("#slideshow").getAttribute("href");
