@@ -9,6 +9,7 @@ type PhotoLinkHost = {
   openViewer(tile: HTMLElement): void;
 };
 
+const LINK_COPIED = "Link copied. It opens the whole event on this photo.";
 const OPENING = "Opening the photo…";
 const OPENING_TOAST_MS = 60_000;
 
@@ -18,7 +19,7 @@ export function setUpPhotoLink({ host, grid, viewer, current, openViewer }: Phot
     const id = current()?.dataset.id;
     if (id === undefined) return;
     const link = photoLink(copyButton.dataset.link ?? `${location.origin}/e/${host.token}`, id);
-    if (await copyText(link)) host.showToast("Link copied");
+    if (await copyText(link)) host.showToast(LINK_COPIED);
     else host.showError("Couldn’t copy the link.");
   });
 

@@ -60,7 +60,7 @@ export async function loseStoragePartway(page: Page): Promise<void> {
 async function shareFirstPhoto(page: Page): Promise<Buffer> {
   await page.locator("#grid button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
-  await page.locator("#download").click();
+  await page.locator("#share-photo").click();
   await expect.poll(() => shareCount(page)).toBe(1);
   const [photo] = await lastShared(page);
   return photo!;

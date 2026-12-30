@@ -39,4 +39,5 @@ export const PLUS_ICON = icon('<path d="M12 5v14M5 12h14"/>');
 export const FILTER_ICON = icon('<path d="M4 7h16M7 12h10M10 17h4"/>');
 
 export const ALBUM_ICON = icon('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
+export const COPY_PHOTO_ICON = icon('<path d="M10 9h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM8 18l4-4 3 3 2-2 3 3M4 15V6a2 2 0 0 1 2-2h9"/>');
 export const COVER_ICON = icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/>');

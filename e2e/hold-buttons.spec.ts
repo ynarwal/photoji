@@ -27,5 +27,5 @@ test("holding a button on the event page or an open photo selects no text", asyn
 
   await page.locator("button.open").click();
   await expect(page.locator("#viewer")).toBeVisible();
-  await expectNoSelection(page, ["#close", "#comments-btn", "#like-full", "#report", "#download"]);
+  await expectNoSelection(page, ["#close", "#comments-btn", "#like-full", "#report", "#download", "#share-photo"]);
 });

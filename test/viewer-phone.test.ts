@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 import { Viewer } from "../src/features/event-page/viewer";
+import { COPY_ICON, COPY_PHOTO_ICON, SHARE_ICON } from "../src/icons";
 
 const actionsOf = (isHost: boolean) => {
   const html = String(Viewer({ isHost, reactions: { likes: true, comments: true } }));
@@ -9,8 +10,8 @@ const actionsOf = (isHost: boolean) => {
 
 describe("the photo viewer on phones", () => {
   it.each([
-    { isHost: false, count: 6 },
-    { isHost: true, count: 9 },
+    { isHost: false, count: 7 },
+    { isHost: true, count: 10 },
   ])("names every button for a screen reader, since phones show only icons, when host is $isHost", ({ isHost, count }) => {
     const actions = actionsOf(isHost);
     expect(actions).toHaveLength(count);
@@ -37,6 +38,20 @@ describe("the photo viewer on phones", () => {
   it("drops the words where a small computer window has no room for them, and a host's row sooner than a guest's", () => {
     expect(EVENT_PAGE_CSS).toContain("@media (max-width: 1099px) {\n  #viewer .pill .label { display: none; }");
     expect(EVENT_PAGE_CSS).toContain("@media (max-width: 1279px) {\n  #viewer:has(#more-btn) .pill .label { display: none; }");
+  });
+
+  it("keeps only the everyday words in a host's row on a laptop, so it stays clear of the comments", () => {
+    const rule = "@media (max-width: 1599px) {\n  #viewer:has(#more-btn) :is(#use-as-cover, #add-to-album, #copy-link) .label { display: none; }";
+    expect(EVENT_PAGE_CSS).toContain(rule);
+  });
+
+  it("holds a picture for Copy photo beside the Share arrow, unlike Copy link's", () => {
+    const button = String(Viewer({ isHost: false, reactions: { likes: true, comments: true } })).match(/<button[^>]*id="share-photo"[\s\S]*?<\/button>/)![0];
+    expect(button).toMatch(/^<button[^>]* hidden/);
+    expect(button).toContain(String(SHARE_ICON));
+    expect(button).toContain(`<span class="copy-icon" hidden="">${COPY_PHOTO_ICON}</span>`);
+    expect(COPY_PHOTO_ICON).toContain("<svg");
+    expect(COPY_PHOTO_ICON).not.toBe(COPY_ICON);
   });
 
   it("stretches the header's small buttons and the chips to 44px of tappable height", () => {

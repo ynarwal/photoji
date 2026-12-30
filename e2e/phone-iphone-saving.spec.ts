@@ -5,6 +5,7 @@ import {
   saveWhenTheSheetIsRefused,
   saveWhenThePhotoIsCutOff,
   SAVING_TIMEOUT_MS,
+  shareOnTheSecondTap,
 } from "./photo-saving";
 import { devices, test } from "./test";
 import { SAFARI_SERVER } from "./worker";
@@ -30,4 +31,8 @@ test("a photo still saves when an iPhone refuses to open the share sheet", async
 
 test("closing the share sheet on an iPhone saves nothing, and the next tap works", async ({ page }) => {
   await closeTheSheetThenSave(page, SAFARI_SERVER);
+});
+
+test("when an iPhone refuses the share sheet after a slow photo, the next tap opens it with the photo", async ({ page }) => {
+  await shareOnTheSecondTap(page, SAFARI_SERVER);
 });

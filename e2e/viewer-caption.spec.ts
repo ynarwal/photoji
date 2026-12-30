@@ -37,7 +37,7 @@ function overlaps(a: Box, b: Box): boolean {
 async function expectPhotoUncovered(page: Page, ratio: number) {
   const photo = (await page.locator("#placeholder").boundingBox())!;
   expect(photo.width / photo.height).toBeCloseTo(ratio, 1);
-  for (const id of ["who", "when", "position", "comments-btn", "like-full", "star-full", "download", "more-btn", "close"]) {
+  for (const id of ["who", "when", "position", "comments-btn", "like-full", "star-full", "download", "share-photo", "more-btn", "close"]) {
     const box = (await page.locator(`#${id}`).boundingBox())!;
     expect(overlaps(box, photo), id).toBe(false);
   }
@@ -90,7 +90,7 @@ test("on a phone a host's upright photo fills the screen's width, less a sliver"
 test("on a phone the host's buttons stay in one row", async ({ browser }) => {
   const page = await openPhoto(browser, "caption-row");
   const tops: number[] = [];
-  for (const id of ["comments-btn", "like-full", "star-full", "download", "more-btn"]) tops.push((await page.locator(`#${id}`).boundingBox())!.y);
+  for (const id of ["comments-btn", "like-full", "star-full", "download", "share-photo", "more-btn"]) tops.push((await page.locator(`#${id}`).boundingBox())!.y);
   expect(new Set(tops.map(Math.round)).size).toBe(1);
 });
 
@@ -98,7 +98,7 @@ test("on a computer the host's buttons all stay in the bar, with no More", async
   const page = await openPhoto(browser, "caption-computer");
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator("#comments-panel")).toBeVisible();
-  for (const id of ["like-full", "star-full", "use-as-cover", "add-to-album", "delete", "copy-link", "download"]) {
+  for (const id of ["like-full", "star-full", "use-as-cover", "add-to-album", "delete", "copy-link", "download", "share-photo"]) {
     await expect(page.locator(`#${id}`), id).toBeVisible();
   }
   await expect(page.locator("#more-btn")).toBeHidden();
@@ -109,7 +109,7 @@ test("a host copies a photo's link from More, and Back then closes only the view
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const event = page.url();
   await chooseFromMore(page, "Copy link to photo");
-  await expect(page.locator("#toast")).toHaveText("Link copied");
+  await expect(page.locator("#toast")).toHaveText("Link copied. It opens the whole event on this photo.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`${event}#photo-`);
   await expect(page.locator("#more-sheet")).toBeHidden();
   await page.waitForFunction(() => history.state?.viewer === true);

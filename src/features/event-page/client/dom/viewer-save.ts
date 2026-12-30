@@ -1,13 +1,46 @@
-import { byId } from "../../../../client/dom/find";
+import { isIphoneOrIpad } from "../../../../client/_device";
+import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { canShareFiles } from "../../../../client/dom/can-share-files";
 import { fetchOriginal } from "../../../../client/dom/fetch-original";
+import { byId, find } from "../../../../client/dom/find";
+import type { Toasts } from "../../../../client/_toast";
+import { afterPhotoShareFailed, photoButtons, smallerCopyWords, type SmallerReason } from "../_photo-share";
+import { canCopyPhotos, copyPhoto } from "./copy-photo";
 
-type SaveHost = { photoUrl(id: string): string; originalUrl(id: string): string; current(): HTMLElement | undefined };
+type SaveHost = {
+  host: Pick<Toasts, "showToast" | "showError" | "hideToast">;
+  photoUrl(id: string): string;
+  displayUrl(id: string): string;
+  originalUrl(id: string): string;
+  current(): HTMLElement | undefined;
+};
+type ReadyPhoto = { id: string; file: File; smaller: SmallerReason | null };
 
-export function setUpSave({ photoUrl, originalUrl, current }: SaveHost): { showSave(tile: HTMLElement): void } {
+const STILL_ARRIVING = 409;
+const TAP_TO_SHARE = "The photo is ready. Tap again to share it.";
+const TAP_TO_SAVE_OR_SHARE = "The photo is ready. Tap again to save or share it.";
+const CANT_SHARE = "Couldn’t share the photo. Check your signal and try again, or download it.";
+const CANT_COPY = "Couldn’t copy the photo. Try again, or download it.";
+const COPIED = "Photo copied. Paste it into a chat or an email.";
+
+export function setUpSave({ host, photoUrl, displayUrl, originalUrl, current }: SaveHost): { showSave(tile: HTMLElement): void } {
   const downloadLink = byId("download", HTMLAnchorElement);
-  let isSaving = false;
+  const shareButton = byId("share-photo", HTMLButtonElement);
+  const { share, hasDownload } = photoButtons({
+    isIphone: isIphoneOrIpad({ userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints }),
+    canShareFiles: canShareFiles(),
+    canCopyPhotos: canCopyPhotos(),
+  });
   let startedFetch: { id: string; response: Promise<Response> } | null = null;
+  let readyPhoto: ReadyPhoto | null = null;
+
+  downloadLink.hidden = !hasDownload;
+  shareButton.hidden = share === null;
+  if (share) {
+    shareButton.setAttribute("aria-label", share.name);
+    find(shareButton, ".label").textContent = share.label;
+  }
+  if (share?.kind === "copy") find(shareButton, "svg", SVGElement).replaceWith(find(shareButton, ".copy-icon svg", SVGElement));
 
   const servedOriginal = (id: string) => `${photoUrl(id)}/original`;
 
@@ -20,39 +53,71 @@ export function setUpSave({ photoUrl, originalUrl, current }: SaveHost): { showS
     return response;
   }
 
-  async function share({ dataset }: HTMLElement, id: string): Promise<void> {
-    const response = await startFetch(id);
-    if (!response.ok) throw new Error(`The original answered ${response.status}`);
-    const blob = await response.blob();
-    const fallbackName = `${id.slice(0, 8)}.${blob.type.split("/")[1] || "jpg"}`;
-    await navigator.share({ files: [new File([blob], dataset.saveName || fallbackName, { type: blob.type })] });
+  function fileNamed(saveName: string | undefined, id: string, blob: Blob): File {
+    const extension = blob.type.split("/")[1] || "jpg";
+    return new File([blob], saveName || `${id.slice(0, 8)}.${extension}`, { type: blob.type });
   }
 
-  downloadLink.addEventListener("pointerdown", () => {
-    const id = current()?.dataset.id;
-    if (canShareFiles() && id && !isSaving) startFetch(id);
-  });
+  async function smallerPhoto(id: string, saveName: string | undefined, smaller: SmallerReason): Promise<ReadyPhoto> {
+    const response = await fetch(displayUrl(id));
+    if (!response.ok) throw new Error(`The display copy answered ${response.status}`);
+    return { id, file: fileNamed(saveName?.replace(/\.[^.]*$/, ".jpg"), id, await response.blob()), smaller };
+  }
 
-  downloadLink.addEventListener("click", async (e) => {
-    const tile = current();
-    const id = tile?.dataset.id;
-    if (!canShareFiles() || !tile || !id) return;
-    e.preventDefault();
-    if (isSaving) return;
-    isSaving = true;
-    downloadLink.setAttribute("aria-busy", "true");
-    downloadLink.classList.add("busy");
+  async function photoToShare({ dataset }: HTMLElement, id: string): Promise<ReadyPhoto> {
+    const response = await startFetch(id);
+    if (response.status === STILL_ARRIVING) return smallerPhoto(id, dataset.saveName, "still-arriving");
+    if (!response.ok) throw new Error(`The original answered ${response.status}`);
+    const file = fileNamed(dataset.saveName, id, await response.blob());
+    if (!navigator.canShare({ files: [file] })) return smallerPhoto(id, dataset.saveName, "not-shareable");
+    return { id, file, smaller: null };
+  }
+
+  async function sharePhoto(tile: HTMLElement, id: string): Promise<void> {
+    const held = readyPhoto?.id === id ? readyPhoto : null;
+    readyPhoto = held;
     try {
-      await share(tile, id);
+      const photo = held ?? (await photoToShare(tile, id));
+      readyPhoto = photo;
+      await navigator.share({ files: [photo.file] });
+      readyPhoto = null;
+      host.hideToast(CANT_SHARE);
+      if (photo.smaller) host.showToast(smallerCopyWords(photo.smaller, { hasDownload }));
     } catch (error) {
-      const isClosedByGuest = error instanceof Error && error.name === "AbortError";
-      if (!isClosedByGuest) window.location.href = `${servedOriginal(id)}?download=1`;
+      const next = afterPhotoShareFailed(error, { isFreshTap: held !== null, hasDownload });
+      if (next === "tap-again") return host.showToast(hasDownload ? TAP_TO_SHARE : TAP_TO_SAVE_OR_SHARE);
+      readyPhoto = null;
+      if (next === "nothing") return;
+      console.warn("The photo couldn't be shared", error);
+      if (next === "say-so") host.showError(CANT_SHARE);
+      else window.location.href = `${servedOriginal(id)}?download=1`;
     } finally {
       startedFetch = null;
-      isSaving = false;
-      downloadLink.removeAttribute("aria-busy");
-      downloadLink.classList.remove("busy");
     }
+  }
+
+  async function copyToClipboard(id: string): Promise<void> {
+    try {
+      await copyPhoto(displayUrl(id));
+      host.hideToast(CANT_COPY);
+      host.showToast(COPIED);
+    } catch (error) {
+      console.warn("The photo couldn't be copied", error);
+      host.showError(CANT_COPY);
+    }
+  }
+
+  shareButton.addEventListener("pointerdown", () => {
+    const id = current()?.dataset.id;
+    if (share?.kind === "sheet" && id && !shareButton.disabled && readyPhoto?.id !== id) void startFetch(id);
+  });
+
+  shareButton.addEventListener("click", async () => {
+    const tile = current();
+    const id = tile?.dataset.id;
+    if (!share || !tile || !id) return;
+    await whileBusy(shareButton, () => (share.kind === "sheet" ? sharePhoto(tile, id) : copyToClipboard(id)));
+    refocusAfterBusy(shareButton);
   });
 
   return {

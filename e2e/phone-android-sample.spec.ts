@@ -96,11 +96,11 @@ test("a photo added to the sample is saved from the phone's share sheet, or as a
   await expect(page.locator("#grid figure[data-mine='1']")).toHaveCount(1);
   await page.locator("#grid button.open").first().click();
   const downloading = page.waitForEvent("download");
-  await page.locator("#download").click();
+  await page.locator("#share-photo").click();
   expect(fingerprints([await savedFile(await downloading)])).toEqual(fingerprints([photo.buffer]));
 
-  await expect(page.locator("#download")).not.toHaveAttribute("aria-busy", "true");
-  await page.locator("#download").click();
+  await expect(page.locator("#share-photo")).not.toHaveAttribute("aria-busy", "true");
+  await page.locator("#share-photo").click();
   await expect.poll(async () => fingerprints(await lastShared(page))).toEqual(fingerprints([photo.buffer]));
 });
 

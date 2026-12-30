@@ -1,18 +1,14 @@
+import { isIphoneOrIpad, type Device } from "../../../client/_device";
 import { MOST_SHARED } from "../../../client/_share-selection";
 import { EXTENSIONS } from "../../../core/photos";
 
-export type Device = { userAgent: string; touchPoints: number; canShareFiles: boolean; isHomeScreenApp: boolean };
+export type SharingDevice = Device & { canShareFiles: boolean; isHomeScreenApp: boolean };
 export type KeepWays = { main: "share" | "zip"; hasShare: boolean; hasZip: boolean; sharedCopy: "original" | "display"; hint: string };
 
 const SAVE_TO_PHOTOS_HINT = "In the sheet that opens, choose Save Images to put them in Photos.";
 const SHARE_HINT = "Share sends smaller copies, which are quicker. Download keeps the full size.";
 
-function isIphoneOrIpad({ userAgent, touchPoints }: Device): boolean {
-  const isIpadAskingForDesktopPages = /Macintosh/.test(userAgent) && touchPoints > 1;
-  return /iPhone|iPad|iPod/.test(userAgent) || isIpadAskingForDesktopPages;
-}
-
-export function keepWays(device: Device): KeepWays {
+export function keepWays(device: SharingDevice): KeepWays {
   const { canShareFiles, isHomeScreenApp } = device;
   if (isIphoneOrIpad(device) && canShareFiles) return { main: "share", hasShare: true, hasZip: !isHomeScreenApp, sharedCopy: "original", hint: SAVE_TO_PHOTOS_HINT };
   return { main: "zip", hasShare: canShareFiles, hasZip: true, sharedCopy: "display", hint: canShareFiles ? SHARE_HINT : "" };
