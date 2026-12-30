@@ -126,7 +126,7 @@ function FileNamesToCopy({ names }: { names: FileNames }) {
           <textarea id="names" aria-label="File names" autocomplete="off" readonly hidden>
             {names.copyText}
           </textarea>
-          <p>In Lightroom Classic, open the Library Filter above the photos. Choose Text, Filename and Contains (not Contains All), then paste.</p>
+          <p>In Lightroom Classic, open this shoot’s folder, then the Library Filter above the photos. Choose Text, Filename and Contains (not Contains All), then paste.</p>
         </>
       )}
       {names.cannotSearch.length === 0 ? null : <p>{cannotSearchSentence(names.cannotSearch)}</p>}

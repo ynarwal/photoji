@@ -196,6 +196,8 @@ describe("one person's favourites", () => {
     expect(text).toContain('<p class="dateline">3 photos</p>');
     expect(copiedOf(text)).toBe("DSC_0000, DSC_0002, DSC_0003");
     expect(text).toContain('data-copied="Copied 3 file names"');
+    expect(text).toContain("open this shoot’s folder");
+    expect(text).toContain("Contains (not Contains All)");
     expect(text).not.toContain("no file name to copy");
     expect(text).not.toContain("can’t search for");
   });

@@ -31,6 +31,15 @@ describe("the file names copied for Lightroom", () => {
     },
   );
 
+  it("leave out names that share an ending, like a year, since it would find the whole shoot", () => {
+    const shared = ["DSC_0412 Smith 2026.jpg", "DSC_0413 Smith 2026.jpg"];
+    expect(namesForLightroom([...shared, "Smith Wedding 0414.jpg"])).toEqual({ copyText: "0414", copied: 1, cannotSearch: shared, missing: 0 });
+  });
+
+  it("keep a numbered ending, or a whole name, that two photos have because their names are the same", () => {
+    expect(copied("Smith 0412.jpg", "Smith 0412.jpg", "DSC_0413.jpg", "DSC_0413.png")).toBe("0412, 0412, DSC_0413, DSC_0413");
+  });
+
   it("account for every photo, also two with the same name", () => {
     const names = ["DSC_0412.jpg", "DSC_0412.jpg", "First dance.jpg", null, null];
     expect(namesForLightroom(names)).toEqual({ copyText: "DSC_0412, DSC_0412", copied: 2, cannotSearch: ["First dance.jpg"], missing: 2 });
